@@ -27,36 +27,50 @@
 
 /* Cada camada anda uma fração diferente do mesmo gesto. É a diferença
    entre as frações que o olho lê como profundidade. */
+/* OS TRÊS DESFOQUES QUE TRAVAVAM O IMERSIVO
+   Estas camadas são gradientes radiais do tamanho da tela e tinham
+   `blur(34px)`, `blur(20px)` e `blur(11px)` por cima. Desfocar um
+   gradiente radial é desfocar o que já é só desfoque: o olho não vê a
+   diferença, e a conta é uma convolução de dois milhões de pixels por
+   camada. Pior: a paralaxe MOVE essas camadas a cada mexida do mouse, e
+   camada desfocada que se move é refeita do zero. Era a conta mais
+   pesada do projeto, e só existia no Imersivo.
+   O `saturate()` saiu junto, mas não a cor: as cores abaixo são as
+   originais já com a saturação aplicada na matriz, calculadas, não
+   chutadas. As paradas dos gradientes foram abertas para repor a
+   maciez que o desfoque dava. */
 .cosmum-depth-far{
   transform:translate3d(calc(var(--cosmic-px) * .22),calc(var(--cosmic-py) * .22 + var(--cosmic-scroll) * -22px),0);
   background:
-    radial-gradient(ellipse 58% 44% at 24% 28%,rgba(109,40,217,.34),transparent 64%),
-    radial-gradient(ellipse 52% 40% at 79% 66%,rgba(14,116,160,.26),transparent 62%);
-  filter:blur(34px) saturate(1.5);
+    radial-gradient(ellipse 62% 48% at 24% 28%,rgba(130,26,255,.34) 0%,rgba(130,26,255,.16) 40%,transparent 76%),
+    radial-gradient(ellipse 56% 44% at 79% 66%,rgba(0,125,191,.26) 0%,rgba(0,125,191,.12) 38%,transparent 74%);
   opacity:.9;
 }
 .cosmum-depth-mid{
   transform:translate3d(calc(var(--cosmic-px) * .58),calc(var(--cosmic-py) * .58 + var(--cosmic-scroll) * -54px),0);
   background:
-    radial-gradient(ellipse 40% 30% at 68% 32%,rgba(168,85,247,.3),transparent 66%),
-    radial-gradient(ellipse 34% 26% at 31% 71%,rgba(88,217,255,.22),transparent 64%),
-    radial-gradient(circle at 51% 49%,rgba(192,38,211,.14),transparent 52%);
-  filter:blur(20px) saturate(1.65);
+    radial-gradient(ellipse 44% 34% at 68% 32%,rgba(203,66,255,.3) 0%,rgba(203,66,255,.14) 42%,transparent 78%),
+    radial-gradient(ellipse 38% 30% at 31% 71%,rgba(20,233,255,.22) 0%,rgba(20,233,255,.1) 40%,transparent 76%),
+    radial-gradient(circle at 51% 49%,rgba(255,9,255,.14) 0%,rgba(255,9,255,.06) 32%,transparent 62%);
   opacity:.82;
-  animation:cosmumDrift 46s ease-in-out infinite;
+  /* A deriva saiu de `background-position` para `translate`. A primeira
+     repinta a camada inteira a cada quadro; a segunda é composta pela
+     GPU — e `translate` é propriedade separada de `transform`, então
+     convive com a paralaxe sem uma sobrescrever a outra. */
+  animation:cosmumDeriva 46s ease-in-out infinite;
 }
 .cosmum-depth-near{
   transform:translate3d(calc(var(--cosmic-px) * 1),calc(var(--cosmic-py) * 1 + var(--cosmic-scroll) * -96px),0);
   background:
-    radial-gradient(circle at 12% 84%,rgba(88,217,255,.2),transparent 34%),
-    radial-gradient(circle at 88% 16%,rgba(168,85,247,.2),transparent 32%);
-  filter:blur(11px) saturate(1.7);
+    radial-gradient(circle at 12% 84%,rgba(15,234,255,.2) 0%,rgba(15,234,255,.09) 20%,transparent 42%),
+    radial-gradient(circle at 88% 16%,rgba(206,64,255,.2) 0%,rgba(206,64,255,.09) 19%,transparent 40%);
   opacity:.6;
   mix-blend-mode:screen;
 }
-@keyframes cosmumDrift{
-  0%,100%{background-position:0% 0%,0% 0%,0% 0%}
-  50%{background-position:3% -2%,-3% 2%,1% 1%}
+@keyframes cosmumDeriva{
+  0%,100%{translate:0 0}
+  50%{translate:1.4% -1%}
+}
 }
 
 /* ---- Poeira estelar: a camada que vem na frente, mais rápida ---- */
@@ -159,3 +173,29 @@ html[data-motion="reduced"] .cosmum-orbit,html[data-motion="reduced"] .cosmum-or
 html[data-motion="reduced"] /* Sem movimento o anel ainda precisa dizer "este está selecionado". */
   .cosmum-orbit::before{opacity:.7}
 html[data-quality="light"] .cosmum-orbit i{animation-duration:9s}
+
+/* ===== PALCO AUTOMÁTICO NO FUNDO DO IMERSIVO =====
+   Este fundo é o que o botão "Imersivo" liga, e era o único canto da
+   cenografia que o regulador de palco não alcançava — cortava a casa e o
+   mapa e deixava o céu inteiro de pé. Ver adventure/palcoAutomatico.mjs. */
+
+/* Palco 1: ficam as três profundidades e o campo de estrelas; saem as
+   camadas somadas por cima e as estrelas avulsas, que são uma camada de
+   composição cada. */
+html[data-palco="1"] .cosmum-dust,
+html[data-palco="1"] .cosmum-cursor-bloom,
+html[data-palco="1"] .cosmic-shooting-stars,
+html[data-palco="1"] .cosmic-lite-vortex{ display:none; }
+html[data-palco="1"] .cosmic-bright-star{ animation:none; will-change:auto; }
+
+/* Palco 2: sobra o céu e uma profundidade. Continua espaço, continua
+   escuro; não se move. */
+html[data-palco="2"] .cosmum-dust,
+html[data-palco="2"] .cosmum-cursor-bloom,
+html[data-palco="2"] .cosmic-shooting-stars,
+html[data-palco="2"] .cosmic-bright-stars,
+html[data-palco="2"] .cosmic-lite-vortex,
+html[data-palco="2"] .cosmic-lite-nebula,
+html[data-palco="2"] .cosmum-depth-mid,
+html[data-palco="2"] .cosmum-depth-near{ display:none; }
+html[data-palco="2"] .cosmic-living-bg *{ animation:none !important; will-change:auto; }

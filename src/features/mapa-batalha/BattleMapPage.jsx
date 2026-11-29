@@ -4,7 +4,7 @@ import { createLeaseTracker } from '../../adventure/tokenLease.mjs';
 import { canControlToken } from '../../adventure/tokenAccess.mjs';
 import { tokenChanges, resolveTokenRoster, tokenOutbox } from '../../adventure/tokenPersistence.mjs';
 import { onSnapshot, onSnapshot as liveSnapshot } from '../../adventure/sharedSnapshot';
-import { useEffect,useRef,useState } from "react";
+import { useEffect,useMemo,useRef,useState } from "react";
 import { addDoc,collection,deleteDoc,doc,getDocFromServer,getDocs,runTransaction,query,serverTimestamp,setDoc,where } from "firebase/firestore";
 import { db } from "../../core/firebase";
 import './tokens-vivos.css';
@@ -44,6 +44,7 @@ import { useCacadaDaMesa } from '../oneshot/useCacadaDaMesa.js';
 import MarcasDeEsconderijo from '../oneshot/MarcasDeEsconderijo.jsx';
 import { marcaNova, marcasDoMapa, marcasVencidas } from '../oneshot/esconderijosMarcados.mjs';
 import CamadaDeAmbientacao from '../oneshot/CamadaDeAmbientacao.jsx';
+import { filtroDoMapa } from '../oneshot/ambientacao.mjs';
 import PainelDeAmbientacao from '../oneshot/PainelDeAmbientacao.jsx';
 import { pecaNova, pecaEm, cabeMais } from '../oneshot/ambientacao.mjs';
 import { useMembro } from '../acesso/useMembro';
@@ -873,6 +874,14 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
   }, [masterMode, activeId, maps, editingId]);
 
   const currentMapId = masterMode ? (editingId || activeId) : activeId;
+  /* O ajuste de luz do Mestre virou filtro da IMAGEM do mapa, que fica
+     parada: o navegador filtra uma vez e guarda. Pendurado no container
+     das peças animadas, como era antes, ele refazia uma camada do tamanho
+     do mapa a cada quadro — metade do travamento. Ver ambientacao.mjs. */
+  const filtroDoMapaAtual = useMemo(
+    () => filtroDoMapa(ajustesDaMesa[currentMapId]),
+    [ajustesDaMesa, currentMapId],
+  );
   mapIdentityRef.current=String(currentMapId);
   const currentMapRaw = maps.find(m => String(m.id) === String(currentMapId));
   const currentOriginalImage = currentMapRaw ? originalMapImages[String(currentMapRaw.id)] : '';
@@ -2647,7 +2656,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                   userSelect: 'none', touchAction: 'none',
                 }}
               >
-                <img src={currentMap.img} alt="mapa de batalha" draggable={false} onLoad={handleMapImgLoad} style={{ width: '100%', height: '100%', display: 'block', pointerEvents: 'none' }} loading="lazy" decoding="async" />
+                <img src={currentMap.img} alt="mapa de batalha" draggable={false} onLoad={handleMapImgLoad} style={{ width: '100%', height: '100%', display: 'block', pointerEvents: 'none', filter: filtroDoMapaAtual || undefined }} loading="lazy" decoding="async" />
                 <MapAtmosphere atmosfera={currentMap.atmosfera} img={currentMap.img} />
                 {/* A atmosfera da casa só entra quando o mapa aberto É um dos
                     sete: mapa que o Mestre subiu por conta própria não tem

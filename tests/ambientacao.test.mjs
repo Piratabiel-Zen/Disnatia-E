@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import {
   TIPOS, TAMANHO, FORCA, AJUSTE, LIMITE_POR_MAPA,
   tipoDe, ehLuz, pecaNova, comTamanho, comForca, alternarLigada, movida,
-  pecasDoMapa, cabeMais, pecaEm, ajusteDoMapa, filtroDoAjuste,
+  pecasDoMapa, cabeMais, pecaEm, ajusteDoMapa, filtroDoMapa, brilhoDasLuzes,
 } from '../src/features/oneshot/ambientacao.mjs';
 
 const nova = (tipo, x = 50, y = 50, mapa = 'porao') => pecaNova({ tipo, x, y, mapa });
@@ -99,14 +99,20 @@ test('o ajuste do mapa fica nos limites e vira filtro', () => {
   assert.equal(a.brilho, AJUSTE.brilho.max);
   assert.equal(a.contraste, AJUSTE.contraste.min);
   assert.equal(a.saturacao, 0.5);
-  assert.match(filtroDoAjuste(a), /brightness\(1\.4\) contrast\(0\.6\) saturate\(0\.5\)/);
+  assert.match(filtroDoMapa(a), /brightness\(1\.4\) contrast\(0\.6\) saturate\(0\.5\)/);
 });
 
 test('mapa sem ajuste não ganha filtro nenhum', () => {
   // `filter` em qualquer valor cria uma camada de composição nova, e num
   // mapa do tamanho da tela isso custa memória de vídeo à toa.
-  assert.equal(filtroDoAjuste(null), '');
-  assert.equal(filtroDoAjuste({ brilho: 1, contraste: 1, saturacao: 1 }), '');
+  assert.equal(filtroDoMapa(null), '');
+  assert.equal(filtroDoMapa({ brilho: 1, contraste: 1, saturacao: 1 }), '');
+
+  /* O brilho sai do filtro e entra na força de cada luz: para um halo que
+     soma luz ao que está embaixo, multiplicar a força é clarear, e não
+     custa camada de composição nenhuma. Ver ambientacao.mjs. */
+  assert.equal(brilhoDasLuzes({ brilho: 1.4 }), 1.4);
+  assert.equal(brilhoDasLuzes(null), 1);
 });
 
 test('peça quebrada não derruba o mapa', () => {

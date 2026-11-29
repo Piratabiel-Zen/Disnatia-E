@@ -40,6 +40,12 @@ const URL = process.env.URL || 'http://localhost:5173/tests/browser/ambientacao.
       grande: cx('.amb-lampiao'),
       pequena: cx('.amb-vela'),
       escolhida: !!document.querySelector('.amb-escolhida'),
+      grupoDeLuz: (() => {
+        const g = document.querySelector('.amb-luzes');
+        return g ? getComputedStyle(g).mixBlendMode : null;
+      })(),
+      luzOnNoGrupo: !!document.querySelector('.amb-luzes .amb-lampada.amb-on'),
+      luzOffNoGrupo: !!document.querySelector('.amb-luzes .amb-lampada.amb-off'),
       painel: !!document.querySelector('.pamb'),
       interruptor: cx('.pamb-interruptor'),
       peca,
@@ -62,7 +68,16 @@ const URL = process.env.URL || 'http://localhost:5173/tests/browser/ambientacao.
   assert.ok(lido.luzOff.l < lido.luzOn.l / 3,
     'a luz apagada está do tamanho da acesa — não parece apagada');
   assert.equal(lido.luzOff.mistura, 'normal');
-  assert.equal(lido.luzOn.mistura, 'screen', 'a luz acesa parou de somar ao que está embaixo');
+  /* A soma de luz mudou de lugar: era peça a peça, virou uma vez no
+     grupo `.amb-luzes` — quarenta peças obrigavam o compositor a ler o
+     fundo quarenta vezes por quadro. O que o teste guarda é o efeito, e
+     ele continua: a luz acesa está DENTRO do grupo que soma, e a
+     apagada, que é uma forma escura, está FORA dele (dentro, somar
+     escuro com escuro não desenharia nada e o marco da lâmpada
+     sumiria). */
+  assert.equal(lido.grupoDeLuz, 'screen', 'o grupo das luzes parou de somar ao que está embaixo');
+  assert.equal(lido.luzOnNoGrupo, true, 'a luz acesa saiu do grupo que soma');
+  assert.equal(lido.luzOffNoGrupo, false, 'a luz apagada entrou no grupo que soma e vai sumir');
 
   // 3. O tamanho responde à variável: 2.5 contra 0.5 é cinco vezes.
   assert.ok(lido.grande.l > lido.pequena.l * 3,

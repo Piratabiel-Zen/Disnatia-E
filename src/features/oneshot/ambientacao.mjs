@@ -164,13 +164,34 @@ export function ajusteDoMapa(bruto) {
 }
 
 /** O filtro CSS correspondente — ou vazio, quando nada foi mexido. */
-export function filtroDoAjuste(bruto) {
+/**
+ * O ajuste do Mestre, dividido entre quem pode pagar por ele.
+ *
+ * Antes era um `filter` só, pendurado no container das peças. O problema:
+ * `filter` sobre filhos ANIMADOS obriga o navegador a refazer a camada
+ * inteira a cada quadro — e essa camada tem o tamanho do mapa. Medido,
+ * com quarenta luzes: 33ms por quadro sem ajuste, 50ms com ele, num
+ * fundo vazio. Era metade do travamento da mesa.
+ *
+ * Agora o ajuste se divide:
+ *
+ * - `filtroDoMapa` vai na IMAGEM do mapa, que não se move. O navegador
+ *   filtra uma vez, guarda, e não paga mais nada por quadro.
+ * - `brilhoDasLuzes` entra como multiplicador na força de cada luz. Para
+ *   um halo que soma luz ao que está embaixo, multiplicar a força é o
+ *   mesmo que clarear — e não custa camada nenhuma.
+ */
+export function filtroDoMapa(bruto) {
   const a = ajusteDoMapa(bruto);
   const mexido = a.brilho !== 1 || a.contraste !== 1 || a.saturacao !== 1;
   // String vazia em vez de `filter:none` de propósito: `filter` em
-  // qualquer valor cria uma camada de composição nova no navegador, e num
-  // mapa do tamanho da tela isso custa memória de vídeo à toa.
+  // qualquer valor cria uma camada de composição nova no navegador.
   return mexido
     ? `brightness(${a.brilho}) contrast(${a.contraste}) saturate(${a.saturacao})`
     : '';
 }
+
+export function brilhoDasLuzes(bruto) {
+  return ajusteDoMapa(bruto).brilho;
+}
+

@@ -4,7 +4,13 @@
    clarão de entrada — e o que muda é o que essas peças viram em cada
    linhagem. Tudo é transform e opacity: quem anima é o compositor. */
 
+/* As partículas misturavam em `screen` uma a uma — vinte e seis delas, cada
+   uma mandando o compositor ler o fundo da página embaixo dela, a cada
+   quadro, e todas desfocadas. Agora o cenário inteiro mistura UMA vez.
+   Mesma correção de `.atm-luzes` e `.amb-luzes`. */
 .classe-scene{
+  mix-blend-mode:screen;
+
   position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
   /* Quanto maior a tela, maiores as peças do cenário. Sem isto, o mesmo
      punhado de partículas se dilui num monitor e some; era por isso que no
@@ -67,7 +73,7 @@
   width:calc(150px * var(--sz));height:calc(620px * var(--sz));
   background:radial-gradient(ellipse 50% 58% at 50% 100%,#F2FDFF 0,#7FE9FF 16%,#1EC8FF 36%,rgba(30,110,255,.55) 56%,transparent 74%);
   border-radius:50% 50% 30% 30% / 78% 78% 22% 22%;
-  filter:blur(13px);mix-blend-mode:screen;transform-origin:50% 100%;
+  filter:blur(13px);transform-origin:50% 100%;
   animation:fogoLingua calc(var(--d) * .22) ease-in-out var(--dl) infinite alternate;
 }
 @keyframes fogoLingua{
@@ -299,3 +305,12 @@ html[data-motion="reduced"] .classe-scene,html[data-motion="reduced"] .classe-sc
 html[data-motion="reduced"] .classe-scene-flash{display:none}
 html[data-motion="reduced"] .classe-scene i{animation:none!important;opacity:.5}
 html[data-motion="reduced"] .scene-fogo i:nth-child(3n),html[data-motion="reduced"] .scene-corvos i,html[data-motion="reduced"] .scene-arcanjo i,html[data-motion="reduced"] .scene-marfim i,html[data-motion="reduced"] .scene-necromante i,html[data-motion="reduced"] .scene-bardo i,html[data-motion="reduced"] .scene-magos i:nth-child(6n){display:none}
+
+
+/* Palco automático: numa máquina em apuros o cenário da classe perde
+   densidade antes de perder sentido. Metade das partículas, depois o
+   desfoque, depois o movimento. */
+html[data-palco="1"] .classe-scene i:nth-child(2n){ display:none; }
+html[data-palco="2"] .classe-scene i:nth-child(2n),
+html[data-palco="2"] .classe-scene i:nth-child(3n){ display:none; }
+html[data-palco="2"] .classe-scene i{ filter:none; animation:none; }

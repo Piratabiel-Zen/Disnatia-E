@@ -15,15 +15,24 @@
      onde o dedo encostou, e o Mestre erra todas por meia peça. */
   transform:translate(-50%,-50%);
   transform-origin:center;
-  will-change:opacity;
+  /* `will-change:opacity` aqui promovia UMA CAMADA DE VÍDEO POR PEÇA —
+     quarenta texturas do tamanho da luz, só de memória. A animação de
+     opacidade já é composta sem o aviso. */
 }
 
 /* ───────── AS LUZES ─────────
    Todas são halos radiais somados ao que está embaixo (`screen`), que é
    como luz se comporta: ela clareia o que ilumina, não pinta por cima. */
+/* O grupo mistura uma vez por quadro, por todas as luzes. Dentro dele as
+   peças somam normalmente: a diferença onde duas luzes se cruzam é
+   pequena, e o que se ganha é o compositor parar de ler o fundo da
+   página quarenta vezes. Ver CamadaDeAmbientacao.jsx. */
+.amb-luzes{
+  position:absolute;inset:0;pointer-events:none;
+  mix-blend-mode:screen;
+}
 .amb-peca[class*="amb-lamp"],
 .amb-vela,.amb-brasa,.amb-luz-fria{
-  mix-blend-mode:screen;
   border-radius:50%;
 }
 
