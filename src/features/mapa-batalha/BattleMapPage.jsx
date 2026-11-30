@@ -61,8 +61,6 @@ import { cacadaParaComecar } from '../oneshot/cacada.mjs';
 import EntregarBilhete from '../oneshot/EntregarBilhete.jsx';
 import { bilheteParaEntregar } from '../oneshot/bilhete.mjs';
 import '../oneshot/token-sem-ficha.css';
-import { posicaoAposSeta } from '../oneshot/movimentoDeToken.mjs';
-import '../oneshot/token-esconderijo.css';
 import { mapaPorId, FASES, FASE_PADRAO } from '../oneshot/mapasDaCasa.mjs';
 import {
   MINUTOS_POR_FASE, faseDoRelogio, minutosAteVirar, pressaoDaMesa,
