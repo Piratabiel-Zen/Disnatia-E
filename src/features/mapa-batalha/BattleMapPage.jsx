@@ -36,6 +36,8 @@ import BilheteSecreto from '../oneshot/BilheteSecreto.jsx';
 import Cacada from '../oneshot/Cacada.jsx';
 import Esconderijo from '../oneshot/Esconderijo.jsx';
 import { chanceDePassar } from '../oneshot/esconderijo.mjs';
+import { posicaoAposSeta } from '../oneshot/movimentoDeToken.mjs';
+import '../oneshot/token-esconderijo.css';
 import VigiaDoEsconderijo from '../oneshot/VigiaDoEsconderijo.jsx';
 import ItensDaNoite from '../oneshot/ItensDaNoite.jsx';
 import TokenSprite from '../oneshot/TokenSprite.jsx';
@@ -59,6 +61,8 @@ import { cacadaParaComecar } from '../oneshot/cacada.mjs';
 import EntregarBilhete from '../oneshot/EntregarBilhete.jsx';
 import { bilheteParaEntregar } from '../oneshot/bilhete.mjs';
 import '../oneshot/token-sem-ficha.css';
+import { posicaoAposSeta } from '../oneshot/movimentoDeToken.mjs';
+import '../oneshot/token-esconderijo.css';
 import { mapaPorId, FASES, FASE_PADRAO } from '../oneshot/mapasDaCasa.mjs';
 import {
   MINUTOS_POR_FASE, faseDoRelogio, minutosAteVirar, pressaoDaMesa,
@@ -237,6 +241,8 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
   const [activeId, setActiveId] = useState('');
   const [editingId, setEditingId] = useState('');
   const [draggingId, setDraggingId] = useState(null);
+  const [keyboardWalkingId, setKeyboardWalkingId] = useState(null);
+  const keyboardMoveTimerRef = useRef(null);
   const [selectedId, setSelectedId] = useState(null);
   const [selectedTokenIds,setSelectedTokenIds]=useState([]);
   const [multiSelectMode,setMultiSelectMode]=useState(false);
@@ -372,6 +378,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
      disso para narrar, e os outros primos precisam ouvir dele, não da
      interface. */
   const [escondido, setEscondido] = useState(null);
+  const [idTokenEscondido, setIdTokenEscondido] = useState('');
 
   /* O registro nasce NO CLIQUE, não no fim dos 3,4 segundos. É a diferença
      entre o Mestre ver a porta se fechando — que é a cena — e receber um
@@ -384,18 +391,46 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
       .catch(e => console.error('Erro ao registrar o esconderijo:', e));
   };
 
-  const esconderMe = () => {
+  const esconderMe = (tokenEscolhido = null) => {
     if (escondido) return;
     const cacada = estadoDaCacada(cacadaDaMesa, {
       agora: Date.now(), mapaAtual: currentMap ? String(currentMap.id) : '',
     });
+    const fichaAtiva = String(playerSheetId || access?.sheetId || '');
+    const tokens = mapTokensRef.current[String(currentMap?.id || '')] || currentMap?.tokens || [];
+    const token = tokenEscolhido || tokens.find(t =>
+      !t.hidden && (String(t.sheetId || '') === fichaAtiva
+        || String(t.controllerSheetId || '') === fichaAtiva)
+        && canControlMapToken(t));
+    if (token && canControlMapToken(token)) {
+      const agora = Date.now();
+      updateToken(token.id, { hidden: true, hiddenAt: agora, hiddenBy: fichaAtiva });
+      setIdTokenEscondido(String(token.id));
+    }
     setEscondido(cacada);
     marcarEsconderijo(entrandoNoArmario({
-      quem: playerSheetId,
+      quem: fichaAtiva || playerSheetId,
       nome: minhaFichaDaNoite?.nome || '',
       cacada,
       chance: chanceDePassar(cacada, minhaFichaDaNoite?.atributos?.sorte),
     }));
+  };
+
+  const alternarEsconderToken = token => {
+    if (!ehNoite || !token || !currentMap) return;
+    if (masterMode) {
+      const agora = Date.now();
+      const oculto = !Boolean(token.hidden);
+      updateToken(token.id, {
+        hidden: oculto,
+        hiddenAt: oculto ? agora : 0,
+        hiddenBy: oculto ? 'master' : '',
+        unhiddenAt: oculto ? 0 : agora,
+      });
+      setSelectedId(token.id);
+      return;
+    }
+    if (canControlMapToken(token)) esconderMe(token);
   };
 
   const contarEsconderijo = resultado => {
@@ -415,9 +450,20 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
      quem está entrando AGORA — ficaria no meio do resto. */
   const sairDoEsconderijo = () => {
     setEscondido(null);
-    if (!playerSheetId) return;
-    setDoc(docIn('esconderijos', String(playerSheetId)),
-      saiuDoArmario({ quem: String(playerSheetId) }), { merge: true })
+    const fichaAtiva = String(playerSheetId || access?.sheetId || '');
+    const mapaId = String(currentMap?.id || '');
+    const tokens = mapTokensRef.current[mapaId] || currentMap?.tokens || [];
+    const oculto = tokens.find(t => String(t.id) === String(idTokenEscondido))
+      || tokens.find(t => t.hidden && (String(t.hiddenBy || '') === fichaAtiva
+        || String(t.sheetId || '') === fichaAtiva
+        || String(t.controllerSheetId || '') === fichaAtiva));
+    if (oculto) updateToken(oculto.id, {
+      hidden: false, hiddenAt: 0, hiddenBy: '', unhiddenAt: Date.now(),
+    });
+    setIdTokenEscondido('');
+    if (!fichaAtiva) return;
+    setDoc(docIn('esconderijos', fichaAtiva),
+      saiuDoArmario({ quem: fichaAtiva }), { merge: true })
       .catch(() => {});
   };
 
@@ -886,6 +932,13 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
   const currentMapRaw = maps.find(m => String(m.id) === String(currentMapId));
   const currentOriginalImage = currentMapRaw ? originalMapImages[String(currentMapRaw.id)] : '';
   const currentMap = currentMapRaw ? { ...currentMapRaw, img: currentOriginalImage || currentMapRaw.img || '', tokens: resolveTokenRoster(mapTokens[String(currentMapRaw.id)] || [], [], tokenOutbox.operations(currentMapRaw.id)) } : null;
+
+  // Se a ficha controla um único token nesta mesa, ele já fica pronto para as setas.
+  useEffect(() => {
+    if (!ehNoite || masterMode || selectedId || !currentMap) return;
+    const controlaveis = (currentMap.tokens || []).filter(t => !t.hidden && canControlMapToken(t));
+    if (controlaveis.length === 1) setSelectedId(controlaveis[0].id);
+  }, [ehNoite, masterMode, selectedId, currentMap?.id, currentMap?.tokens, playerSheetId, access]);
 
   // O Firestore limita cada documento a ~1 MiB. O preview continua no documento do mapa,
   // mas a imagem original é dividida em chunks separados e remontada sem recompressão
@@ -2332,6 +2385,57 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
 
   const mapUnitScale = baseSize.normalW > 0 ? baseSize.w / baseSize.normalW : 1;
   const tokenScale = zoom * mapUnitScale;
+  // Setas movem um passo do tamanho visual do token no mapa.
+  const pendingKeyboardMoveRef = useRef(null);
+  useEffect(() => {
+    if (!ehNoite || !currentMap || !mapRef.current) return;
+    const ignoredTarget = target => target instanceof HTMLElement
+      && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName));
+    const onKeyDown = event => {
+      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)
+        || ignoredTarget(event.target) || event.altKey || event.ctrlKey || event.metaKey
+        || multiSelectMode || marquee) return;
+      const mapId = String(currentMap.id);
+      const tokens = mapTokensRef.current[mapId] || currentMap.tokens || [];
+      let token = tokens.find(t => String(t.id) === String(selectedId) && !t.hidden && canControlMapToken(t));
+      if (!token && !masterMode) token = tokens.find(t => !t.hidden && canControlMapToken(t));
+      if (!token) return;
+      event.preventDefault();
+      const rect = mapRef.current?.getBoundingClientRect();
+      if (!rect?.width || !rect?.height) return;
+      const tokenSize = Math.max(1, Number(token.size || 70) * tokenScale);
+      const next = posicaoAposSeta(token, event.key, {
+        mapWidth: rect.width, mapHeight: rect.height, tokenSize,
+      });
+      setSelectedId(token.id);
+      setKeyboardWalkingId(String(token.id));
+      updateToken(token.id, next);
+      writeLivePosition(mapId, token.id, next.x, next.y);
+      pendingKeyboardMoveRef.current = { mapId, token: { ...token, ...next } };
+      if (keyboardMoveTimerRef.current) clearTimeout(keyboardMoveTimerRef.current);
+      keyboardMoveTimerRef.current = setTimeout(async () => {
+        const pending = pendingKeyboardMoveRef.current;
+        if (!pending) return;
+        pendingKeyboardMoveRef.current = null;
+        try {
+          await commitCanonicalTokenPosition(pending.mapId, pending.token);
+          await writeLiveTokens(pending.mapId, [pending.token], true);
+        } catch (error) {
+          console.error('Não foi possível salvar o movimento por teclado:', error);
+          pushToast('Não foi possível salvar o movimento. Tente novamente.');
+        }
+      }, 180);
+    };
+    const onKeyUp = event => {
+      if (event.key.startsWith('Arrow')) setKeyboardWalkingId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [ehNoite, currentMap?.id, currentMap?.tokens, selectedId, tokenScale, masterMode, multiSelectMode, marquee, playerSheetId, access]);
   // Keep labels readable at high map zoom while still scaling them down smoothly.
   const labelScale = Math.max(0.78, Math.min(1, 1 / Math.sqrt(Math.max(1, tokenScale))));
 
@@ -2346,6 +2450,24 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
         <h2 className="battlemap-heading-title" style={{ fontFamily: 'Cinzel Decorative,serif', fontSize: 14, color: '#E8D8C0', fontWeight: 700, margin: 0, letterSpacing: '0.04em' }}>Mapa de Batalha</h2>
         {masterMode&&<div className="battlemap-master-mark" aria-label="Acesso do Mestre"><span className="master-sigil" aria-hidden="true">M</span><span>MESTRE<small>Conduzindo a mesa</small></span></div>}
         {currentMap?.nome && <span style={{ fontSize: 11, color: '#5A5070', fontFamily: 'Cinzel,serif' }}>· {currentMap.nome}</span>}
+        {ehNoite && masterMode && currentMap && (() => {
+          const foes = (currentMap.tokens || []).filter(token => token.tipo === 'inimigo' && !token.hidden);
+          const hiddenTokens = (currentMap.tokens || []).filter(token => token.hidden);
+          return <div style={{ display:'flex', gap:6, alignItems:'center', flexWrap:'wrap' }}>
+            {foes.length > 1 && <label style={{ color:'#C7A878', fontSize:9, fontFamily:'Cinzel,serif' }}>INIMIGO ATIVO
+              <select aria-label="Selecionar inimigo para controlar" value={foes.some(t=>String(t.id)===String(selectedId))?String(selectedId):''}
+                onChange={event=>setSelectedId(event.target.value)} style={{marginLeft:5, maxWidth:150, background:'#14111a', color:'#E8D8C0', border:'1px solid #6c4528', borderRadius:6, padding:'4px 6px'}}>
+                <option value="">Selecione</option>{foes.map((foe,index)=><option key={foe.id} value={foe.id}>Inimigo {index+1}</option>)}
+              </select>
+            </label>}
+            {hiddenTokens.length > 0 && <div style={{display:'flex',gap:4,alignItems:'center'}}>
+              {hiddenTokens.map((token,index)=><button key={token.id} type="button" onClick={()=>{setSelectedId(token.id); alternarEsconderToken(token);}}
+                title="Revelar token escondido" style={{background:'#1a1420',color:'#d7b47b',border:'1px solid #634727',borderRadius:6,padding:'4px 7px',fontSize:9,cursor:'pointer'}}>
+                {token.nome || `Token ${index+1}`}
+              </button>)}
+            </div>}
+          </div>;
+        })()}
         {currentMap&&<div role="group" aria-label="Seleção múltipla de tokens" style={{display:'inline-flex',alignItems:'center',gap:5,marginLeft:'auto'}}>
           <button type="button" aria-pressed={multiSelectMode} title="Ative e arraste sobre uma área vazia do mapa para selecionar os tokens; depois arraste um token selecionado para mover o grupo" onClick={()=>{setMarquee(null);marqueeStartRef.current=null;setMultiSelectMode(value=>!value);}} style={{padding:'5px 9px',borderRadius:7,border:`1px solid ${multiSelectMode?'rgba(168,85,247,.65)':'rgba(255,255,255,.12)'}`,background:multiSelectMode?'rgba(168,85,247,.18)':'rgba(4,6,15,.55)',color:multiSelectMode?'#D8B7F3':'#9A8AA8',cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:9}}>{multiSelectMode?'▰ Arraste no mapa':'▧ Selecionar vários'}{selectedTokenIds.length?` · ${selectedTokenIds.length}`:''}</button>
           {selectedTokenIds.length>0&&<button type="button" aria-label="Limpar seleção de tokens" title="Limpar seleção" onClick={()=>{setSelectedTokenIds([]);setSelectedId(null);}} style={{padding:'5px 7px',borderRadius:7,border:'1px solid rgba(255,255,255,.1)',background:'rgba(4,6,15,.55)',color:'#80748c',cursor:'pointer',fontSize:10}}>×</button>}
@@ -2706,9 +2828,13 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                       key={token.id}
                       data-combat-entity-id={String(token.sheetId||token.enemyId||token.id||'').replace(/^[pe]_/, '')}
                       data-token-id={String(token.id||'')}
-                      aria-label={(token.nome||'Token')+(controller?' · controlado por '+controller:'')}
+                      className={ehNoite ? (token.hidden ? 'oneshot-token-hidden' : (Date.now() - Number(token.unhiddenAt || 0) < 700 ? 'oneshot-token-opening' : '')) : undefined}
+                      data-hide-start={ehNoite ? String(token.hidden ? token.hiddenAt || 0 : token.unhiddenAt || 0) : undefined}
+                      aria-label={ehNoite ? (token.tipo === 'inimigo' ? 'Token de inimigo' : 'Token de personagem') : (token.nome||'Token')+(controller?' · controlado por '+controller:'')}
                       onPointerDown={e => pingMode ? sendMapPing(e) : (canDrag && onTokenPointerDown(e, token))}
                       style={{
+                        '--hide-delay': token.hidden && token.hiddenAt ? `-${Math.min(700, Math.max(0, Date.now()-Number(token.hiddenAt)))}ms` : '0ms',
+                        pointerEvents: ehNoite && token.hidden ? 'none' : 'auto',
                         position: 'absolute', left: `${token.x}%`, top: `${token.y}%`,
                         transform: 'translate(-50%, -50%)', cursor: controller ? 'wait' : canDrag ? 'grab' : 'not-allowed',
                         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 * tokenScale,
@@ -2751,13 +2877,14 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                       data-still={draggingId === token.id || rotatingId === token.id ? 'false' : 'true'}
                       style={{
                       width: dispSize, height: dispSize,
-                      background: 'transparent', overflow: 'visible',
+                      position: 'relative', background: 'transparent', overflow: 'visible',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       // Dá profundidade ao rotateY: o token gira como uma peça virando, não como um decalque.
                       perspective: `${Math.max(320, dispSize * 7)}px`,
                       // Cada peça respira no seu próprio tempo; em sincronia pareceria um relógio.
                       '--breath-delay': `${(String(token.id || '').split('').reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 24) / 10}s`,
                      }}>
+                      {ehNoite && <span className="oneshot-token-doors" aria-hidden="true"><i/><i/></span>}
                       {(controller||claimingToken===String(token.id))&&<span className="token-collaborator">{controller?controller+' movimentando':'Obtendo controle'}</span>}
                         {isSelected && <CosmicSelectionRing color={info.color} radius="56%" dotSize={Math.max(3, Math.min(5, dispSize * .055))} />}
                         {token.sprite
@@ -2769,7 +2896,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                               spriteId={token.sprite}
                               x={Number(token.x) || 0}
                               y={Number(token.y) || 0}
-                              andando={draggingId === token.id}
+                              andando={draggingId === token.id || keyboardWalkingId === String(token.id)}
                               trocarLados={Boolean(token.spriteEspelhado)}
                               tamanho={dispSize} />
                           : token.foto
@@ -2790,9 +2917,9 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                             }} loading="lazy" decoding="async" />
                           : <span style={{ fontSize: dispSize * 0.4, filter: isSelected ? `drop-shadow(0 0 6px ${info.color})` : 'none', transform:`rotate(${Number(token.rotation || 0)}deg) rotateY(${token.flipped?180:0}deg)`, transition:rotatingId===token.id?'none':flippingId===String(token.id)?'transform .46s cubic-bezier(.34,.9,.3,1)':'transform .12s linear' }}>{token.tipo === 'inimigo' ? '💀' : '🧙'}</span>}
                       </div>
-                      <div style={{ fontSize: 10 * labelScale, fontFamily: 'Cinzel,serif', color: info.color, background: 'rgba(4,6,15,0.75)', borderRadius: Math.max(3, 5 * labelScale), padding: `${Math.max(1, labelScale)}px ${Math.max(3, 7 * labelScale)}px`, whiteSpace: 'nowrap', maxWidth: Math.max(56, 90 * labelScale), overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {!ehNoite && <div style={{ fontSize: 10 * labelScale, fontFamily: 'Cinzel,serif', color: info.color, background: 'rgba(4,6,15,0.75)', borderRadius: Math.max(3, 5 * labelScale), padding: `${Math.max(1, labelScale)}px ${Math.max(3, 7 * labelScale)}px`, whiteSpace: 'nowrap', maxWidth: Math.max(56, 90 * labelScale), overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {token.nome}{token.locked && ' 🔒'}
-                      </div>
+                      </div>}
                       {/* OS CONTROLES DO TOKEN
                           Eram dois círculos soltos flutuando acima da peça,
                           posicionados por um deslocamento fixo em pixels —
@@ -2853,6 +2980,11 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                             <span aria-hidden="true">⇋</span>
                           </button>
 
+                          {ehNoite && <button type="button" title={token.hidden ? 'Revelar token' : 'Esconder este token'}
+                            aria-label={token.hidden ? 'Revelar token' : 'Esconder este token'}
+                            onPointerDown={e=>e.stopPropagation()}
+                            onClick={e=>{e.stopPropagation();alternarEsconderToken(token);}}
+                          >{token.hidden ? '◉' : '▣'}</button>}
                           {rotatingId===token.id && (
                             <b className="battlemap-token-angulo">{Math.round(Number(token.rotation)||0)}°</b>
                           )}
@@ -2929,11 +3061,16 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
             />
           )}
           {/* E o botão para entrar, só para quem tem ficha na mesa. */}
-          {ehNoite && !masterMode && playerSheetId && !escondido && (
-            <button type="button" className="esc-entrar" onClick={esconderMe}>
-              ⌂ Esconder
-            </button>
-          )}
+          {ehNoite && !masterMode && playerSheetId && !escondido && (() => {
+            const fichaAtiva = String(playerSheetId || access?.sheetId || '');
+            const tokenOculto = (currentMap?.tokens || []).find(t => t.hidden && (
+              String(t.hiddenBy || '') === fichaAtiva || String(t.sheetId || '') === fichaAtiva
+              || String(t.controllerSheetId || '') === fichaAtiva
+            ));
+            return tokenOculto
+              ? <button type="button" className="esc-entrar" onClick={sairDoEsconderijo}>↗ Sair do esconderijo</button>
+              : <button type="button" className="esc-entrar" onClick={esconderMe}>⌂ Esconder</button>;
+          })()}
 
           {/* O relógio: na tela de todos, sem bloquear nada. */}
           {ehNoite && (

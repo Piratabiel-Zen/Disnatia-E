@@ -82,12 +82,13 @@ export default function BibliotecaDeTokens({
           terror: são os primos. Os tokens salvos à mão vêm depois. */}
       {comSprites && (
         <section className="bib-sprites">
-          <h4>Personagens</h4>
+          <h4>Tokens sem nome</h4>
           <div className="bib-sprite-fila">
-            {SPRITES.map(sp => (
+            {SPRITES.map((sp, index) => (
               <button key={sp.id} type="button" className="bib-sprite"
-                title={`Pôr ${sp.nome} no mapa`}
-                onClick={() => aoColocar?.([{ nome: sp.nome, sprite: sp.id, tipo: 'jogador', size: 84 }])}>
+                title={`Adicionar token ${index + 1} sem nome`}
+                aria-label={`Adicionar token ${index + 1} sem nome`}
+                onClick={() => aoColocar?.([{ nome: '', sprite: sp.id, tipo: 'jogador', size: 84 }])}>
                 <span className="bib-sprite-arte" style={(() => {
                   const r = recorteDoQuadro(spriteDe(sp.id), 'frente', 0);
                   return {
@@ -97,7 +98,7 @@ export default function BibliotecaDeTokens({
                     aspectRatio: `${sp.largura} / ${sp.altura}`,
                   };
                 })()} />
-                <b>{sp.nome}</b>
+                <b>Token {index + 1}</b>
               </button>
             ))}
           </div>

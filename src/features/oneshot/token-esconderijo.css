@@ -1,0 +1,85 @@
+/* Horror map token conceal/reveal: lightweight CSS panels, no image filters. */
+.oneshot-token-hidden {
+  animation: oneshot-token-close 700ms ease-in both;
+  animation-delay: var(--hide-delay, 0ms);
+  pointer-events: none !important;
+}
+.oneshot-token-opening {
+  animation: oneshot-token-open 700ms ease-out both;
+}
+.oneshot-token-doors {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: block;
+  overflow: hidden;
+  border-radius: 4px;
+  pointer-events: none;
+  perspective: 480px;
+}
+.oneshot-token-doors i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 50%;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.72), transparent 16%, rgba(120,78,43,.24) 50%, rgba(0,0,0,.35)),
+    repeating-linear-gradient(0deg, #211913 0 7px, #39291d 8px 10px, #17120f 11px 15px);
+  border: 1px solid rgba(178,133,78,.55);
+  box-shadow: inset 0 0 8px #000, 0 0 6px rgba(0,0,0,.75);
+  transform-origin: left center;
+}
+.oneshot-token-doors i + i {
+  inset: 0 0 0 auto;
+  transform-origin: right center;
+}
+.oneshot-token-hidden .oneshot-token-doors i {
+  animation: oneshot-door-close 700ms cubic-bezier(.2,.75,.25,1) both;
+  animation-delay: var(--hide-delay, 0ms);
+}
+.oneshot-token-opening .oneshot-token-doors i {
+  animation: oneshot-door-open 700ms cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes oneshot-token-close {
+  0% { opacity: 1; }
+  55% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@keyframes oneshot-token-open {
+  0% { opacity: 0; }
+  40% { opacity: 1; }
+  100% { opacity: 1; }
+}
+@keyframes oneshot-door-close {
+  0% { transform: translateX(-100%) rotateY(-70deg); }
+  70%, 100% { transform: translateX(0) rotateY(0); }
+}
+@keyframes oneshot-door-open {
+  0%, 25% { transform: translateX(0) rotateY(0); }
+  100% { transform: translateX(-100%) rotateY(-70deg); }
+}
+@keyframes oneshot-door-close-right {
+  0% { transform: translateX(100%) rotateY(70deg); }
+  70%, 100% { transform: translateX(0) rotateY(0); }
+}
+@keyframes oneshot-door-open-right {
+  0%, 25% { transform: translateX(0) rotateY(0); }
+  100% { transform: translateX(100%) rotateY(70deg); }
+}
+.oneshot-token-doors i + i {
+  animation-name: oneshot-door-close;
+}
+.oneshot-token-hidden .oneshot-token-doors i + i {
+  animation-name: oneshot-door-close-right;
+  transform-origin: right center;
+}
+.oneshot-token-opening .oneshot-token-doors i + i {
+  animation-name: oneshot-door-open-right;
+  transform-origin: right center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .oneshot-token-hidden, .oneshot-token-opening,
+  .oneshot-token-hidden .oneshot-token-doors i,
+  .oneshot-token-opening .oneshot-token-doors i {
+    animation-duration: 1ms;
+  }
+}
