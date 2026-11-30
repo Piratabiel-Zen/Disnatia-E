@@ -2461,7 +2461,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
             {hiddenTokens.length > 0 && <div style={{display:'flex',gap:4,alignItems:'center'}}>
               {hiddenTokens.map((token,index)=><button key={token.id} type="button" onClick={()=>{setSelectedId(token.id); alternarEsconderToken(token);}}
                 title="Revelar token escondido" style={{background:'#1a1420',color:'#d7b47b',border:'1px solid #634727',borderRadius:6,padding:'4px 7px',fontSize:9,cursor:'pointer'}}>
-                {token.nome || `Token ${index+1}`}
+                {`Token ${index+1}`}
               </button>)}
             </div>}
           </div>;
