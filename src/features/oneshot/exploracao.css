@@ -27,8 +27,16 @@
    do que já foi aberto, que é como neblina de verdade se comporta. */
 .nev{
   position:absolute;inset:0;z-index:3;
-  pointer-events:none;
-  opacity:1;
+  pointer-events:none;opacity:1;
+  /* A máscara fica parada enquanto a textura se move. Animar background-position
+     repintava 5 gradientes de tela inteira por quadro; o pseudo-elemento vira
+     uma única superfície composta por transform, sem mover os buracos da visão. */
+  background:none;
+  transition:none;
+}
+.nev::before{
+  content:'';
+  position:absolute;inset:-6%;
   background:
     radial-gradient(58% 42% at 16% 26%,rgba(198,202,208,.55),transparent 63%),
     radial-gradient(50% 38% at 74% 60%,rgba(166,172,180,.5),transparent 61%),
@@ -38,17 +46,17 @@
   background-size:190% 190%,170% 170%,210% 210%,180% 180%,100% 100%;
   background-position:0% 42%,100% 58%,28% 0%,70% 100%,0 0;
   animation:nevVaga 52s ease-in-out infinite alternate;
-  /* A troca de máscara acompanha o token sem saltar. Curta: se demorar, a
-     luz fica atrás da criança e parece atraso de rede. */
-  transition:mask-image .18s linear,-webkit-mask-image .18s linear;
 }
 @keyframes nevVaga{
-  to{background-position:34% 60%,66% 40%,62% 34%,30% 70%,0 0}
+  to{transform:translate3d(2.5%,-1.5%,0)}
 }
 /* Quem desligou movimento fica com a névoa parada — ela continua tapando
    tudo, que é a função. Sem media query: `movimento.mjs` escreve
    `data-motion`, e repetir aqui passaria por cima de quem religou. */
-html[data-motion="reduced"] .nev{animation:none}
+html[data-quality="light"] .nev::before,
+html[data-palco="1"] .nev::before,
+html[data-palco="2"] .nev::before,
+html[data-motion="reduced"] .nev::before{animation:none;transform:none}
 
 /* O VULTO. Fica por cima do escuro de propósito: a coisa não precisa de
    lanterna para ser vista — é ela que escolhe aparecer. */

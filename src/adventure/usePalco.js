@@ -1,30 +1,24 @@
 /**
- * Mede os quadros desta tela e escolhe o palco (ver palcoAutomatico.mjs).
- *
- * COMO A MEDIÇÃO EVITA MENTIR
- *
- * - só mede em Imersivo: no Leve a cenografia já foi cortada pela pessoa,
- *   e medir ali seria decidir por ela;
- * - não mede com a aba escondida: o navegador congela o rAF e todo
- *   intervalo vira enorme — a máquina pareceria péssima por estar
- *   minimizada;
- * - descarta os primeiros quadros depois de cada mudança: montar a cena,
- *   decodificar o mapa e trocar de aba produzem quadros ruins que não
- *   dizem nada sobre o regime;
- * - mede em janelas curtas e espaçadas. Medir o tempo todo custaria um
- *   rAF permanente só para vigiar, que é exatamente o tipo de desperdício
- *   que este módulo existe para combater.
+ * Mede a fluidez em janelas curtas, sem manter um loop permanente.
+ * A primeira resposta acontece em cerca de 1,6 s; janelas de duração fixa
+ * também detectam computadores lentos sem esperar dezenas de frames.
  */
 import { useEffect, useRef, useState } from 'react';
-import { medianaDe, proximoPalco } from './palcoAutomatico.mjs';
+import { medianaDe, palcoInicial, proximoPalco } from './palcoAutomatico.mjs';
 
-const QUADROS_POR_JANELA = 45;      // ~0,75s numa tela de 60Hz
-const QUADROS_DE_AQUECIMENTO = 12;  // o começo de cada janela não conta
-const PAUSA_ENTRE_JANELAS_MS = 6000;
+const DURACAO_JANELA_MS = 650;
+const QUADROS_DE_AQUECIMENTO = 3;
+const PAUSA_ENTRE_JANELAS_MS = 2200;
+const PRIMEIRA_MEDIDA_MS = 900;
+
+function palcoDoDispositivo() {
+  try { return palcoInicial(typeof navigator === 'undefined' ? {} : navigator); }
+  catch { return 0; }
+}
 
 export function usePalco(quality) {
-  const [palco, setPalco] = useState(0);
-  const estado = useRef({ palco: 0, folgas: 0 });
+  const [palco, setPalco] = useState(palcoDoDispositivo);
+  const estado = useRef({ palco: palcoDoDispositivo(), folgas: 0 });
 
   useEffect(() => {
     document.documentElement.dataset.palco = String(palco);
@@ -32,29 +26,40 @@ export function usePalco(quality) {
 
   useEffect(() => {
     if (quality !== 'cinematic') {
-      /* No Leve o palco volta a zero: as duas escolhas não se somam, e
-         quem voltar para o Imersivo merece começar com tudo e deixar a
-         máquina dizer de novo o que aguenta. */
       estado.current = { palco: 0, folgas: 0 };
       setPalco(0);
       return undefined;
     }
+
+    const inicial = palcoDoDispositivo();
+    estado.current = { palco: inicial, folgas: 0 };
+    setPalco(inicial);
+    document.documentElement.dataset.palco = String(inicial);
 
     let vivo = true;
     let pedido = 0;
     let agendado = 0;
 
     const janela = () => {
-      if (!vivo || document.hidden) return agendar();
+      if (!vivo) return;
+      if (document.hidden) return agendar();
+
       const intervalos = [];
       let anterior = performance.now();
-      let n = 0;
+      const inicio = anterior;
+      let amostras = 0;
       const passo = agora => {
         if (!vivo) return;
         const dt = agora - anterior;
         anterior = agora;
-        if (++n > QUADROS_DE_AQUECIMENTO) intervalos.push(dt);
-        if (n < QUADROS_POR_JANELA) { pedido = requestAnimationFrame(passo); return; }
+        if (++amostras > QUADROS_DE_AQUECIMENTO && Number.isFinite(dt) && dt > 0) {
+          intervalos.push(dt);
+        }
+        if (agora - inicio < DURACAO_JANELA_MS) {
+          pedido = requestAnimationFrame(passo);
+          return;
+        }
+
         if (!document.hidden) {
           const seguinte = proximoPalco(estado.current, medianaDe(intervalos));
           if (seguinte.palco !== estado.current.palco) setPalco(seguinte.palco);
@@ -63,15 +68,13 @@ export function usePalco(quality) {
         agendar();
       };
       pedido = requestAnimationFrame(passo);
-      return undefined;
     };
 
-    const agendar = () => { agendado = window.setTimeout(janela, PAUSA_ENTRE_JANELAS_MS); };
+    const agendar = () => {
+      if (vivo) agendado = window.setTimeout(janela, PAUSA_ENTRE_JANELAS_MS);
+    };
 
-    /* A primeira medição espera a cena assentar: medir durante a montagem
-       mediria a montagem. */
-    agendado = window.setTimeout(janela, 2500);
-
+    agendado = window.setTimeout(janela, PRIMEIRA_MEDIDA_MS);
     return () => {
       vivo = false;
       cancelAnimationFrame(pedido);

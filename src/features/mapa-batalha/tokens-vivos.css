@@ -8,7 +8,6 @@
 .map-token-body{
   animation:tokenBreath var(--breath-time,4.4s) ease-in-out var(--breath-delay,0s) infinite;
   transform-origin:50% 72%; /* o peito sobe, os pés ficam no chão */
-  will-change:transform;
 }
 
 @keyframes tokenBreath{

@@ -938,14 +938,22 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     if (controlaveis.length === 1) setSelectedId(controlaveis[0].id);
   }, [ehNoite, masterMode, selectedId, currentMap?.id, currentMap?.tokens, playerSheetId, access]);
 
-  // O Firestore limita cada documento a ~1 MiB. O preview continua no documento do mapa,
-  // mas a imagem original é dividida em chunks separados e remontada sem recompressão
-  // somente para o mapa aberto. Assim o battlemap exibe exatamente os pixels importados.
+  // A prévia acompanha o mapa normalmente. A imagem original, que pode ocupar
+  // dezenas de megabytes já decodificada, só é buscada ao aproximar; ao afastar
+  // ou trocar de mapa, liberamos a cópia antiga para não acumular RAM/GPU.
+  const precisaImagemOriginal = zoom > 1.25;
   useEffect(() => {
     const mapId = String(currentMapId || '');
     const uploadId = String(currentMapRaw?.imgUploadId || '');
     const chunkCount = Number(currentMapRaw?.imgChunkCount || 0);
-    if (!mapId || !uploadId || !chunkCount) return;
+    setOriginalMapImages(prev => {
+      const current = prev[mapId];
+      if (!precisaImagemOriginal) return Object.keys(prev).length ? {} : prev;
+      const keys = Object.keys(prev);
+      if (current && keys.length === 1 && keys[0] === mapId) return prev;
+      return current ? { [mapId]: current } : {};
+    });
+    if (!precisaImagemOriginal || !mapId || !uploadId || !chunkCount) return;
     const chunksQuery = query(col('battlemap_media_chunks'), where('mapId', '==', mapId));
     return onSnapshot(chunksQuery, snap => {
       const chunks = [];
@@ -960,9 +968,12 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
       const ordered = Array.from({ length: chunkCount }, (_, index) => chunks[index] || '');
       if (ordered.some(chunk => !chunk)) return;
       const original = ordered.join('');
-      setOriginalMapImages(prev => prev[mapId] === original ? prev : { ...prev, [mapId]: original });
+      setOriginalMapImages(prev => {
+        if (prev[mapId] === original && Object.keys(prev).length === 1) return prev;
+        return { [mapId]: original };
+      });
     }, err => console.error('Erro ao carregar imagem original do mapa:', err));
-  }, [currentMapId, currentMapRaw?.imgUploadId, currentMapRaw?.imgChunkCount]);
+  }, [currentMapId, currentMapRaw?.imgUploadId, currentMapRaw?.imgChunkCount, precisaImagemOriginal]);
 
   // Escuta somente as posições do mapa aberto. Canal low-latency em slots por token.
   useEffect(() => {
@@ -1736,7 +1747,11 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
       }
       const uploadId = `bm_${mapId}_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
       const chunks = splitBattleMapOriginal(original);
-      setOriginalMapImages(prev => ({ ...prev, [mapId]: original }));
+      setOriginalMapImages(prev => {
+        const next = { ...prev };
+        delete next[mapId];
+        return next;
+      });
       pushToast('Salvando mapa na qualidade original…', '✦', '#A855F7');
       try {
         const preview = await makeBattleMapPreview(original);
