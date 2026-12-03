@@ -49,6 +49,10 @@ import { marcaNova, marcasDoMapa, marcasVencidas } from '../oneshot/esconderijos
 import CamadaDeAmbientacao from '../oneshot/CamadaDeAmbientacao.jsx';
 import { filtroDoMapa } from '../oneshot/ambientacao.mjs';
 import { quadradosDeVida } from '../oneshot/pontosDeVida.mjs';
+import MesaDeSom from '../oneshot/MesaDeSom.jsx';
+import VozDoMestre from '../oneshot/VozDoMestre.jsx';
+import { useSomDaMesa } from '../oneshot/useSomDaMesa.js';
+import { ambientePara, toquePara } from '../oneshot/som.mjs';
 import { VISTA, registroDaFicha, vistaDoToken, segundosFechando } from '../oneshot/armarioNoMapa.mjs';
 import PainelDeAmbientacao from '../oneshot/PainelDeAmbientacao.jsx';
 import { pecaNova, pecaEm, cabeMais } from '../oneshot/ambientacao.mjs';
@@ -56,7 +60,7 @@ import { useMembro } from '../acesso/useMembro';
 import { bolsaDeItens } from '../oneshot/itens.mjs';
 import { observarLiberados } from '../acesso/observarLiberados';
 import {
-  entrandoNoArmario, portasAbrem, saiuDoArmario,
+  MOMENTOS, entrandoNoArmario, portasAbrem, saiuDoArmario,
 } from '../oneshot/vigiaDoEsconderijo.mjs';
 import { estadoDaCacada } from '../oneshot/cacada.mjs';
 import ComecarCacada from '../oneshot/ComecarCacada.jsx';
@@ -355,8 +359,8 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     return () => un();
   }, [ehNoite]);
 
-  const entregarBilhete = (para, texto) => {
-    const novo = bilheteParaEntregar({ para, texto });
+  const entregarBilhete = (para, texto, efemero = false) => {
+    const novo = bilheteParaEntregar({ para, texto, efemero });
     if (!novo) return;
     // `addDoc` e não `setDoc` com id fixo: o mesmo primo pode receber
     // vários bilhetes na noite, e o segundo não substitui o primeiro.
@@ -445,6 +449,65 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
   /* Sair do armário limpa a linha. Sem isto o painel do Mestre viraria um
      mural de tudo que já aconteceu na noite, e a linha que importa — a de
      quem está entrando AGORA — ficaria no meio do resto. */
+  /* O desfecho do MEU armário, lido do meu próprio token. Enquanto o
+     Mestre não decide, não há campo nenhum e a tela fica esperando — que
+     é o certo: a espera acaba quando ele diz, em dois segundos ou em
+     cem. */
+  const desfechoDoMeuArmario = (() => {
+    if (!escondido) return null;
+    const fichaAtiva = String(playerSheetId || access?.sheetId || '');
+    const tokens = mapTokensRef.current[String(currentMap?.id || '')] || currentMap?.tokens || [];
+    const meu = tokens.find(t => String(t.id) === String(idTokenEscondido))
+      || tokens.find(t => t.hidden && (String(t.hiddenBy || '') === fichaAtiva
+        || String(t.sheetId || '') === fichaAtiva));
+    const fim = String(meu?.armarioFim || '');
+    return {
+      quem: fichaAtiva,
+      em: Number(meu?.hiddenAt) || Date.now(),
+      estado: fim === 'pego' ? MOMENTOS.PEGO
+        : fim === 'guardado' ? MOMENTOS.ESCONDIDO
+        : MOMENTOS.ENTRANDO,
+    };
+  })();
+
+  /* O SOM E A VOZ DA MESA
+     Um documento só, em `config`, que todo mundo lê: o Mestre escreve o
+     fundo, o toque e a frase; cada tela toca e desenha. Não vai pelo
+     canal vivo porque quem chega atrasado precisa pegar o AMBIENTE que
+     está valendo — o toque, esse sim, é descartado se for velho (ver
+     useSomDaMesa). */
+  const [somDaMesa, setSomDaMesa] = useState({});
+  useEffect(() => {
+    if (!ehNoite) { setSomDaMesa({}); return undefined; }
+    const un = onSnapshot(docIn('config', 'som'),
+      d => setSomDaMesa(d.exists() ? (d.data() || {}) : {}),
+      () => setSomDaMesa({}));
+    return () => un();
+  }, [ehNoite]);
+
+  const tensaoAgora = estadoDaCacada(cacadaDaMesa, {
+    agora: Date.now(), desvio: desvioDaCacada,
+  }).tensao || 0;
+  const { esperandoToque: somEsperando } = useSomDaMesa({
+    ligado: ehNoite,
+    ambiente: somDaMesa.ambiente,
+    toque: somDaMesa.toque,
+    tocadoEm: somDaMesa.tocadoEm,
+    tensao: tensaoAgora,
+  });
+
+  const escreverSom = dados => setDoc(docIn('config', 'som'), dados, { merge: true })
+    .catch(e => console.error('Erro no som da mesa:', e));
+
+  /* A frase vai no mesmo documento quando é para a mesa, e no bilhete
+     quando é para uma pessoa só — os bilhetes já existem, já são por
+     ficha, e criar uma coleção nova só para isto seria mais uma regra
+     para manter. */
+  const sussurrar = (frase, fichaId) => {
+    if (fichaId) { entregarBilhete(fichaId, frase, true); return; }
+    escreverSom({ frase, fraseEm: Date.now() });
+  };
+
   const sairDoEsconderijo = () => {
     setEscondido(null);
     const fichaAtiva = String(playerSheetId || access?.sheetId || '');
@@ -456,6 +519,8 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
         || String(t.controllerSheetId || '') === fichaAtiva));
     if (oculto) updateToken(oculto.id, {
       hidden: false, hiddenAt: 0, hiddenBy: '', unhiddenAt: Date.now(),
+      // Sem limpar, o próximo esconderijo nasceria já decidido.
+      armarioFim: '',
     });
     setIdTokenEscondido('');
     if (!fichaAtiva) return;
@@ -541,17 +606,6 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     return () => un();
   }, [ehNoite, masterMode]);
 
-  /* O jogador assina só o PRÓPRIO registro. Ele precisa saber o que
-     aconteceu com ele — é por aqui que a decisão do Mestre chega na tela
-     do armário — e nada sobre os outros. Um documento, o dele. */
-  const [meuEsconderijo, setMeuEsconderijo] = useState(null);
-  useEffect(() => {
-    if (!ehNoite || masterMode || !playerSheetId) { setMeuEsconderijo(null); return undefined; }
-    const un = onSnapshot(docIn('esconderijos', String(playerSheetId)),
-      d => setMeuEsconderijo(d.exists() ? (d.data() || null) : null),
-      () => setMeuEsconderijo(null));
-    return () => un();
-  }, [ehNoite, masterMode, playerSheetId]);
 
   const comecarCacada = ({ oQue, segundos, modo }) => {
     setDoc(docIn('config', 'cacada'), cacadaParaComecar({
@@ -2439,9 +2493,12 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
 
     const andar = agora => {
       quadro = requestAnimationFrame(andar);
-      /* Dez passos por segundo: mais que isso o boneco desliza, menos
-         que isso ele anda a solavancos. */
-      if (agora - ultimo < 100) return;
+      /* Dezoito passos por segundo, de meio token cada. Com dez passos
+         inteiros a caminhada chegava mais longe no mesmo tempo, mas cada
+         passo era um salto visível — a mesa lia como travamento, não como
+         velocidade. Passo menor e mais frequente anda MAIS rápido e
+         parece contínuo. */
+      if (agora - ultimo < 55) return;
       const direcao = direcaoDasTeclas(teclasSeguradas.current);
       if (!direcao.dx && !direcao.dy) { setKeyboardWalkingId(null); return; }
       ultimo = agora;
@@ -2455,7 +2512,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
 
       const tokenSize = Math.max(1, Number(token.size || 70) * tokenScale);
       const next = passoNoMapa(token, direcao, {
-        mapWidth: rect.width, mapHeight: rect.height, tokenSize,
+        mapWidth: rect.width, mapHeight: rect.height, tokenSize, fracao: 0.62,
       });
       setSelectedId(token.id);
       setKeyboardWalkingId(String(token.id));
@@ -2983,20 +3040,34 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                          {resumoDoTalisma(talismaDesteToken)}
                        </div>
                      )}
-                     {!ehCain && displayMaxHp>0 && <>{canSeeTokenHp && (quadradosDesteToken.length
-                       /* A VIDA EM QUADRADINHOS. "❤ 0/15" é um número: para
-                          saber como alguém está, a pessoa lê, divide e
-                          compara. Quadradinho é quantidade — a mesa vê de
-                          relance, do outro lado da sala. O número continua
-                          na ficha, que é onde se lê com calma. */
-                       ? (<div className="tkv" style={{'--tkv-e':`${Math.max(3,4*labelScale)}px`,marginBottom:Math.max(0,1*labelScale)}} aria-label={`${displayHp} de ${displayMaxHp} de vida`}>
-                           {quadradosDesteToken.map((q,i)=><i key={i} data-q={q} style={q==='cheio'?{background:hpColor(displayHp,displayMaxHp)}:undefined}/>)}
+                     {!ehCain && displayMaxHp>0 && <>{quadradosDesteToken.length
+                       /* A VIDA EM QUADRADINHOS, NO LUGAR DA BARRA
+                          A barra linear dizia uma proporção; o quadradinho
+                          diz uma QUANTIDADE. Três quadrados verdes são três
+                          pontos de vida — a mesa conta de relance, do outro
+                          lado da sala, sem ler nem dividir. Os perdidos
+                          ficam riscados em vez de sumirem: o espaço vazio
+                          é o que diz o quanto já foi.
+                          Acima de 20 pontos a barra volta, porque trinta
+                          quadrados num token pequeno viram uma mancha. */
+                       ? (<div className="tkv" data-ferido={displayHp > 0 && displayHp / displayMaxHp <= 0.34 ? 'sim' : undefined}
+                            style={{'--tkv-e':`${Math.max(4,5*labelScale)}px`,marginBottom:Math.max(0,1*labelScale)}}
+                            aria-label={`${displayHp} de ${displayMaxHp} de vida`}>
+                           {quadradosDesteToken.map((q,i)=>(
+                             <i key={i} data-q={q}
+                                style={q==='cheio'?{background:hpColor(displayHp,displayMaxHp)}:undefined}/>
+                           ))}
                          </div>)
-                       : (<div style={{fontSize:9*labelScale,color:hpColor(displayHp,displayMaxHp),fontFamily:'Cinzel,serif',fontWeight:800,background:'rgba(3,4,10,.76)',borderRadius:5*labelScale,padding:`${Math.max(1,labelScale)}px ${Math.max(3,6*labelScale)}px`,marginBottom:Math.max(0,1*labelScale),textShadow:'0 1px 4px #000'}}>❤ {displayHp}/{displayMaxHp}</div>))}<div style={{width:Math.max(46*labelScale,dispSize*labelScale),height:Math.max(4,5*labelScale),borderRadius:5*labelScale,overflow:'hidden',background:'rgba(0,0,0,.7)',border:`${Math.max(.5,.7*labelScale)}px solid rgba(255,255,255,.2)`,marginBottom:Math.max(0,1*labelScale)}}>{displayBonusHp>0?<div style={{display:'flex',height:'100%',width:'100%'}}><i style={{display:'block',height:'100%',width:`${Math.max(0,Math.min(100,(greenHp/Math.max(1,displayMaxHp))*100))}%`,background:hpColor(greenHp,baseHpCapacity),transition:'width .25s'}}/><i style={{display:'block',height:'100%',width:`${Math.max(0,Math.min(100,(blueHp/Math.max(1,displayMaxHp))*100))}%`,background:'#38BDF8',boxShadow:'0 0 5px rgba(56,189,248,.7)',transition:'width .25s'}}/></div>:<div style={{height:'100%',width:`${Math.max(0,Math.min(100,(displayHp/Math.max(1,displayMaxHp))*100))}%`,background:hpColor(displayHp,displayMaxHp),transition:'width .25s'}}/>}</div></>}
+                       : <>{canSeeTokenHp && (<div style={{fontSize:9*labelScale,color:hpColor(displayHp,displayMaxHp),fontFamily:'Cinzel,serif',fontWeight:800,background:'rgba(3,4,10,.76)',borderRadius:5*labelScale,padding:`${Math.max(1,labelScale)}px ${Math.max(3,6*labelScale)}px`,marginBottom:Math.max(0,1*labelScale),textShadow:'0 1px 4px #000'}}>❤ {displayHp}/{displayMaxHp}</div>)}<div style={{width:Math.max(46*labelScale,dispSize*labelScale),height:Math.max(4,5*labelScale),borderRadius:5*labelScale,overflow:'hidden',background:'rgba(0,0,0,.7)',border:`${Math.max(.5,.7*labelScale)}px solid rgba(255,255,255,.2)`,marginBottom:Math.max(0,1*labelScale)}}>{displayBonusHp>0?<div style={{display:'flex',height:'100%',width:'100%'}}><i style={{display:'block',height:'100%',width:`${Math.max(0,Math.min(100,(greenHp/Math.max(1,displayMaxHp))*100))}%`,background:hpColor(greenHp,baseHpCapacity),transition:'width .25s'}}/><i style={{display:'block',height:'100%',width:`${Math.max(0,Math.min(100,(blueHp/Math.max(1,displayMaxHp))*100))}%`,background:'#38BDF8',boxShadow:'0 0 5px rgba(56,189,248,.7)',transition:'width .25s'}}/></div>:<div style={{height:'100%',width:`${Math.max(0,Math.min(100,(displayHp/Math.max(1,displayMaxHp))*100))}%`,background:hpColor(displayHp,displayMaxHp),transition:'width .25s'}}/>}</div></>}</>}
                      <div
                       className="map-token-body"
                       data-vitals={displayMaxHp > 0 ? (displayHp <= 0 ? 'caido' : displayHp / displayMaxHp <= 0.34 ? 'ferido' : 'ok') : 'ok'}
-                      data-still={draggingId === token.id || rotatingId === token.id ? 'false' : 'true'}
+                      /* Andar pelo teclado é andar: a respiração sai da
+                         frente e a peça vira camada própria enquanto se
+                         move, igual ao arrasto. Sem isto a caminhada por
+                         tecla repintava a cada quadro e parecia travada. */
+                      data-still={draggingId === token.id || rotatingId === token.id
+                        || keyboardWalkingId === String(token.id) ? 'false' : 'true'}
                       style={{
                       width: dispSize, height: dispSize,
                       position: 'relative', background: 'transparent', overflow: 'visible',
@@ -3176,9 +3247,10 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
           {/* Dentro do armário: só na tela de quem entrou. */}
           {ehNoite && escondido && (
             <Esconderijo
-              /* O desfecho chega pelo documento, decidido pelo Mestre no
-                 painel do vigia — não por um dado nesta tela. */
-              registro={meuEsconderijo}
+              /* O desfecho é do Mestre, pelo painel do vigia — não de um
+                 dado nesta tela. Ele chega pelo token, que é o que esta
+                 tela consegue ler: a coleção do vigia é só do Mestre. */
+              registro={desfechoDoMeuArmario}
               imagem={imagemDoVulto !== VULTO_DESENHADO ? imagemDoVulto : ''}
               aoFechar={sairDoEsconderijo}
             />
@@ -3205,6 +3277,30 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
               aoEscapar={encerrarCacada}
             />
           )}
+          {/* A frase do Mestre, em todas as telas: a da mesa vem do
+              documento do som; a de uma pessoa só chega pelo bilhete
+              efêmero dela. */}
+          {ehNoite && <VozDoMestre frase={somDaMesa.frase} em={somDaMesa.fraseEm} />}
+          {ehNoite && !masterMode && playerSheetId && (() => {
+            const meu = (bilhetesDaMesa || [])
+              .filter(b => b.efemero && String(b.para || '') === String(playerSheetId))
+              .sort((a, b) => Number(b.em || 0) - Number(a.em || 0))[0];
+            return meu ? <VozDoMestre frase={meu.texto} em={Number(meu.em)} soParaMim /> : null;
+          })()}
+          {ehNoite && somEsperando && (
+            /* O navegador não deixa som sair antes de a pessoa tocar na
+               página. Em vez de ficar mudo sem explicação, a tela diz. */
+            <p className="msom-aviso" role="status">Toque na tela para ouvir a casa.</p>
+          )}
+          {ehNoite && masterMode && (
+            <MesaDeSom
+              ambiente={somDaMesa.ambiente}
+              fichas={sheets}
+              aoTrocarAmbiente={id => escreverSom(ambientePara(id))}
+              aoTocar={id => escreverSom(toquePara(id))}
+              aoSussurrar={sussurrar}
+            />
+          )}
           {ehNoite && masterMode && (
             <VigiaDoEsconderijo
               registros={esconderijosDaMesa}
@@ -3213,9 +3309,22 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                  no mesmo documento que a tela de quem entrou escuta. */
               aoDecidir={(registro, passou) => {
                 if (!registro?.quem) return;
+                /* DOIS DESTINOS, E CADA UM TEM SEU MOTIVO.
+                   O registro é o histórico do Mestre e fica na coleção que
+                   só ele lê. Mas a REGRA DO BANCO não deixa o jogador ler
+                   nem o próprio registro, então a decisão não chegaria na
+                   tela de quem está no armário. O token, que a mesa já lê,
+                   é o caminho que existe: `hiddenBy` já diz quem entrou,
+                   então dizer como terminou não abre nada que não estivesse
+                   aberto. */
                 setDoc(docIn('esconderijos', String(registro.quem)),
                   portasAbrem(registro, { passou }), { merge: true })
                   .catch(e => console.error('Erro ao decidir o esconderijo:', e));
+                const tokens = mapTokensRef.current[String(currentMap?.id || '')] || currentMap?.tokens || [];
+                const dele = tokens.find(t => t.hidden && (
+                  String(t.hiddenBy || '') === String(registro.quem)
+                  || String(t.sheetId || '') === String(registro.quem)));
+                if (dele) updateToken(dele.id, { armarioFim: passou ? 'guardado' : 'pego' });
               }}
             />
           )}

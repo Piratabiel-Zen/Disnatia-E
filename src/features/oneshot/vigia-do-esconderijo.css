@@ -1,15 +1,23 @@
 /* O painel de quem está no armário. Canto inferior direito, acima do
    dado, estreito: ele acompanha a cena, não compete com o mapa. */
 .vig{
-  position:absolute;right:14px;bottom:92px;z-index:28;
+  /* Acima da barra do Mestre (40) e do aviso de sincronia (45): o painel
+     ganhou botões, e botão embaixo de outra coisa é botão que não existe. */
+  position:absolute;right:14px;bottom:92px;z-index:46;
   width:min(286px,46vw);
   padding:11px 13px 9px;
   border:1px solid var(--mor-latao-fraco,rgba(176,138,83,.34));
   border-radius:4px;
   background:linear-gradient(170deg,rgba(16,13,12,.95),rgba(10,8,7,.97));
   box-shadow:0 10px 30px rgba(0,0,0,.6);
+  /* O painel continua atravessável — ele fica por cima do mapa e clicar
+     "através" dele é o certo para mover token. O que precisa receber
+     clique são os dois botões, e só eles. Era isto que impedia o Mestre
+     de decidir: o painel nasceu só para olhar. */
   pointer-events:none;
 }
+.vig-decidir,
+.vig-decidir button{pointer-events:auto}
 .vig-topo{
   margin:0 0 8px;font-size:9px;letter-spacing:.3em;text-transform:uppercase;
   color:var(--mor-latao,#B08A53);

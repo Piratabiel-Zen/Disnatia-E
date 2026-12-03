@@ -62,13 +62,23 @@ export const bilhetePronto = id =>
   BILHETES_PRONTOS.find(b => b.id === String(id)) || null;
 
 /** O documento, como vai para o banco. Nulo se não dá para entregar. */
-export function bilheteParaEntregar({ para, texto, agora = Date.now() }) {
+export function bilheteParaEntregar({ para, texto, agora = Date.now(), efemero = false }) {
   const destino = String(para || '').trim();
   const corpo = String(texto || '').trim().slice(0, TAMANHO_MAXIMO);
   // Sem destinatário não é bilhete secreto, é recado — e recado em mesa de
   // terror o Mestre dá falando, que é mais rápido e assusta mais.
   if (!destino || !corpo) return null;
-  return { para: destino, texto: corpo, em: Number(agora) || 0, aberto: false };
+  /* `efemero` é a frase que o Mestre manda no meio da cena: aparece por
+     cima do mapa, é lida e some. Vem pela mesma coleção dos bilhetes
+     porque ela já existe, já é por ficha e já tem a proteção que tem —
+     uma coleção nova só para isto seria mais uma regra para manter.
+     A diferença é que ela nasce ABERTA: não há envelope para abrir, e
+     deixá-la contada como não lida acenderia o aviso de bilhete novo
+     para sempre. */
+  return {
+    para: destino, texto: corpo, em: Number(agora) || 0,
+    aberto: Boolean(efemero), efemero: Boolean(efemero),
+  };
 }
 
 /**
@@ -89,7 +99,8 @@ export function bilhetesDe(registros = [], sheetId) {
 
 /** O que ainda não foi aberto: é isso que faz o papel subir na tela. */
 export const porAbrir = (registros, sheetId) =>
-  bilhetesDe(registros, sheetId).filter(b => !b.aberto);
+  // A frase efêmera não é bilhete por abrir: ela já apareceu na tela.
+  bilhetesDe(registros, sheetId).filter(b => !b.aberto && !b.efemero);
 
 /**
  * Quantos bilhetes correm na mesa, para o painel do Mestre.

@@ -212,3 +212,25 @@ test('a imagem do vulto chega ao armário como foi anexada', () => {
   assert.ok(!/grayscale|sepia|saturate|contrast\(/.test(bloco.slice(0, 220)),
     'nada pode repintar a imagem que o Mestre escolheu');
 });
+
+test('os botões do Mestre podem ser clicados', () => {
+  /* O painel do vigia nasceu atravessável: ele fica por cima do mapa e
+     clicar "através" dele é o certo para mover token. Quando ganhou os
+     dois botões da decisão, eles herdaram o `pointer-events:none` e o
+     Mestre não conseguia escolher nada — nem em tela cheia, nem fora.
+     O painel segue atravessável; os botões, não. */
+  const css = readFileSync(new URL('../src/features/oneshot/vigia-do-esconderijo.css', import.meta.url), 'utf8');
+  assert.match(css, /\.vig-decidir button\{pointer-events:auto\}|\.vig-decidir,\s*\n\.vig-decidir button\{pointer-events:auto\}/,
+    'os botões da decisão voltaram a ser atravessáveis');
+  const altura = Number(/\.vig\{[\s\S]*?z-index:(\d+)/.exec(css)?.[1]);
+  assert.ok(altura >= 46, `o painel caiu para z-index ${altura}: botão embaixo de outra coisa é botão que não existe`);
+});
+
+test('a decisão do Mestre não tem prazo', () => {
+  /* Enquanto ele não aperta, a pessoa fica no armário — dois segundos ou
+     cem. Nada na vista do Mestre pode expirar sozinho uma linha que está
+     ENTRANDO: expirar seria decidir por ele. */
+  const vigia = readFileSync(new URL('../src/features/oneshot/vigiaDoEsconderijo.mjs', import.meta.url), 'utf8');
+  assert.ok(!/setTimeout|expirad|vencid/i.test(vigia),
+    'apareceu prazo na vista do Mestre');
+});

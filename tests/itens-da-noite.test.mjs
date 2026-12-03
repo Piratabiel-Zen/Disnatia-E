@@ -72,7 +72,11 @@ test('a bolsa lê pela consulta, nunca filtra dono na tela', () => {
   if (/setDoc/.test(tela)) {
     assert.match(tela, /comAlcance|alternarPessoa/,
       'a bolsa grava liberação sem passar pelos ajudantes de alcance');
-    assert.ok(!/liberadoParaTodos|liberadoPara\b/.test(tela),
+    /* Sem comentários: o aviso que explica POR QUE não se escreve o campo
+       à mão cita o nome do campo, e o teste não deve se acusar pelo
+       próprio aviso. */
+    const codigo = tela.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    assert.ok(!/liberadoParaTodos|liberadoPara\b/.test(codigo),
       'a bolsa escreve os campos de liberação à mão — é assim que o vazamento começa');
     assert.match(tela, /mestre &&/,
       'a entrega apareceu para quem não é o Mestre');

@@ -35,8 +35,16 @@ test('os tokens respiram conforme o estado, sem atrapalhar o arraste', () => {
   assert.match(tokenCss, /\[data-vitals="ferido"\]/);
   assert.match(tokenCss, /\[data-vitals="caido"\]\{animation:none\}/);
   // Arrastar ou girar desliga a respiração.
-  assert.match(battle, /data-still=\{draggingId === token\.id \|\| rotatingId === token\.id \? 'false' : 'true'\}/);
-  assert.match(tokenCss, /\[data-still="false"\]\{animation:none\}/);
+  /* Andar pelo teclado entrou na conta: também é movimento, e durante ele
+     a respiração sai da frente igual ao arrasto. O teste cobra que o
+     arrasto continue na condição, sem exigir que seja o único. */
+  assert.match(battle, /data-still=\{draggingId === token\.id[\s\S]{0,160}\? 'false' : 'true'\}/);
+  assert.match(battle, /keyboardWalkingId === String\(token\.id\)[\s\S]{0,40}\? 'false'/);
+  /* Em movimento a respiração sai da frente — e a peça vira camada
+     própria na GPU, só enquanto anda. Promover todo token para sempre
+     custava uma textura por token; não promover nenhum fazia a caminhada
+     repintar a cada quadro e parecer travada. */
+  assert.match(tokenCss, /\[data-still="false"\]\{animation:none;will-change:transform\}/);
   // Cada peça tem seu próprio compasso.
   assert.match(battle, /'--breath-delay'/);
   // E nada disso roda para quem não quer movimento.

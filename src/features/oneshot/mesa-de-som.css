@@ -1,0 +1,66 @@
+/* A mesa de som do Mestre. Canto inferior esquerdo, fechada por padrão:
+   ela é ferramenta de condução, e ferramenta aberta o tempo todo come a
+   tela de quem já tem mapa, névoa e relógio para olhar. */
+.msom-abrir{
+  position:absolute;left:14px;bottom:92px;z-index:46;
+  padding:7px 12px;font-size:11px;cursor:pointer;font-family:inherit;
+  border-radius:5px;border:1px solid rgba(176,138,83,.34);
+  background:linear-gradient(170deg,rgba(16,13,12,.95),rgba(10,8,7,.97));
+  color:#B08A53;letter-spacing:.08em;
+}
+.msom-abrir:hover{border-color:rgba(214,170,96,.7);color:#E3C782}
+
+.msom{
+  position:absolute;left:14px;bottom:92px;z-index:46;
+  width:min(300px,52vw);padding:11px 13px 12px;
+  border:1px solid rgba(176,138,83,.34);border-radius:4px;
+  background:linear-gradient(170deg,rgba(16,13,12,.96),rgba(10,8,7,.98));
+  box-shadow:0 10px 30px rgba(0,0,0,.6);
+  display:grid;gap:10px;
+}
+.msom-topo{display:flex;align-items:center;justify-content:space-between}
+.msom-topo h4{
+  margin:0;font-size:9px;letter-spacing:.3em;text-transform:uppercase;
+  color:#B08A53;font-family:'IM Fell English SC',Georgia,serif;
+}
+.msom-topo button{
+  background:none;border:0;color:#8A7F6E;cursor:pointer;font-size:13px;line-height:1;padding:2px 4px;
+}
+.msom-bloco{display:grid;gap:5px}
+.msom-rotulo{font-size:9px;color:#8A7F6E;letter-spacing:.14em;text-transform:uppercase}
+.msom-linha{display:flex;flex-wrap:wrap;gap:4px}
+.msom-linha button{
+  padding:5px 8px;font-size:10px;cursor:pointer;font-family:inherit;
+  border-radius:5px;border:1px solid rgba(190,160,110,.26);
+  background:rgba(12,10,8,.7);color:#9A8E7C;
+}
+.msom-linha button:hover{border-color:rgba(214,170,96,.6);color:#E3C782}
+.msom-linha button[data-ligado="sim"]{
+  border-color:rgba(214,170,96,.75);background:rgba(90,66,28,.5);color:#F2DEB4;
+}
+.msom-voz{display:grid;grid-template-columns:1fr auto;gap:5px}
+.msom-voz input{
+  grid-column:1 / -1;
+  padding:6px 8px;font-size:11px;font-family:inherit;
+  border-radius:5px;border:1px solid rgba(190,160,110,.26);
+  background:rgba(8,7,6,.85);color:#D7CDBA;
+}
+.msom-voz input::placeholder{color:#6B6358;font-style:italic}
+.msom-voz select,.msom-voz button{
+  padding:5px 8px;font-size:10px;font-family:inherit;cursor:pointer;
+  border-radius:5px;border:1px solid rgba(190,160,110,.26);
+  background:rgba(12,10,8,.7);color:#9A8E7C;
+}
+.msom-voz button:disabled{opacity:.45;cursor:default}
+.msom-voz button:not(:disabled):hover{border-color:rgba(214,170,96,.7);color:#E3C782}
+
+/* O aviso de que o som espera um toque. Discreto: é uma condição do
+   navegador, não um erro da mesa. */
+.msom-aviso{
+  position:absolute;left:14px;bottom:134px;z-index:46;margin:0;
+  padding:6px 10px;border-radius:5px;
+  border:1px solid rgba(176,138,83,.26);
+  background:rgba(10,8,7,.9);
+  color:#8A7F6E;font-size:10px;letter-spacing:.06em;
+  pointer-events:none;
+}

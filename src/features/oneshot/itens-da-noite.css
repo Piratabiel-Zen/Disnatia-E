@@ -121,3 +121,10 @@
   max-height:104px;overflow:auto;border-top:1px solid rgba(190,160,110,.16)}
 .itn-quem label{display:flex;align-items:center;gap:5px;font-size:10px;color:#C6B89F;cursor:pointer}
 .itn-sem-ficha{font-size:10px;color:#8A7F6E}
+.itn-quemve{display:block;font-size:9px;color:#8E8370;line-height:1.4;margin-bottom:1px}
+.itn-recolher{
+  margin-left:auto;margin-right:8px;padding:4px 9px;font-size:10px;cursor:pointer;
+  font-family:inherit;border-radius:6px;border:1px solid rgba(190,160,110,.3);
+  background:rgba(14,11,9,.8);color:#C8BBA4;
+}
+.itn-recolher:hover{border-color:rgba(214,170,96,.7);color:#F2DEB4}

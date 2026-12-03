@@ -15,7 +15,7 @@ import { setDoc } from 'firebase/firestore';
 import { docIn } from '../../core/campaign';
 import { observarLiberados } from '../acesso/observarLiberados';
 import { bolsaDeItens, nomeDoItem, ehDaMesa } from './itens.mjs';
-import { ALCANCES, alcanceDa, alternarPessoa, comAlcance, plateiaDa } from './aparicoes.mjs';
+import { ALCANCES, alcanceDa, alternarPessoa, comAlcance, plateiaDa, quemVe } from './aparicoes.mjs';
 import './itens-da-noite.css';
 
 export default function ItensDaNoite({ membro, aoFechar, fichas = [], mestre = false }) {
@@ -48,12 +48,34 @@ export default function ItensDaNoite({ membro, aoFechar, fichas = [], mestre = f
      acervo dele. O jogador vê só o que tem na mão, que é o que a consulta
      do banco já devolve. */
   const bolsa = useMemo(() => bolsaDeItens(aparicoes), [aparicoes]);
+  const donos = useMemo(() => (fichas || []).filter(f => f.dono), [fichas]);
+  const nomePorDono = useMemo(
+    () => Object.fromEntries(donos.map(f => [String(f.dono), f.nome || 'personagem'])),
+    [donos],
+  );
+
+  /* RECOLHER TUDO
+     Um item que ficou aberto por engano não dá para desfazer: a pessoa já
+     viu. Quando a dúvida bate no meio da mesa, o caminho rápido é zerar e
+     entregar de novo, item por item, em vez de conferir quarenta. */
+  const recolherTudo = async () => {
+    for (const item of bolsa) {
+      if (alcanceDa(item) === 'ninguem') continue;
+      // eslint-disable-next-line no-await-in-loop
+      await guardar(comAlcance(item, 'ninguem'));
+    }
+  };
 
   return (
     <div className="itn-fundo" role="dialog" aria-label="Seus itens" onClick={aoFechar}>
       <section className="itn" onClick={e => e.stopPropagation()}>
         <header className="itn-topo">
-          <h3>O que você tem</h3>
+          <h3>{mestre ? 'Os itens da noite' : 'O que você tem'}</h3>
+          {mestre && bolsa.length > 0 && (
+            <button type="button" className="itn-recolher" onClick={recolherTudo}>
+              Recolher todos
+            </button>
+          )}
           <button type="button" className="itn-fechar" onClick={aoFechar} aria-label="Fechar">✕</button>
         </header>
 
@@ -73,6 +95,10 @@ export default function ItensDaNoite({ membro, aoFechar, fichas = [], mestre = f
 
                 {mestre && (
                   <div className="itn-entrega">
+                    {/* Dito em palavras, porque o botão aceso sozinho já
+                        enganou uma vez: "alguns" com a plateia vazia
+                        parece liberado e não é. */}
+                    <small className="itn-quemve">{quemVe(item, nomePorDono)}</small>
                     <div className="itn-alcance" role="group" aria-label={`Quem vê ${nomeDoItem(item)}`}>
                       {ALCANCES.map(al => (
                         <button
@@ -91,16 +117,19 @@ export default function ItensDaNoite({ membro, aoFechar, fichas = [], mestre = f
 
                     {abrindo === item.id && (
                       <ul className="itn-quem">
-                        {fichas.length === 0 && <li className="itn-sem-ficha">Ninguém com ficha na mesa ainda.</li>}
-                        {fichas.map(f => (
-                          <li key={f.uid || f.id}>
+                        {/* Por DONO da ficha, que é o uid — o mesmo id que a
+                            consulta do banco procura em `liberadoPara`. Ficha
+                            sem dono não tem para quem liberar. */}
+                        {donos.length === 0 && <li className="itn-sem-ficha">Nenhuma ficha com dono ainda.</li>}
+                        {donos.map(f => (
+                          <li key={f.id}>
                             <label>
                               <input
                                 type="checkbox"
-                                checked={plateiaDa(item).includes(String(f.uid || f.id))}
-                                onChange={() => guardar(alternarPessoa(item, String(f.uid || f.id)))}
+                                checked={plateiaDa(item).includes(String(f.dono))}
+                                onChange={() => guardar(alternarPessoa(item, String(f.dono)))}
                               />
-                              {f.nome || f.email || 'Sem nome'}
+                              {f.nome || 'personagem'}
                             </label>
                           </li>
                         ))}

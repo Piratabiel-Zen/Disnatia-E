@@ -27,7 +27,21 @@ test('o bilhete sem destinatário não existe', () => {
 
 test('o bilhete guarda quem, o quê e quando, e nasce fechado', () => {
   const b = bilheteParaEntregar({ para: 'f1', texto: '  A casa aceita uma troca.  ', agora: 99 });
-  assert.deepEqual(b, { para: 'f1', texto: 'A casa aceita uma troca.', em: 99, aberto: false });
+  assert.deepEqual(b, {
+    para: 'f1', texto: 'A casa aceita uma troca.', em: 99, aberto: false, efemero: false,
+  });
+});
+
+test('a frase do meio da cena nasce aberta, e não vira envelope', () => {
+  /* O Mestre manda uma linha por cima do mapa; ela é lida e some. Vem
+     pela coleção dos bilhetes porque ela já existe e já é por ficha —
+     coleção nova só para isto seria mais uma regra para manter.
+     Nasce ABERTA porque não há envelope: contada como não lida, acenderia
+     o aviso de bilhete novo para sempre. */
+  const b = bilheteParaEntregar({ para: 'f1', texto: 'Passos no corredor.', agora: 5, efemero: true });
+  assert.equal(b.efemero, true);
+  assert.equal(b.aberto, true);
+  assert.equal(porAbrir([b], 'f1').length, 0, 'a frase virou bilhete por abrir');
 });
 
 test('texto comprido é cortado, não recusado', () => {

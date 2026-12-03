@@ -1,0 +1,28 @@
+/* A frase do Mestre. Entra devagar, fica, e some sozinha. */
+.vozm{
+  position:fixed;left:50%;top:clamp(58px,9vh,96px);
+  transform:translateX(-50%);
+  z-index:9300;margin:0;
+  max-width:min(620px,86vw);
+  padding:10px 20px;
+  text-align:center;
+  font-family:'IM Fell English',Georgia,serif;
+  font-size:clamp(15px,2.3vw,21px);line-height:1.5;
+  color:#CFC3AE;
+  text-shadow:0 2px 14px #000,0 0 30px rgba(0,0,0,.9);
+  background:linear-gradient(180deg,rgba(8,7,10,.74),rgba(8,7,10,.3));
+  border-radius:4px;
+  pointer-events:none;
+  animation:vozmEntra .9s ease both, vozmSai 1.1s ease 6.9s both;
+}
+/* Só para mim: um fio de luz na borda diz que ninguém mais está vendo
+   isto. Sem o fio, a pessoa não sabe se pode comentar em voz alta — e
+   comentar em voz alta estraga o segredo que o Mestre acabou de dar. */
+.vozm[data-so-para-mim="sim"]{
+  border-left:2px solid rgba(214,170,96,.75);
+  border-right:2px solid rgba(214,170,96,.75);
+  color:#E6D7B8;
+}
+@keyframes vozmEntra{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes vozmSai{from{opacity:1}to{opacity:0}}
+html[data-motion="reduced"] .vozm{animation:none}
