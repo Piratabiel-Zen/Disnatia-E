@@ -59,9 +59,15 @@ const BASE = process.env.BASE || 'http://localhost:5173/tests/browser';
   await p.waitForTimeout(800);
 
   const nevoa = await p.evaluate(() => {
-    const cs = getComputedStyle(document.querySelector('#nevoa'));
-    return { opacidade: Number(cs.opacity), animacao: cs.animationName,
-      camadas: (cs.backgroundImage.match(/gradient/g) || []).length,
+    /* A textura da névoa mudou de lugar: foi para o `::before`, que a GPU
+       compõe por transform, enquanto a máscara das clareiras ficou no
+       elemento — parada, que é a razão de existir. Então a animação e os
+       gradientes se leem no pseudo, e a máscara no elemento. */
+    const alvo = document.querySelector('#nevoa');
+    const cs = getComputedStyle(alvo);
+    const antes = getComputedStyle(alvo, '::before');
+    return { opacidade: Number(cs.opacity), animacao: antes.animationName,
+      camadas: (antes.backgroundImage.match(/gradient/g) || []).length,
       temMascara: cs.maskImage !== 'none' };
   });
   assert.equal(nevoa.opacidade, 1, 'a névoa está translúcida de novo');

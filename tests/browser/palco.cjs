@@ -36,12 +36,20 @@ const palcoAgora = pagina => pagina.evaluate(() => Number(document.documentEleme
     await pagina.goto(BASE, { waitUntil: 'load' });
     await pagina.waitForTimeout(1200);
 
-    assert.equal(await palcoAgora(pagina), 0, 'a cena não começou no palco cheio');
+    /* O palco inicial deixou de ser sempre 0: há um palpite por hardware
+       (RAM e núcleos) para a máquina fraca já começar aliviada, em vez de
+       engasgar os primeiros segundos até a primeira medição. Então o que
+       se cobra aqui é o ponto de partida ser válido — e, abaixo, que a
+       medição real mande nele. */
+    const comecou = await palcoAgora(pagina);
+    assert.ok(comecou >= 0 && comecou <= 2, `palco inicial inválido: ${comecou}`);
 
     // Máquina ruim de verdade: tudo vinte vezes mais lento.
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 20 });
-    await pagina.waitForFunction(() => Number(document.documentElement.dataset.palco) > 0,
-      null, { timeout: 40000 });
+    await pagina.waitForFunction(
+      partida => Number(document.documentElement.dataset.palco) > partida
+        || Number(document.documentElement.dataset.palco) === 2,
+      comecou, { timeout: 40000 });
 
     /* E não desce sem fim: dois é o fundo. Abaixo dele não sobraria
        cena nenhuma, só tela preta — a mesa precisa continuar vendo

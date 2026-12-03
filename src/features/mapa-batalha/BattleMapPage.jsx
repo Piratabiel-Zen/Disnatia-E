@@ -418,7 +418,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     if (!ehNoite || !token || !currentMap) return;
     if (masterMode) {
       const agora = Date.now();
-      const oculto = !Boolean(token.hidden);
+      const oculto = !token.hidden;
       updateToken(token.id, {
         hidden: oculto,
         hiddenAt: oculto ? agora : 0,
@@ -2836,12 +2836,27 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                   const healthRingColor = ehCain
                     ? (talismaDesteToken?.critico ? '#C8102E' : 'transparent')
                     : (displayMaxHp > 0 ? hpColor(displayHp, displayMaxHp) : 'transparent');
+
+                  /* AS PORTAS DO ARMÁRIO SÓ EXISTEM NO GESTO
+                     Elas eram desenhadas em TODO token da mesa de horror
+                     e só ganhavam animação quando alguém se escondia — o
+                     resto do tempo ficavam paradas, fechadas, por cima do
+                     boneco. Era isso que a mesa via: duas portas no lugar
+                     do personagem.
+                     Agora a fase é calculada aqui e as folhas só entram
+                     na tela enquanto fecham ou abrem. De quebra somem dois
+                     elementos por token de todo mapa da casa. */
+                  const faseDoArmario = !ehNoite
+                    ? ''
+                    : token.hidden
+                      ? 'oneshot-token-hidden'
+                      : (Date.now() - Number(token.unhiddenAt || 0) < 700 ? 'oneshot-token-opening' : '');
                   return (
                     <div
                       key={token.id}
                       data-combat-entity-id={String(token.sheetId||token.enemyId||token.id||'').replace(/^[pe]_/, '')}
                       data-token-id={String(token.id||'')}
-                      className={ehNoite ? (token.hidden ? 'oneshot-token-hidden' : (Date.now() - Number(token.unhiddenAt || 0) < 700 ? 'oneshot-token-opening' : '')) : undefined}
+                      className={ehNoite ? faseDoArmario : undefined}
                       data-hide-start={ehNoite ? String(token.hidden ? token.hiddenAt || 0 : token.unhiddenAt || 0) : undefined}
                       aria-label={ehNoite ? (token.tipo === 'inimigo' ? 'Token de inimigo' : 'Token de personagem') : (token.nome||'Token')+(controller?' · controlado por '+controller:'')}
                       onPointerDown={e => pingMode ? sendMapPing(e) : (canDrag && onTokenPointerDown(e, token))}
@@ -2897,7 +2912,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                       // Cada peça respira no seu próprio tempo; em sincronia pareceria um relógio.
                       '--breath-delay': `${(String(token.id || '').split('').reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 24) / 10}s`,
                      }}>
-                      {ehNoite && <span className="oneshot-token-doors" aria-hidden="true"><i/><i/></span>}
+                      {faseDoArmario && <span className="oneshot-token-doors" aria-hidden="true"><i/><i/></span>}
                       {(controller||claimingToken===String(token.id))&&<span className="token-collaborator">{controller?controller+' movimentando':'Obtendo controle'}</span>}
                         {isSelected && <CosmicSelectionRing color={info.color} radius="56%" dotSize={Math.max(3, Math.min(5, dispSize * .055))} />}
                         {token.sprite

@@ -38,18 +38,25 @@ export default function CamadaDeAmbientacao({ pecas, mapaId, ajuste, selecionada
   const luzesAcesas = visiveis.filter(p => ehLuz(p) && p.ligada);
   const soltas = visiveis.filter(p => (ehLuz(p) && !p.ligada) || (!ehLuz(p) && p.ligada));
 
+  /* As duas metades saem IRMÃS, não aninhadas. Filho não escapa da
+     altura do pai: com o grupo das luzes dentro da `.amb`, pôr a `.amb`
+     abaixo dos tokens levaria a luz junto. Lado a lado, cada uma fica na
+     sua altura — as coisas embaixo das pessoas, a luz por cima de todos.
+     Ver camada-de-ambientacao.css. */
+  const marca = editando ? ' amb-editando' : '';
   return (
-    <div
-      className={`amb${editando ? ' amb-editando' : ''}`}
-      aria-hidden="true"
-    >
-      {soltas.map(p => desenhar(p, selecionada, 1))}
+    <>
+      {soltas.length > 0 && (
+        <div className={`amb${marca}`} aria-hidden="true">
+          {soltas.map(p => desenhar(p, selecionada, 1))}
+        </div>
+      )}
       {luzesAcesas.length > 0 && (
-        <div className="amb-luzes">
+        <div className={`amb amb-luzes${marca}`} aria-hidden="true">
           {luzesAcesas.map(p => desenhar(p, selecionada, brilho))}
         </div>
       )}
-    </div>
+    </>
   );
 }
 

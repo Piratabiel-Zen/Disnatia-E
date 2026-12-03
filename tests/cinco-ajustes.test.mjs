@@ -122,13 +122,28 @@ test('a névoa é cinza, e não um preto chapado', () => {
 
 test('a névoa se mexe, e se mexe sem arrastar os buracos', () => {
   const css = exploracao();
-  const bloco = css.slice(css.indexOf('.nev{'), css.indexOf('@keyframes nevVaga'));
-  assert.match(bloco, /animation:nevVaga/);
-  // Por `background-position`: a máscara que abre as clareiras é do
-  // elemento, e transformar o elemento arrastaria os buracos junto.
-  assert.match(css, /@keyframes nevVaga\{[^}]*background-position/);
-  assert.ok(!/@keyframes nevVaga\{[^}]*transform:/.test(css));
-  assert.match(css, /html\[data-motion="reduced"\] \.nev\{animation:none\}/);
+
+  /* O QUE ESTE TESTE PROTEGE, E O QUE MUDOU DE MECANISMO
+
+     A regra é a mesma desde o começo: a névoa anda, e as clareiras que
+     ela abre ficam onde estão. Clareira que anda junto com a névoa não é
+     clareira, é textura.
+
+     Antes isso era conseguido animando `background-position`, porque a
+     máscara era do mesmo elemento e transformá-lo arrastaria os buracos.
+     O preço era repintar cinco gradientes de tela inteira a cada quadro.
+     Agora a textura mora num pseudo-elemento que a GPU compõe por
+     `transform`, e a máscara ficou no elemento — que não se move. Mais
+     barato, e os buracos continuam parados. */
+  const camada = css.slice(css.indexOf('.nev::before{'), css.indexOf('@keyframes nevVaga'));
+  assert.match(camada, /animation:nevVaga/, 'a névoa parou de se mexer');
+  assert.match(css, /@keyframes nevVaga\{[^}]*transform:translate3d/);
+
+  const elemento = css.slice(css.indexOf('.nev{'), css.indexOf('.nev::before{'));
+  assert.ok(!/animation:nevVaga/.test(elemento),
+    'a animação voltou para o elemento da máscara e vai arrastar os buracos');
+
+  assert.match(css, /html\[data-motion="reduced"\] \.nev::before\{animation:none/);
   assert.ok(!/prefers-reduced-motion/.test(css));
 });
 

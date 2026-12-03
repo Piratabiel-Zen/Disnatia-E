@@ -166,7 +166,11 @@ test('o token desenha sprite antes de foto, e anda ao ser arrastado', async () =
   const { readFileSync } = await import('node:fs');
   const mapa = readFileSync(`${RAIZ}src/features/mapa-batalha/BattleMapPage.jsx`, 'utf8');
   assert.match(mapa, /\{token\.sprite\s*\n/, 'o sprite deixou de ter prioridade sobre a foto');
-  assert.match(mapa, /andando=\{draggingId === token\.id\}/,
+  /* O arrasto não é mais o único jeito de andar: as setas do teclado
+     movem o token também, e a caminhada tem de valer nos dois. O teste
+     cobra que o arrasto continue entre as condições, sem exigir que ele
+     seja a única. */
+  assert.match(mapa, /andando=\{[^}]*draggingId === token\.id/,
     'a caminhada deixou de seguir o arrasto');
   // E o campo sobrevive ao colocar da biblioteca.
   assert.match(mapa, /sprite: tpl\.sprite \|\| ''/);

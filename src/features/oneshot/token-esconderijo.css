@@ -7,6 +7,15 @@
 .oneshot-token-opening {
   animation: oneshot-token-open 700ms ease-out both;
 }
+/* CINTO E SUSPENSÓRIO
+   As folhas já só são desenhadas enquanto fecham ou abrem (BattleMapPage),
+   mas a regra também vive aqui: sem uma das duas fases, não há porta. Elas
+   ficavam paradas e fechadas por cima de todo token da casa, e a mesa via
+   duas portas no lugar do personagem. */
+.oneshot-token-doors { display: none; }
+.oneshot-token-hidden > .oneshot-token-doors,
+.oneshot-token-opening > .oneshot-token-doors { display: block; }
+
 .oneshot-token-doors {
   position: absolute;
   inset: 0;
@@ -76,10 +85,16 @@
   animation-name: oneshot-door-open-right;
   transform-origin: right center;
 }
-@media (prefers-reduced-motion: reduce) {
-  .oneshot-token-hidden, .oneshot-token-opening,
-  .oneshot-token-hidden .oneshot-token-doors i,
-  .oneshot-token-opening .oneshot-token-doors i {
-    animation-duration: 1ms;
-  }
+/* Sem media query, por regra do projeto: quem traduz a preferência do
+   sistema é o `movimento.mjs`, escrevendo `data-motion` na raiz. Lido
+   direto do sistema aqui, o CSS passaria por cima de quem desligou a
+   preferência e religou as animações no painel de conforto — e a pessoa
+   não teria como discordar da própria máquina.
+   A informação não se perde: a porta fecha num piscar e o token some
+   igual. O que sai é o gesto, não o fato. */
+html[data-motion="reduced"] .oneshot-token-hidden,
+html[data-motion="reduced"] .oneshot-token-opening,
+html[data-motion="reduced"] .oneshot-token-hidden .oneshot-token-doors i,
+html[data-motion="reduced"] .oneshot-token-opening .oneshot-token-doors i {
+  animation-duration: 1ms;
 }

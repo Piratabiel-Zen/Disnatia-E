@@ -8,6 +8,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   TIPOS, TAMANHO, FORCA, AJUSTE, LIMITE_POR_MAPA,
   tipoDe, ehLuz, pecaNova, comTamanho, comForca, alternarLigada, movida,
@@ -119,4 +120,32 @@ test('peça quebrada não derruba o mapa', () => {
   assert.deepEqual(pecasDoMapa([null, {}, { tipo: 'nada', mapa: 'porao' }], 'porao'), []);
   assert.equal(alternarLigada(null), null);
   assert.equal(comTamanho(null, 2), null);
+});
+
+test('a decoração não tapa as pessoas, e a luz cai sobre todas', () => {
+  /* Na mesa, um guarda-roupa colocado no cenário pintava POR CIMA do
+     personagem: o jogador via duas portas no lugar do próprio boneco.
+     A camada inteira morava acima dos tokens.
+
+     A regra agora segue o que cada metade FAZ com a luz: coisa é arte
+     opaca e esconde, então fica abaixo das pessoas; luz soma em `screen`
+     e não esconde ninguém, então fica acima de todas. E as duas precisam
+     ser IRMÃS no desenho — filho não escapa da altura do pai. */
+  const css = readFileSync(new URL('../src/features/oneshot/camada-de-ambientacao.css', import.meta.url), 'utf8');
+  const jsx = readFileSync(new URL('../src/features/oneshot/CamadaDeAmbientacao.jsx', import.meta.url), 'utf8');
+  const mapa = readFileSync(new URL('../src/features/mapa-batalha/BattleMapPage.jsx', import.meta.url), 'utf8');
+
+  const alturaDaCoisa = Number(/\.amb\{[^}]*z-index:(\d+)/.exec(css)?.[1]);
+  const alturaDaLuz = Number(/\.amb\.amb-luzes\{[^}]*z-index:(\d+)/.exec(css)?.[1]);
+  const alturaDoToken = Number(/zIndex: draggingId === token\.id \? \d+ : isSelected \? \d+ : (\d+)/.exec(mapa)?.[1]);
+
+  assert.ok(Number.isFinite(alturaDoToken), 'não achei a altura do token no mapa');
+  assert.ok(alturaDaCoisa < alturaDoToken,
+    `a decoração (${alturaDaCoisa}) voltou a ficar acima do token (${alturaDoToken})`);
+  assert.ok(alturaDaLuz > alturaDoToken,
+    `a luz (${alturaDaLuz}) caiu para baixo do token (${alturaDoToken})`);
+
+  // Irmãs, não aninhadas: senão a altura da luz não vale de nada.
+  assert.ok(!/<div className=\{`amb\$\{[^}]*\}`\}[\s\S]{0,400}<div className="amb-luzes"/.test(jsx),
+    'o grupo das luzes voltou a ser filho da camada das coisas');
 });

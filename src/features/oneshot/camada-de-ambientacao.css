@@ -8,7 +8,22 @@
    vela usa os dois. É o que permite o Mestre mexer em dois controles e
    não em dez. */
 
-.amb{position:absolute;inset:0;pointer-events:none;z-index:18}
+/* ALTURA DA CAMADA, E POR QUE ELA É DIVIDIDA
+   Tudo isto ficava numa altura só, acima dos tokens. O resultado na mesa:
+   um guarda-roupa colocado no cenário pintava POR CIMA do personagem, e o
+   jogador via duas portas no lugar do próprio boneco.
+   Agora as duas metades moram em alturas diferentes, e a razão é o que
+   cada uma faz com a luz:
+   - as COISAS são arte opaca (móvel, pedra, mato). Escondem o que está
+     atrás, então ficam abaixo dos tokens — as pessoas na mesa não podem
+     ser tapadas por decoração;
+   - as LUZES somam em `screen`. Somar luz não esconde ninguém: a
+     lanterna lava o boneco e ele continua visível. Então elas ficam por
+     cima, que é o lugar certo para a luz da cena cair sobre todos.
+   Token sem seleção está em z-index 5 (ver BattleMapPage). */
+.amb{position:absolute;inset:0;pointer-events:none;z-index:3}
+/* Irmã da `.amb`, não filha: por isso consegue ficar numa altura maior. */
+.amb.amb-luzes{z-index:18}
 .amb-peca{
   position:absolute;
   /* A peça é centrada no ponto tocado. Sem isto ela nasce com o canto
@@ -28,6 +43,9 @@
    pequena, e o que se ganha é o compositor parar de ler o fundo da
    página quarenta vezes. Ver CamadaDeAmbientacao.jsx. */
 .amb-luzes{
+  /* `position:fixed` não: o grupo precisa acompanhar o mapa quando ele
+     rola e amplia. `absolute` dentro do quadro do mapa, como a `.amb`,
+     e com altura própria para passar por cima dos tokens. */
   position:absolute;inset:0;pointer-events:none;
   mix-blend-mode:screen;
 }
