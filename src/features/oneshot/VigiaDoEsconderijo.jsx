@@ -7,12 +7,23 @@
  *
  * A linha de quem está ENTRANDO pulsa e conta os segundos: é o que o
  * Mestre narra por cima. As outras duas ficam quietas — já aconteceram.
+ *
+ * QUEM DECIDE
+ *
+ * Antes o resultado era sorteado na tela de quem entrou, e o painel só
+ * mostrava. A mesa pediu o contrário: o Mestre vê a pessoa entrar e DIZ
+ * se ela conseguiu ou foi pega — porque ele sabe onde a coisa está, e o
+ * dado não sabe. O preço é que a decisão deixou de ser do acaso; o ganho
+ * é que ela passou a ser da cena.
+ *
+ * Os dois botões só existem enquanto a pessoa está ENTRANDO. Depois de
+ * resolvido, mudar de ideia seria desfazer um susto que já aconteceu.
  */
 import React, { useEffect, useState } from 'react';
 import { MOMENTOS, vistaDoMestre, frase, risco } from './vigiaDoEsconderijo.mjs';
 import './vigia-do-esconderijo.css';
 
-export default function VigiaDoEsconderijo({ registros }) {
+export default function VigiaDoEsconderijo({ registros, aoDecidir }) {
   const [agora, setAgora] = useState(() => Date.now());
 
   /* O relógio só bate enquanto há alguém entrando. Um intervalo correndo
@@ -44,6 +55,14 @@ export default function VigiaDoEsconderijo({ registros }) {
             <span className="vig-relogio">
               {r.estado === MOMENTOS.ENTRANDO ? `${r.segundos}s` : `há ${r.desdeQuando}s`}
             </span>
+            {r.estado === MOMENTOS.ENTRANDO && aoDecidir && (
+              <span className="vig-decidir">
+                <button type="button" className="vig-passou"
+                  onClick={() => aoDecidir(r, true)}>Conseguiu</button>
+                <button type="button" className="vig-pego"
+                  onClick={() => aoDecidir(r, false)}>Foi pego</button>
+              </span>
+            )}
           </li>
         ))}
       </ul>

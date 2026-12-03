@@ -17,16 +17,15 @@ const URL = process.env.URL || 'http://localhost:5173/tests/browser/esconderijo.
 /* Nenhuma das duas pontas é certeza — de propósito —, então o teste repete
    até sair o final que quer examinar. Com chance acima de 85% (ou abaixo de
    20%), oito tentativas erram menos de uma vez em dez mil. */
-async function ate(p, botao, faseQuerida) {
-  for (let n = 0; n < 8; n += 1) {
-    await p.evaluate(s => document.querySelector(s).click(), botao);
-    await p.waitForTimeout(3900);
-    const fase = await p.evaluate(() => document.querySelector('.esc')?.dataset.fase);
-    if (fase === faseQuerida) return true;
-    await p.evaluate(() => document.querySelector('.esc-texto button')?.click());
-    await p.waitForTimeout(250);
-  }
-  return false;
+/* Antes era preciso tentar várias vezes até cair o final que se queria:
+   o resultado vinha de um dado. Agora quem decide é o MESTRE, e a
+   bancada simula o botão dele — um clique, um final, sem sorteio. */
+async function decidir(p, qual) {
+  await p.evaluate(() => document.querySelector('#entrar').click());
+  await p.waitForTimeout(900);
+  await p.evaluate(s => document.querySelector(s).click(), qual);
+  await p.waitForTimeout(600);
+  return p.evaluate(() => document.querySelector('.esc')?.dataset.fase);
 }
 
 (async () => {
@@ -40,7 +39,7 @@ async function ate(p, botao, faseQuerida) {
   await p.waitForTimeout(700);
 
   // 1. AS PORTAS FECHAM E SOBRA UMA FRESTA.
-  await p.evaluate(() => document.querySelector('#cedo').click());
+  await p.evaluate(() => document.querySelector('#entrar').click());
   await p.waitForTimeout(1000);
   const dentro = await p.evaluate(() => {
     const esc = document.querySelector('.esc');
@@ -70,8 +69,8 @@ async function ate(p, botao, faseQuerida) {
   await p.evaluate(() => document.querySelector('.esc-texto button')?.click());
   await p.waitForTimeout(300);
 
-  // 3. ESCONDER CEDO PASSA.
-  assert.ok(await ate(p, '#cedo', 'passou'), 'esconder cedo nunca deu certo em 8 tentativas');
+  // 3. O MESTRE DIZ QUE CONSEGUIU.
+  assert.equal(await decidir(p, '#passou'), 'passou', 'o "conseguiu" do Mestre não chegou na tela');
   const salvo = await p.evaluate(() => ({
     texto: document.querySelector('.esc-fim').textContent,
     coisa: Boolean(document.querySelector('.esc-coisa')),
@@ -83,8 +82,8 @@ async function ate(p, botao, faseQuerida) {
   await p.evaluate(() => document.querySelector('.esc-texto button').click());
   await p.waitForTimeout(300);
 
-  // 4. ESCONDER TARDE PEGA — E AÍ TEM O QUE VER.
-  assert.ok(await ate(p, '#tarde', 'pego'), 'esconder tarde nunca falhou em 8 tentativas');
+  // 4. O MESTRE DIZ QUE FOI PEGO — E AÍ TEM O QUE VER.
+  assert.equal(await decidir(p, '#pego'), 'pego', 'o "foi pego" do Mestre não chegou na tela');
   await p.waitForTimeout(800);
   const pego = await p.evaluate(() => {
     const coisa = document.querySelector('.esc-coisa');

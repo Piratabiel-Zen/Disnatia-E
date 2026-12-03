@@ -163,3 +163,25 @@ html[data-motion="reduced"] .battlemap-flip-dial[data-spinning="true"] span{anim
 /* O talismã de execução mora em talisma.css: ele é usado no mapa e também
    na tela inicial da sessão, e duplicar a folha deixaria as duas barras
    divergindo com o tempo. */
+
+/* ───────── A VIDA EM QUADRADINHOS ─────────
+   Uma fileira de quadrados acima do token. O tamanho vem do `--tkv-e`,
+   que o mapa calcula a partir da escala — num token pequeno os quadrados
+   encolhem junto, em vez de virarem uma barra larga em cima da cabeça. */
+.tkv{
+  display:flex;gap:1px;padding:2px 3px;border-radius:4px;
+  background:rgba(3,4,10,.76);
+  box-shadow:0 1px 4px rgba(0,0,0,.7);
+  max-width:92px;flex-wrap:wrap;justify-content:center;
+}
+.tkv > i{
+  display:block;
+  width:var(--tkv-e,4px);height:var(--tkv-e,4px);
+  border-radius:1px;
+  background:rgba(120,108,96,.34);
+  box-shadow:inset 0 0 0 .5px rgba(0,0,0,.6);
+}
+/* O cheio recebe a cor da vida por estilo em linha (ela muda com o
+   estrago). O temporário é azul, como na barra e na ficha: a mesa já
+   aprendeu que azul é o que se gasta primeiro. */
+.tkv > i[data-q="bonus"]{background:#38BDF8;box-shadow:0 0 3px rgba(56,189,248,.7)}

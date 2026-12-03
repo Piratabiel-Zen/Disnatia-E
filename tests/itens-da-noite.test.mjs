@@ -61,9 +61,22 @@ test('a bolsa lê pela consulta, nunca filtra dono na tela', () => {
   assert.match(tela, /observarLiberados\('aparicoes'/);
   assert.ok(!/onSnapshot\(\s*col\(/.test(tela),
     'voltou a ler coleção direto — o filtro tem de ser do banco');
-  // E não há mais cadastro aqui: o item nasce nas Aparições.
-  assert.ok(!/addDoc|setDoc|deleteDoc/.test(tela),
+  /* O item continua NASCENDO e MORRENDO nas Aparições: a bolsa não cria
+     nem apaga. O que ela ganhou foi a entrega — mudar quem vê um item que
+     já existe, no meio da cena, sem o Mestre sair do mapa.
+     A gravação passa pelos mesmos `comAlcance` e `alternarPessoa` da aba
+     Aparições, de propósito: quem decide quem vê o quê é um lugar só no
+     código, e dois lugares seria o começo do vazamento. */
+  assert.ok(!/addDoc|deleteDoc/.test(tela),
     'a bolsa voltou a criar ou apagar item — isso é das Aparições');
+  if (/setDoc/.test(tela)) {
+    assert.match(tela, /comAlcance|alternarPessoa/,
+      'a bolsa grava liberação sem passar pelos ajudantes de alcance');
+    assert.ok(!/liberadoParaTodos|liberadoPara\b/.test(tela),
+      'a bolsa escreve os campos de liberação à mão — é assim que o vazamento começa');
+    assert.match(tela, /mestre &&/,
+      'a entrega apareceu para quem não é o Mestre');
+  }
 });
 
 test('a coleção `itens` não existe mais nas regras', () => {

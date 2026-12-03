@@ -114,19 +114,42 @@ test('a espera é longa o bastante para doer', () => {
   assert.ok(SEGUNDOS_DE_ESPERA <= 6, `${SEGUNDOS_DE_ESPERA}s cansa`);
 });
 
-test('o resultado é sorteado na entrada, não na saída', () => {
+test('quem decide o desfecho é o Mestre, não um dado nesta tela', () => {
+  /* O resultado era sorteado aqui, no começo, e o painel do Mestre só
+     mostrava. A mesa pediu o contrário: ele vê a pessoa entrar e DIZ se
+     foi pega, porque ele sabe onde a coisa está e o dado não sabe.
+
+     O preço está registrado: a decisão deixou de ser do acaso. O ganho é
+     que passou a ser da cena — e a espera ficou melhor, porque a pessoa
+     não espera um número cair, espera alguém do outro lado da porta
+     decidir se a encontrou. */
   const jsx = semComentarios(fonte('src/features/oneshot/Esconderijo.jsx'));
-  // Assim a sombra que passa já sabe se vai parar, e a encenação pode ser
-  // honesta com ela mesma: a sombra que vai pegar você hesita antes.
-  assert.match(jsx, /useState\(\(\) => resolverEsconderijo\(cacada, Math\.random, sorte\)\)/);
-  assert.match(jsx, /data-para=\{resultado\.passou \? undefined : ''\}/);
+  assert.ok(!/resolverEsconderijo|Math\.random/.test(jsx),
+    'a tela do armário voltou a sortear o próprio desfecho');
+  assert.match(jsx, /estado === MOMENTOS\.ESCONDIDO \? 'passou'/);
+  assert.match(jsx, /estado === MOMENTOS\.PEGO \? 'pego'/);
+  // Enquanto o Mestre não responde, espera — sem relógio próprio.
+  assert.match(jsx, /: 'esperando'/);
 });
 
-test('a mesa só fica sabendo quando as portas abrem', () => {
+test('a sombra não entrega o fim antes dele existir', () => {
   const jsx = semComentarios(fonte('src/features/oneshot/Esconderijo.jsx'));
-  // Avisar no início entregaria o fim antes da sombra passar.
-  assert.match(jsx, /if \(fase !== 'passou' && fase !== 'pego'\) return;/);
-  assert.match(jsx, /contou\.current = true;/);
+  assert.ok(!/data-para=/.test(jsx),
+    'a sombra voltou a saber o resultado antes do Mestre decidir');
+});
+
+test('ser encontrada tem duas linhas e uma mão', () => {
+  /* "Que pena…" é quase gentil, e é o silêncio depois dele que assusta.
+     A mão é UMA, do lado de fora: o que não se vê é o que a mesa
+     completa sozinha, e sempre com algo pior. */
+  const jsx = semComentarios(fonte('src/features/oneshot/Esconderijo.jsx'));
+  assert.match(jsx, /esc-pena/);
+  assert.match(jsx, /esc-achado/);
+  assert.match(jsx, /className="esc-mao"/);
+  const css = fonte('src/features/oneshot/esconderijo.css');
+  assert.match(css, /\.esc-achado\{[^}]*color:#B3121A/);
+  assert.match(css, /@keyframes escEscorre/);
+  assert.match(css, /@keyframes escMao/);
 });
 
 test('esta é a única tela que bloqueia, e de propósito', () => {

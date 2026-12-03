@@ -59,3 +59,14 @@ html[data-motion="reduced"] .vig-entrando .vig-marca{animation:none;opacity:1}
 @media (max-width:900px){
   .vig{right:10px;bottom:76px;width:min(240px,62vw)}
 }
+
+/* Os dois botões da decisão. Ficam embaixo da linha, ocupando a largura:
+   o Mestre clica no meio de uma narração, sem mirar. */
+.vig-decidir{grid-column:1 / -1;display:flex;gap:5px;margin-top:5px}
+.vig-decidir button{
+  flex:1;padding:5px 6px;font-size:10px;cursor:pointer;font-family:inherit;
+  border-radius:5px;border:1px solid rgba(190,160,110,.3);
+  background:rgba(14,11,9,.8);color:#C8BBA4;
+}
+.vig-passou:hover{border-color:rgba(122,200,140,.7);color:#CFEBD4}
+.vig-pego:hover{border-color:rgba(200,60,60,.75);color:#F2C4C4}

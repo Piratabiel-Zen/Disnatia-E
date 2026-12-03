@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { SEGUNDOS_DE_ESPERA, resolverEsconderijo } from './esconderijo.mjs';
+import { MOMENTOS } from './vigiaDoEsconderijo.mjs';
 import './esconderijo.css';
 
 /**
@@ -14,33 +14,37 @@ import './esconderijo.css';
  * atravessar a fresta devagar. Dar o resultado na hora transformaria a
  * decisão mais tensa da noite num aviso de sistema.
  *
- * O resultado é sorteado no COMEÇO, e não no fim: assim a sombra que passa
- * já sabe se vai parar, e a encenação pode ser honesta com ela mesma — a
- * sombra que vai pegar você hesita um instante antes.
+ * QUEM DECIDE MUDOU, E ISSO MUDA A ESPERA
+ *
+ * O resultado era sorteado aqui, no começo, por um dado. Agora quem diz
+ * é o MESTRE, pelo painel do vigia: ele sabe onde a coisa está, e o dado
+ * não sabe. Esta tela deixou de perguntar ao acaso e passou a esperar
+ * uma resposta — que é, por acaso, uma espera melhor: a pessoa não está
+ * esperando um número cair, está esperando alguém do outro lado da porta
+ * decidir se a encontrou.
+ *
+ * Enquanto o Mestre não responde, fica em "esperando". Não há tempo
+ * máximo de propósito: a caçada tem o relógio dela, e inventar aqui um
+ * segundo relógio faria a pessoa sair do armário sozinha no meio de uma
+ * cena que o Mestre ainda está narrando. Sair continua possível pelo
+ * botão — mas é uma escolha dela, não do sistema.
  */
-export default function Esconderijo({ cacada, imagem = '', sorte = 0, aoTerminar, aoFechar }) {
-  const [resultado] = useState(() => resolverEsconderijo(cacada, Math.random, sorte));
-  const [fase, setFase] = useState('entrando');
+export default function Esconderijo({ registro, imagem = '', aoFechar }) {
+  /* A fase vem do documento, não de um dado. `entrando` é a animação das
+     portas; depois dela a tela espera o Mestre. */
+  const estado = String(registro?.estado || '');
+  const [entrou, setEntrou] = useState(false);
   const tempos = useRef([]);
-  const contou = useRef(false);
 
   useEffect(() => {
-    tempos.current.push(setTimeout(() => setFase('esperando'), 700));
-    tempos.current.push(setTimeout(
-      () => setFase(resultado.passou ? 'passou' : 'pego'),
-      SEGUNDOS_DE_ESPERA * 1000,
-    ));
+    tempos.current.push(setTimeout(() => setEntrou(true), 700));
     return () => tempos.current.forEach(clearTimeout);
-  }, [resultado.passou]);
+  }, []);
 
-  // O aviso para a mesa sai uma vez só, quando o resultado aparece: avisar
-  // no início entregaria o fim antes da sombra passar.
-  useEffect(() => {
-    if (fase !== 'passou' && fase !== 'pego') return;
-    if (contou.current) return;
-    contou.current = true;
-    aoTerminar?.(resultado);
-  }, [fase, resultado, aoTerminar]);
+  const fase = !entrou ? 'entrando'
+    : estado === MOMENTOS.ESCONDIDO ? 'passou'
+    : estado === MOMENTOS.PEGO ? 'pego'
+    : 'esperando';
 
   const acabou = fase === 'passou' || fase === 'pego';
 
@@ -52,7 +56,9 @@ export default function Esconderijo({ cacada, imagem = '', sorte = 0, aoTerminar
 
       <div className="esc-fresta" aria-hidden="true">
         {/* A sombra que atravessa. Quando vai pegar, ela para no meio. */}
-        <i className="esc-sombra" data-para={resultado.passou ? undefined : ''} />
+        {/* A sombra atravessa enquanto se espera. Ela não sabe o fim —
+            quem sabe é o Mestre, e ele ainda não disse. */}
+        <i className="esc-sombra" />
       </div>
 
       {/* O QUADRO DO SUSTO.
@@ -76,6 +82,27 @@ export default function Esconderijo({ cacada, imagem = '', sorte = 0, aoTerminar
         </div>
       )}
       {fase === 'pego' && <i className="esc-clarao" aria-hidden="true" />}
+      {/* UMA MÃO. Não a coisa inteira: uma mão só, do lado de fora,
+          procurando a beirada da porta. O que não se vê é o que a mesa
+          completa sozinha, e sempre com algo pior. */}
+      {fase === 'pego' && (
+        <svg className="esc-mao" viewBox="0 0 160 150" aria-hidden="true" preserveAspectRatio="xMinYMid meet">
+          {/* Dedos apontando para DENTRO da tela, que é de onde a porta
+              está sendo procurada. Formas separadas em vez de um contorno
+              só: um contorno fechado nesta escala vira luva. */}
+          <g>
+            <rect x="0" y="40" width="74" height="70" rx="26" />
+            <rect x="60" y="44" width="78" height="15" rx="7.5" />
+            <rect x="60" y="63" width="92" height="16" rx="8" />
+            <rect x="60" y="83" width="86" height="15" rx="7.5" />
+            <rect x="58" y="101" width="66" height="14" rx="7" />
+            {/* O polegar, embaixo e aberto: é ele que diz "mão" num
+                vulto escuro. */}
+            <rect x="26" y="96" width="62" height="17" rx="8.5"
+              transform="rotate(26 26 96)" />
+          </g>
+        </svg>
+      )}
 
       {/* A respiração: um clarão fraquíssimo no ritmo de quem prende o ar e
           solta devagar. É o único movimento durante a espera. */}
@@ -84,14 +111,19 @@ export default function Esconderijo({ cacada, imagem = '', sorte = 0, aoTerminar
       <div className="esc-texto">
         {fase === 'entrando' && <p>Você entra e puxa a porta.</p>}
         {fase === 'esperando' && <p className="esc-quieto">Fique quieto.</p>}
-        {acabou && (
+        {fase === 'passou' && (
           <>
-            <p className="esc-fim" data-pego={fase === 'pego' ? '' : undefined}>
-              {resultado.motivo}
-            </p>
-            <button type="button" onClick={() => aoFechar?.(resultado)}>
-              {resultado.passou ? 'Sair do armário' : 'Encarar'}
-            </button>
+            <p className="esc-fim">Os passos se afastam. Nada vem.</p>
+            <button type="button" onClick={() => aoFechar?.({ passou: true })}>Sair do armário</button>
+          </>
+        )}
+        {fase === 'pego' && (
+          <>
+            {/* Duas linhas, e a segunda demora a aparecer: "Que pena…" é
+                quase gentil, e é o silêncio depois dele que assusta. */}
+            <p className="esc-pena">Que pena…</p>
+            <p className="esc-achado" data-pego="">Você foi encontrado</p>
+            <button type="button" onClick={() => aoFechar?.({ passou: false })}>Encarar</button>
           </>
         )}
       </div>

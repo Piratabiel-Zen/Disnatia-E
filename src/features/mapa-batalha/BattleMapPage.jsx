@@ -36,7 +36,8 @@ import BilheteSecreto from '../oneshot/BilheteSecreto.jsx';
 import Cacada from '../oneshot/Cacada.jsx';
 import Esconderijo from '../oneshot/Esconderijo.jsx';
 import { chanceDePassar } from '../oneshot/esconderijo.mjs';
-import { posicaoAposSeta } from '../oneshot/movimentoDeToken.mjs';
+import { direcaoDasTeclas, ehTeclaDeAndar, passoNoMapa } from '../oneshot/movimentoDeToken.mjs';
+import { direcaoDoMovimento } from '../oneshot/sprites.mjs';
 import '../oneshot/token-esconderijo.css';
 import VigiaDoEsconderijo from '../oneshot/VigiaDoEsconderijo.jsx';
 import ItensDaNoite from '../oneshot/ItensDaNoite.jsx';
@@ -47,6 +48,8 @@ import MarcasDeEsconderijo from '../oneshot/MarcasDeEsconderijo.jsx';
 import { marcaNova, marcasDoMapa, marcasVencidas } from '../oneshot/esconderijosMarcados.mjs';
 import CamadaDeAmbientacao from '../oneshot/CamadaDeAmbientacao.jsx';
 import { filtroDoMapa } from '../oneshot/ambientacao.mjs';
+import { quadradosDeVida } from '../oneshot/pontosDeVida.mjs';
+import { VISTA, registroDaFicha, vistaDoToken, segundosFechando } from '../oneshot/armarioNoMapa.mjs';
 import PainelDeAmbientacao from '../oneshot/PainelDeAmbientacao.jsx';
 import { pecaNova, pecaEm, cabeMais } from '../oneshot/ambientacao.mjs';
 import { useMembro } from '../acesso/useMembro';
@@ -404,6 +407,13 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
       const agora = Date.now();
       updateToken(token.id, { hidden: true, hiddenAt: agora, hiddenBy: fichaAtiva });
       setIdTokenEscondido(String(token.id));
+    } else {
+      /* Falhava em silêncio: a tela do armário abria igual e o boneco
+         continuava plantado no mapa para todo mundo. A pessoa achava que
+         estava escondida e não estava — o pior erro possível neste jogo.
+         O registro ainda nasce (o Mestre vê no vigia), mas quem está
+         jogando precisa saber que o mapa não a acompanhou. */
+      pushToast('Nenhum token seu no mapa: o Mestre precisa ligar um token à sua ficha.');
     }
     setEscondido(cacada);
     marcarEsconderijo(entrandoNoArmario({
@@ -431,17 +441,6 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     if (canControlMapToken(token)) esconderMe(token);
   };
 
-  const contarEsconderijo = resultado => {
-    marcarEsconderijo(portasAbrem(
-      entrandoNoArmario({
-        quem: playerSheetId,
-        nome: minhaFichaDaNoite?.nome || '',
-        cacada: escondido,
-        chance: chanceDePassar(escondido, minhaFichaDaNoite?.atributos?.sorte),
-      }),
-      resultado,
-    ));
-  };
 
   /* Sair do armário limpa a linha. Sem isto o painel do Mestre viraria um
      mural de tudo que já aconteceu na noite, e a linha que importa — a de
@@ -530,7 +529,9 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
   }, [ehNoite, masterMode, marcasDaMesa]);
 
 
-  /* E a vista do Mestre. Só ele assina: é material de condução. */
+  /* E a vista do Mestre. Só ele assina: é material de condução — a linha
+     traz a CHANCE de cada um, e saber a própria chance muda a decisão de
+     esperar mais um pouco. */
   const [esconderijosDaMesa, setEsconderijosDaMesa] = useState([]);
   useEffect(() => {
     if (!ehNoite || !masterMode) { setEsconderijosDaMesa([]); return undefined; }
@@ -539,6 +540,18 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
       () => setEsconderijosDaMesa([]));
     return () => un();
   }, [ehNoite, masterMode]);
+
+  /* O jogador assina só o PRÓPRIO registro. Ele precisa saber o que
+     aconteceu com ele — é por aqui que a decisão do Mestre chega na tela
+     do armário — e nada sobre os outros. Um documento, o dele. */
+  const [meuEsconderijo, setMeuEsconderijo] = useState(null);
+  useEffect(() => {
+    if (!ehNoite || masterMode || !playerSheetId) { setMeuEsconderijo(null); return undefined; }
+    const un = onSnapshot(docIn('esconderijos', String(playerSheetId)),
+      d => setMeuEsconderijo(d.exists() ? (d.data() || null) : null),
+      () => setMeuEsconderijo(null));
+    return () => un();
+  }, [ehNoite, masterMode, playerSheetId]);
 
   const comecarCacada = ({ oQue, segundos, modo }) => {
     setDoc(docIn('config', 'cacada'), cacadaParaComecar({
@@ -2398,31 +2411,60 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
 
   const mapUnitScale = baseSize.normalW > 0 ? baseSize.w / baseSize.normalW : 1;
   const tokenScale = zoom * mapUnitScale;
-  // Setas movem um passo do tamanho visual do token no mapa.
+  /* ANDAR PELO TECLADO, EM TELA CHEIA
+     Fora da tela cheia as setas são da PÁGINA: rolar a ficha, sair de um
+     campo, passar de aba. Roubar isso do navegador o tempo todo quebra o
+     resto do site para ganhar um atalho no mapa. Em tela cheia não há
+     outra coisa na tela, então a seta só pode querer dizer uma coisa.
+
+     E não é um passo por tecla: o mapa guarda as teclas SEGURADAS e
+     pergunta, a cada quadro, para onde elas apontam. É o que faz a
+     diagonal existir e a caminhada não sair aos solavancos. */
   const pendingKeyboardMoveRef = useRef(null);
+  const teclasSeguradas = useRef(new Set());
   useEffect(() => {
-    if (!ehNoite || !currentMap || !mapRef.current) return;
-    const ignoredTarget = target => target instanceof HTMLElement
-      && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName));
-    const onKeyDown = event => {
-      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)
-        || ignoredTarget(event.target) || event.altKey || event.ctrlKey || event.metaKey
-        || multiSelectMode || marquee) return;
-      const mapId = String(currentMap.id);
-      const tokens = mapTokensRef.current[mapId] || currentMap.tokens || [];
+    if (!ehNoite || !currentMap || !mapScreen.expanded) return undefined;
+
+    const noCampo = alvo => alvo instanceof HTMLElement
+      && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(alvo.tagName));
+
+    let quadro = 0;
+    let ultimo = 0;
+
+    const tokenDaVez = tokens => {
       let token = tokens.find(t => String(t.id) === String(selectedId) && !t.hidden && canControlMapToken(t));
       if (!token && !masterMode) token = tokens.find(t => !t.hidden && canControlMapToken(t));
+      return token || null;
+    };
+
+    const andar = agora => {
+      quadro = requestAnimationFrame(andar);
+      /* Dez passos por segundo: mais que isso o boneco desliza, menos
+         que isso ele anda a solavancos. */
+      if (agora - ultimo < 100) return;
+      const direcao = direcaoDasTeclas(teclasSeguradas.current);
+      if (!direcao.dx && !direcao.dy) { setKeyboardWalkingId(null); return; }
+      ultimo = agora;
+
+      const mapId = String(currentMap.id);
+      const tokens = mapTokensRef.current[mapId] || currentMap.tokens || [];
+      const token = tokenDaVez(tokens);
       if (!token) return;
-      event.preventDefault();
       const rect = mapRef.current?.getBoundingClientRect();
       if (!rect?.width || !rect?.height) return;
+
       const tokenSize = Math.max(1, Number(token.size || 70) * tokenScale);
-      const next = posicaoAposSeta(token, event.key, {
+      const next = passoNoMapa(token, direcao, {
         mapWidth: rect.width, mapHeight: rect.height, tokenSize,
       });
       setSelectedId(token.id);
       setKeyboardWalkingId(String(token.id));
-      updateToken(token.id, next);
+      /* A direção do sprite vem do passo, como no arrasto: na diagonal
+         ganha o eixo horizontal, que é o que a folha de caminhada tem.
+         As folhas têm quatro lados, não oito — a diagonal usa o lado
+         mais próximo, e é por isso que ela parece natural mesmo sem arte
+         própria. */
+      updateToken(token.id, { ...next, dir: direcaoDoMovimento(direcao.dx, direcao.dy, token.dir) });
       writeLivePosition(mapId, token.id, next.x, next.y);
       pendingKeyboardMoveRef.current = { mapId, token: { ...token, ...next } };
       if (keyboardMoveTimerRef.current) clearTimeout(keyboardMoveTimerRef.current);
@@ -2437,18 +2479,36 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
           console.error('Não foi possível salvar o movimento por teclado:', error);
           pushToast('Não foi possível salvar o movimento. Tente novamente.');
         }
-      }, 180);
+      }, 220);
     };
-    const onKeyUp = event => {
-      if (event.key.startsWith('Arrow')) setKeyboardWalkingId(null);
+
+    const aoApertar = evento => {
+      if (!ehTeclaDeAndar(evento.key) || noCampo(evento.target)
+        || evento.altKey || evento.ctrlKey || evento.metaKey
+        || multiSelectMode || marquee) return;
+      evento.preventDefault();
+      teclasSeguradas.current.add(evento.key);
     };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
+    const aoSoltar = evento => {
+      teclasSeguradas.current.delete(evento.key);
+      if (!teclasSeguradas.current.size) setKeyboardWalkingId(null);
+    };
+    /* Trocar de janela com a tecla segurada deixaria o boneco andando
+       sozinho para sempre. */
+    const largarTudo = () => { teclasSeguradas.current.clear(); setKeyboardWalkingId(null); };
+
+    window.addEventListener('keydown', aoApertar);
+    window.addEventListener('keyup', aoSoltar);
+    window.addEventListener('blur', largarTudo);
+    quadro = requestAnimationFrame(andar);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('keydown', aoApertar);
+      window.removeEventListener('keyup', aoSoltar);
+      window.removeEventListener('blur', largarTudo);
+      cancelAnimationFrame(quadro);
+      largarTudo();
     };
-  }, [ehNoite, currentMap?.id, currentMap?.tokens, selectedId, tokenScale, masterMode, multiSelectMode, marquee, playerSheetId, access]);
+  }, [ehNoite, currentMap, mapScreen.expanded, selectedId, masterMode, multiSelectMode, marquee, tokenScale]);
   // Keep labels readable at high map zoom while still scaling them down smoothly.
   const labelScale = Math.max(0.78, Math.min(1, 1 / Math.sqrt(Math.max(1, tokenScale))));
 
@@ -2833,6 +2893,12 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                   const talismaDesteToken = ehCain
                     ? talismaDoToken(token, { fichas: sheets, pecados: pecadosDaMesa })
                     : null;
+                  /* Quadradinhos só na mesa da casa, e só quando cabem:
+                     passando do teto a barra volta, porque trinta
+                     quadrados num token pequeno viram uma mancha só. */
+                  const quadradosDesteToken = ehNoite
+                    ? quadradosDeVida({ vida: displayHp, maximo: displayMaxHp, bonus: displayBonusHp })
+                    : [];
                   const healthRingColor = ehCain
                     ? (talismaDesteToken?.critico ? '#C8102E' : 'transparent')
                     : (displayMaxHp > 0 ? hpColor(displayHp, displayMaxHp) : 'transparent');
@@ -2846,11 +2912,30 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                      Agora a fase é calculada aqui e as folhas só entram
                      na tela enquanto fecham ou abrem. De quebra somem dois
                      elementos por token de todo mapa da casa. */
+                  /* O SUMIÇO TEM DUAS FONTES, E BASTA UMA
+                     O campo do token (que o Mestre também usa para tirar
+                     um token da vista) e o REGISTRO do esconderijo, que
+                     nasce no clique. Só com o campo, quem apertava
+                     "Esconder" sem token ligado à ficha via a tela do
+                     armário abrir e continuava plantado no mapa para
+                     todo mundo — achava que estava escondida e não
+                     estava, que é o pior erro possível neste jogo.
+                     Ver oneshot/armarioNoMapa.mjs. */
+                  const registroDoArmario = ehNoite
+                    ? registroDaFicha(esconderijosDaMesa, token.sheetId)
+                    : null;
+                  const vistaDoArmario = ehNoite
+                    ? vistaDoToken({ token, registro: registroDoArmario, ehMinhaFicha: isOwnLinkedToken })
+                    : VISTA.NORMAL;
                   const faseDoArmario = !ehNoite
                     ? ''
-                    : token.hidden
+                    : vistaDoArmario === VISTA.FECHANDO || vistaDoArmario === VISTA.SUMIDO
                       ? 'oneshot-token-hidden'
                       : (Date.now() - Number(token.unhiddenAt || 0) < 700 ? 'oneshot-token-opening' : '');
+                  /* Depois que as portas fecharam, não sobra nem porta:
+                     uma peça parada no mapa diria onde a pessoa entrou. */
+                  if (vistaDoArmario === VISTA.SUMIDO
+                    && segundosFechando(registroDoArmario) > 1.2) return null;
                   return (
                     <div
                       key={token.id}
@@ -2898,7 +2983,16 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                          {resumoDoTalisma(talismaDesteToken)}
                        </div>
                      )}
-                     {!ehCain && displayMaxHp>0 && <>{canSeeTokenHp && (<div style={{fontSize:9*labelScale,color:hpColor(displayHp,displayMaxHp),fontFamily:'Cinzel,serif',fontWeight:800,background:'rgba(3,4,10,.76)',borderRadius:5*labelScale,padding:`${Math.max(1,labelScale)}px ${Math.max(3,6*labelScale)}px`,marginBottom:Math.max(0,1*labelScale),textShadow:'0 1px 4px #000'}}>❤ {displayHp}/{displayMaxHp}</div>)}<div style={{width:Math.max(46*labelScale,dispSize*labelScale),height:Math.max(4,5*labelScale),borderRadius:5*labelScale,overflow:'hidden',background:'rgba(0,0,0,.7)',border:`${Math.max(.5,.7*labelScale)}px solid rgba(255,255,255,.2)`,marginBottom:Math.max(0,1*labelScale)}}>{displayBonusHp>0?<div style={{display:'flex',height:'100%',width:'100%'}}><i style={{display:'block',height:'100%',width:`${Math.max(0,Math.min(100,(greenHp/Math.max(1,displayMaxHp))*100))}%`,background:hpColor(greenHp,baseHpCapacity),transition:'width .25s'}}/><i style={{display:'block',height:'100%',width:`${Math.max(0,Math.min(100,(blueHp/Math.max(1,displayMaxHp))*100))}%`,background:'#38BDF8',boxShadow:'0 0 5px rgba(56,189,248,.7)',transition:'width .25s'}}/></div>:<div style={{height:'100%',width:`${Math.max(0,Math.min(100,(displayHp/Math.max(1,displayMaxHp))*100))}%`,background:hpColor(displayHp,displayMaxHp),transition:'width .25s'}}/>}</div></>}
+                     {!ehCain && displayMaxHp>0 && <>{canSeeTokenHp && (quadradosDesteToken.length
+                       /* A VIDA EM QUADRADINHOS. "❤ 0/15" é um número: para
+                          saber como alguém está, a pessoa lê, divide e
+                          compara. Quadradinho é quantidade — a mesa vê de
+                          relance, do outro lado da sala. O número continua
+                          na ficha, que é onde se lê com calma. */
+                       ? (<div className="tkv" style={{'--tkv-e':`${Math.max(3,4*labelScale)}px`,marginBottom:Math.max(0,1*labelScale)}} aria-label={`${displayHp} de ${displayMaxHp} de vida`}>
+                           {quadradosDesteToken.map((q,i)=><i key={i} data-q={q} style={q==='cheio'?{background:hpColor(displayHp,displayMaxHp)}:undefined}/>)}
+                         </div>)
+                       : (<div style={{fontSize:9*labelScale,color:hpColor(displayHp,displayMaxHp),fontFamily:'Cinzel,serif',fontWeight:800,background:'rgba(3,4,10,.76)',borderRadius:5*labelScale,padding:`${Math.max(1,labelScale)}px ${Math.max(3,6*labelScale)}px`,marginBottom:Math.max(0,1*labelScale),textShadow:'0 1px 4px #000'}}>❤ {displayHp}/{displayMaxHp}</div>))}<div style={{width:Math.max(46*labelScale,dispSize*labelScale),height:Math.max(4,5*labelScale),borderRadius:5*labelScale,overflow:'hidden',background:'rgba(0,0,0,.7)',border:`${Math.max(.5,.7*labelScale)}px solid rgba(255,255,255,.2)`,marginBottom:Math.max(0,1*labelScale)}}>{displayBonusHp>0?<div style={{display:'flex',height:'100%',width:'100%'}}><i style={{display:'block',height:'100%',width:`${Math.max(0,Math.min(100,(greenHp/Math.max(1,displayMaxHp))*100))}%`,background:hpColor(greenHp,baseHpCapacity),transition:'width .25s'}}/><i style={{display:'block',height:'100%',width:`${Math.max(0,Math.min(100,(blueHp/Math.max(1,displayMaxHp))*100))}%`,background:'#38BDF8',boxShadow:'0 0 5px rgba(56,189,248,.7)',transition:'width .25s'}}/></div>:<div style={{height:'100%',width:`${Math.max(0,Math.min(100,(displayHp/Math.max(1,displayMaxHp))*100))}%`,background:hpColor(displayHp,displayMaxHp),transition:'width .25s'}}/>}</div></>}
                      <div
                       className="map-token-body"
                       data-vitals={displayMaxHp > 0 ? (displayHp <= 0 ? 'caido' : displayHp / displayMaxHp <= 0.34 ? 'ferido' : 'ok') : 'ok'}
@@ -3081,10 +3175,11 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
               Mestre queria ver quando clicou. */}
           {/* Dentro do armário: só na tela de quem entrou. */}
           {ehNoite && escondido && (
-            <Esconderijo sorte={minhaFichaDaNoite?.atributos?.sorte}
-              cacada={escondido}
+            <Esconderijo
+              /* O desfecho chega pelo documento, decidido pelo Mestre no
+                 painel do vigia — não por um dado nesta tela. */
+              registro={meuEsconderijo}
               imagem={imagemDoVulto !== VULTO_DESENHADO ? imagemDoVulto : ''}
-              aoTerminar={contarEsconderijo}
               aoFechar={sairDoEsconderijo}
             />
           )}
@@ -3110,7 +3205,20 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
               aoEscapar={encerrarCacada}
             />
           )}
-          {ehNoite && masterMode && <VigiaDoEsconderijo registros={esconderijosDaMesa} />}
+          {ehNoite && masterMode && (
+            <VigiaDoEsconderijo
+              registros={esconderijosDaMesa}
+              /* O Mestre vê a pessoa entrar e DIZ o que aconteceu — ele
+                 sabe onde a coisa está, e o dado não sabe. A gravação é
+                 no mesmo documento que a tela de quem entrou escuta. */
+              aoDecidir={(registro, passou) => {
+                if (!registro?.quem) return;
+                setDoc(docIn('esconderijos', String(registro.quem)),
+                  portasAbrem(registro, { passou }), { merge: true })
+                  .catch(e => console.error('Erro ao decidir o esconderijo:', e));
+              }}
+            />
+          )}
 
           {/* O que o Mestre pôs: luzes e coisas, por baixo das estrelas. */}
           {ehNoite && (
@@ -3177,7 +3285,11 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
             </button>
           )}
           {ehNoite && bolsaAberta && (
-            <ItensDaNoite membro={membro} aoFechar={() => setBolsaAberta(false)} />
+            <ItensDaNoite
+              membro={membro}
+              mestre={masterMode}
+              fichas={sheets}
+              aoFechar={() => setBolsaAberta(false)} />
           )}
           {ehNoite && masterMode && (
             <ComecarCacada
