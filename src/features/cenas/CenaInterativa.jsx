@@ -7,9 +7,10 @@ import { useArteDaCena } from './useCenas';
 import ApresentarNPC from './ApresentarNPC.jsx';
 import CenaSobPressao from './CenaSobPressao.jsx';
 import {
-  perseguicaoNova, comecar, trocarFase, avancarFase, reverterFase,
+  comecar, trocarFase, avancarFase, reverterFase,
   pausar, retomar, encerrar, escolherRota, areasAtivas,
 } from './perseguicao.mjs';
+import { usePressaoDaMesa } from './usePressaoDaMesa';
 import { abrir as abrirNpc, avancar, voltar, fechar as fecharNpc, cenaDoNpcNova } from './npc.mjs';
 import './cena-interativa.css';
 
@@ -125,8 +126,12 @@ export default function CenaInterativa({
      estado que a mesa vê e o mestre não controla. */
   const [noNpc, setNoNpc] = useState(cenaDoNpcNova);
   /* A PERSEGUIÇÃO. Opcional: a cena funciona inteira sem ela, e é assim
-     que ela nasce. Ligar é um ato do mestre. */
-  const [pressao, setPressao] = useState(() => perseguicaoNova(cena?.id));
+     que ela nasce. Ligar é um ato do mestre, e o estado mora num
+     documento — a fase, a pausa e a rota são o que a MESA vive, não o que
+     a tela do mestre sabe. */
+  const { pressao, publicar, publicarRota } = usePressaoDaMesa({
+    cenaId: cena?.id, mestre,
+  });
 
   const reduzido = movimentoReduzido();
   const fino = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
@@ -328,13 +333,16 @@ export default function CenaInterativa({
       <CenaSobPressao
         estado={pressao}
         mestre={mestre}
-        aoTrocarFase={fase => setPressao(e => trocarFase(e.correndo ? e : comecar(e), fase))}
-        aoAvancar={() => setPressao(avancarFase)}
-        aoReverter={() => setPressao(reverterFase)}
-        aoPausar={() => setPressao(pausar)}
-        aoRetomar={() => setPressao(retomar)}
-        aoEncerrar={() => setPressao(encerrar)}
-        aoEscolherRota={rota => setPressao(e => escolherRota(e, rota))}
+        aoTrocarFase={fase => publicar(e => trocarFase(e.correndo ? e : comecar(e), fase))}
+        aoAvancar={() => publicar(avancarFase)}
+        aoReverter={() => publicar(reverterFase)}
+        aoPausar={() => publicar(pausar)}
+        aoRetomar={() => publicar(retomar)}
+        aoEncerrar={() => publicar(encerrar)}
+        /* A rota é do jogador: vai por `publicarRota`, que não exige ser
+           mestre. A mesa inteira precisa ver qual rota foi escolhida para
+           o mestre narrar em cima dela. */
+        aoEscolherRota={rota => publicarRota(e => escolherRota(e, rota))}
       />
 
       {/* O NPC, numa faixa embaixo: o cenário continua visível atrás,

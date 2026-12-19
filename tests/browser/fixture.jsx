@@ -94,7 +94,7 @@ if(params.has('cena')){
  window.__comoUid=eu;
  if(!params.has('sem-piloto'))window.__testStore.set('config/piloto',{cenas:['dinastia-e']});
  if(params.has('semear')){
-  if(!params.has('manter-coleta'))window.__testStore.limpar('cena_coleta/');
+  if(!params.has('manter-coleta')){window.__testStore.limpar('cena_coleta/');window.__testStore.limpar('cena_pressao/');}
   const {cenaDaPortaDoPorao,ARTE_DA_PORTA}=await import('../../src/features/cenas/portaDoPorao.mjs');
   const {partirCena}=await import('../../src/features/cenas/cena.mjs');
   const base=cenaDaPortaDoPorao({mapaDeOrigem:'base'});

@@ -286,7 +286,15 @@ service cloud.firestore {
         || colecao.matches('c__[a-z0-9-]+__cenas')
         || colecao.matches('c__[a-z0-9-]+__cena_segredos')
         || colecao.matches('c__[a-z0-9-]+__cena_arte')
-        || colecao.matches('c__[a-z0-9-]+__cena_coleta');
+        || colecao.matches('c__[a-z0-9-]+__cena_coleta')
+        // A PRESSÃO da cena ganhou coleção própria em vez de morar em
+        // `config`, ao lado da caçada. Motivo: `config` é comum da mesa, e
+        // a regra geral já deixa qualquer membro escrever nela — uma regra
+        // estreita ali do lado não restringiria nada, porque as regras se
+        // somam. E como esta isenção funciona por COLEÇÃO e não por
+        // documento, proteger um documento dentro de `config` significaria
+        // desproteger a caçada e o mapa ativo junto.
+        || colecao.matches('c__[a-z0-9-]+__cena_pressao');
         // Duas coisas que NÃO entram aqui, de propósito:
         //
         // As MARCAS de esconderijo (as estrelas) são o recado visual do
@@ -444,6 +452,36 @@ service cloud.firestore {
       // colateral de outra escrita.
       allow delete: if colecao.matches('c__[a-z0-9-]+__cena_coleta')
         && mestre(idNaColecao(colecao));
+    }
+
+    // A PRESSÃO DA CENA — a fase é do Mestre, a rota é do jogador.
+    //
+    // Esta é a governança que a camada de perseguição pede: trocar de fase,
+    // pausar e encerrar são condução, e condução é do Mestre. A escolha da
+    // rota é da mesa, e a mesa inteira precisa vê-la para o Mestre narrar
+    // em cima dela.
+    //
+    // Então o jogador escreve UM campo e nenhum outro. `hasOnly` é o que
+    // garante isso: sem ele, bastaria o jogador mandar o documento inteiro
+    // com `fase: "rastro"` junto da rota para encerrar a caçada da mesa do
+    // navegador dele.
+    //
+    // Ler é de qualquer membro: a fase e a pausa são o que a mesa vive.
+    match /{colecao}/{documento} {
+      allow read: if colecao.matches('c__[a-z0-9-]+__cena_pressao')
+        && membro(idNaColecao(colecao));
+
+      allow write: if colecao.matches('c__[a-z0-9-]+__cena_pressao')
+        && mestre(idNaColecao(colecao))
+        && tamanhoRazoavel();
+
+      // O jogador só muda a rota, e só num documento que já existe — criar
+      // a pressão é ligar a camada, e ligar é do Mestre.
+      allow update: if colecao.matches('c__[a-z0-9-]+__cena_pressao')
+        && membro(idNaColecao(colecao))
+        && tamanhoRazoavel()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['rotaEscolhida']);
     }
 
     // Cartões do mural.

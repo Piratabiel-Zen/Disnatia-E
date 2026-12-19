@@ -200,12 +200,79 @@ const quemEstaNoPixel = (seletor) => {
     await p.waitForTimeout(600);
 
     const escritas = await p.evaluate(() => window.__writes || []);
-    confere(escritas.length === 0,
-      `escolher a rota não escreveu nada no banco (${escritas.join(', ') || 'nada'})`);
+    /* A rota PRECISA ser gravada: a mesa inteira tem de vê-la para o
+       mestre narrar em cima dela. O que ela não pode tocar é ficha —
+       "não aplique dano, morte ou Pavor automaticamente". Então a
+       asserção é sobre ONDE a escrita cai, não sobre haver escrita.
+       A primeira versão deste caso proibia qualquer escrita, e passava só
+       porque a pressão ainda não era sincronizada. */
+    const emFicha = escritas.filter(k => /sheets|fichas|ficha_/.test(k));
+    confere(emFicha.length === 0,
+      `nenhuma escrita em ficha (${emFicha.join(', ') || 'nenhuma'})`);
+    confere(escritas.some(k => /cena_pressao/.test(k)),
+      'a rota foi registrada para a mesa ver');
     const marcada = await p.evaluate(() => document.querySelector('.cps-rota[data-escolhida="sim"]')
       ?.textContent.trim().slice(0, 14) || '');
     confere(Boolean(marcada), `mas a escolha fica marcada na tela (${marcada})`);
     await p.close();
+  }
+
+  console.log('\n6. a mesa inteira vive a mesma fase');
+  {
+    /* O ponto da sincronia: uma camada de perseguição que só existe na
+       tela do mestre é meio recurso. A fase, a pausa e a rota são o que a
+       MESA vive. Os dois clientes no mesmo contexto, porque a sincronia
+       do dublê passa por BroadcastChannel e não cruza contextos. */
+    /* `abrirComoMestre` semeia, e o semeio limpa a pressão da cena — então
+       este caso começa do zero mesmo depois dos cinco anteriores. Sem
+       isso, o jogador abriria já na fase que o caso 5 deixou. */
+    const mestre = await abrirComoMestre();
+    const jogador = await contexto.newPage();
+    jogador.on('pageerror', e => { console.log('  erro de JS:', e.message); falhas.push('erro de JS'); });
+    await jogador.goto(`${BASE}/?cena&semear&uid=haru`, { waitUntil: 'load' });
+    await jogador.locator('.cenas-cartao').first().click();
+    await jogador.locator('.cena-quadro').waitFor();
+    await jogador.waitForTimeout(500);
+
+    confere(await jogador.evaluate(() => !document.querySelector('.cps-veu')),
+      'antes de começar, o jogador não vê camada nenhuma');
+
+    await ateACacada(mestre);
+    await jogador.waitForTimeout(900);
+
+    const noJogador = await jogador.evaluate(() => ({
+      veu: document.querySelector('.cps-veu')?.dataset.fase || null,
+      sinal: document.querySelector('.cps-texto')?.textContent.trim() || '',
+      rotas: document.querySelectorAll('.cps-rota').length,
+      painelDoMestre: Boolean(document.querySelector('.cps-mestre')),
+    }));
+    confere(noJogador.veu === 'cacada', `a caçada chegou na tela dele (${noJogador.veu})`);
+    confere(/maçaneta/i.test(noJogador.sinal), `com o sinal escrito (${noJogador.sinal})`);
+    confere(noJogador.rotas === 3, `e as três rotas (${noJogador.rotas})`);
+    confere(!noJogador.painelDoMestre, 'mas sem o painel de condução, que é do mestre');
+
+    /* O jogador escolhe, e o MESTRE vê a escolha — é o que ele precisa
+       para narrar em cima dela. */
+    await jogador.evaluate(() => document.querySelector('.cps-rota')?.click());
+    await mestre.waitForTimeout(900);
+    const noMestre = await mestre.evaluate(() => document
+      .querySelector('.cps-rota[data-escolhida="sim"]')?.textContent.trim().slice(0, 12) || '');
+    confere(Boolean(noMestre), `a escolha do jogador aparece na tela do mestre (${noMestre})`);
+
+    /* E o mestre pausa: o jogador perde as rotas, não a cena. */
+    await mestre.evaluate(() => [...document.querySelectorAll('.cps-mestre button')]
+      .find(b => /Pausar/.test(b.textContent))?.click());
+    await jogador.waitForTimeout(900);
+    const pausadoLa = await jogador.evaluate(() => ({
+      rotas: document.querySelectorAll('.cps-rota').length,
+      cena: Boolean(document.querySelector('.cena-quadro')),
+      sinal: document.querySelector('.cps-texto')?.textContent.trim() || '',
+    }));
+    confere(pausadoLa.rotas === 0 && pausadoLa.cena,
+      'pausado, o jogador perde as rotas e continua na cena');
+    confere(/pausado/i.test(pausadoLa.sinal), 'e a tela dele diz que está pausado');
+
+    await mestre.close(); await jogador.close();
   }
 
   await navegador.close();

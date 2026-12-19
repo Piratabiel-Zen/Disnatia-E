@@ -89,7 +89,13 @@ test('a playlist de música não caiu nas coleções de acesso seletivo', () => 
   const regras = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
   const seletivo = regras.slice(regras.indexOf('function acessoSeletivo'),
                                 regras.indexOf('function daMesaComum'));
-  assert.ok(!seletivo.includes('config'),
+  // Sem os comentários. A versão anterior procurava a palavra "config"
+  // no trecho inteiro, e um comentário que MENCIONA `config` para
+  // explicar por que ele NÃO entra aqui reprovava o arquivo. É o mesmo
+  // conserto que a auditoria de :hover já precisou: medir a regra, não o
+  // texto ao redor dela.
+  const soAsRegras = seletivo.replace(/\/\/[^\n]*/g, '');
+  assert.ok(!/matches\('c__\[a-z0-9-\]\+__config'\)/.test(soAsRegras),
     'a playlist de música entrou nas coleções de acesso seletivo');
 
   const tocador = readFileSync(new URL('../src/shell/AmbientSoundPlayer.jsx', import.meta.url), 'utf8');
