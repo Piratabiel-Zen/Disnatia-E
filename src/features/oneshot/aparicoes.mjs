@@ -191,3 +191,77 @@ export function cartaoDeAparicao(aparicao, { id, x = 0.4, y = 0.4 } = {}) {
 export const jaNoMural = (aparicao, cartoes) =>
   Boolean(aparicao?.id) && (Array.isArray(cartoes) ? cartoes : [])
     .some(c => String(c?.origemAparicao || '') === String(aparicao.id));
+
+/* ═══════════════════════════════════════════════════════════════════
+   QUEM VÊ ESTE ITEM — a conta que faltava
+
+   O DEFEITO, como ele aparecia na mesa: os itens apareciam para todo
+   mundo, jogador ou mestre, e escolher "só para alguns" não adiantava.
+
+   Duas causas, as duas de governança, e nenhuma das duas estava na tela
+   que mostra os itens — por isso ela parecia certa quando lida:
+
+   1. NA MESA PRINCIPAL TODO VISITANTE NASCE MESTRE. `useMembro` devolve
+      `{uid:'dinastia-e', papel:'mestre'}` para qualquer um que entra, e
+      isso é de propósito: aquela mesa existe desde antes do login e não
+      exige conta. Mas `observarLiberados` lê esse papel e, para mestre,
+      assina a coleção inteira. Resultado: a consulta entregava tudo a
+      todos, e a tela desenhava o que recebia. A tela obedecia à consulta;
+      a consulta é que estava respondendo à pergunta errada.
+
+   2. A PLATEIA É POR `uid`, E NUMA MESA DE PRIMOS NINGUÉM TEM CONTA. O
+      seletor do mestre só oferecia fichas com `dono` preenchido. Sem
+      contas, `dono` é vazio em todas, a lista nascia vazia e as únicas
+      opções que sobravam eram "a mesa inteira" ou "ninguém". A função de
+      liberar para pessoas específicas existia e não tinha a quem liberar.
+
+   A correção é identificar a pessoa pela FICHA, que é a identidade que
+   essa mesa realmente tem — é assim que o esconderijo e o bilhete secreto
+   já funcionam. A plateia passa a aceitar as duas chaves: o uid de quem
+   tem conta e o id da ficha de quem não tem. Aparição antiga, gravada só
+   com uid, continua valendo.
+
+   E a tela passa a conferir por conta própria, em vez de confiar que a
+   consulta já filtrou. Isso é defesa em profundidade: na mesa principal a
+   consulta NÃO filtra e não há como fazê-la filtrar sem contas, então sem
+   esta conferência não existe conserto possível ali.
+
+   O QUE ISTO NÃO É: segurança. Na mesa principal o navegador de todo
+   mundo continua recebendo os dados, porque para o servidor todo mundo é
+   mestre. Isto esconde; quem impede é a regra, e a regra precisa de
+   contas e de registro de membro para distinguir as pessoas. Nas mesas
+   com conta — Estrela de Absinto e as outras — a regra já impede, e esta
+   conferência é a segunda tranca.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/**
+ * As chaves pelas quais esta pessoa pode estar numa plateia.
+ * A ficha vem primeiro porque é a identidade que a mesa usa para tudo.
+ */
+export function chavesDaPessoa({ uid = '', fichaId = '' } = {}) {
+  return [String(fichaId || ''), String(uid || '')].filter(Boolean);
+}
+
+/**
+ * Esta pessoa vê esta aparição?
+ *
+ * `mestre` é o modo da TELA (o painel de mestre ligado), não o papel
+ * gravado. Essa distinção é o conserto inteiro: na mesa principal o papel
+ * gravado é 'mestre' para todo mundo, e o que separa o mestre dos primos
+ * é justamente ter ligado o painel.
+ */
+export function podeVerAparicao(aparicao, { mestre = false, uid = '', fichaId = '' } = {}) {
+  if (mestre) return true;
+  if (!aparicao) return false;
+  const alcance = alcanceDa(aparicao);
+  if (alcance === 'mesa') return true;
+  if (alcance === 'ninguem') return false;
+  const minhas = chavesDaPessoa({ uid, fichaId });
+  if (!minhas.length) return false;
+  return plateiaDa(aparicao).some(quem => minhas.includes(String(quem)));
+}
+
+/** A bolsa que ESTA pessoa enxerga. */
+export function aparicoesVisiveis(aparicoes, pessoa) {
+  return (aparicoes || []).filter(a => podeVerAparicao(a, pessoa));
+}

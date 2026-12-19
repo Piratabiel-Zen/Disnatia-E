@@ -143,7 +143,7 @@ html[data-motion="reduced"] .esc-clarao{opacity:.3}
   animation:escQuieto 2.4s ease-in-out infinite;
   letter-spacing:.14em;
 }
-@keyframes escQuieto{0%,100%{opacity:.34}50%{opacity:.72}}
+@keyframes escQuieto{0%,100%{opacity:.62}50%{opacity:.95}}
 
 /* Sobre a coisa, o texto precisa de fundo: letra clara direto em cima de
    uma silhueta preta desaparece nas bordas. */
@@ -171,6 +171,29 @@ html[data-motion="reduced"] .esc-clarao{opacity:.3}
   animation:escFim .6s ease .25s both;
 }
 .esc-texto button:hover{border-color:#E3C782;color:#E3C782}
+.esc-texto button:focus-visible{outline:2px solid #58D9FF;outline-offset:2px}
+
+/* ───────── A SAÍDA DURANTE A ESPERA ─────────
+   Mais apagada que os outros botões: sair é romper o esconderijo, e o
+   botão não pode competir com a cena. Mas ele existe, tem alvo de 44px e
+   aparece sem atraso — a versão anterior simplesmente não tinha botão
+   nenhum aqui, e a pessoa recarregava o site para sair do armário. */
+.esc-sair-quieto{
+  margin-top:4px;
+  min-height:44px;
+  opacity:.5;
+  animation:none !important;
+  transition:opacity .2s ease,border-color .2s ease,color .2s ease;
+}
+.esc-sair-quieto:hover,
+.esc-sair-quieto:focus-visible{opacity:1}
+
+/* ───────── A ESPERA PRECISA SER LEGÍVEL ─────────
+   "Fique quieto." piscava entre 34% e 72% de opacidade, em itálico cinza
+   sobre quase preto. Na mesa isso não lia como cena: lia como tela preta,
+   e foi assim que o defeito foi descrito. A respiração continua — ela é o
+   único movimento da espera —, só que num piso onde dá para ler. */
+.esc-quieto{color:#B4A894}
 .esc[data-fase="pego"] .esc-texto button{border-color:rgba(200,48,60,.6);color:#E0B9B9}
 .esc[data-fase="pego"] .esc-texto button:hover{border-color:#C8303C;color:#F2DCDC}
 

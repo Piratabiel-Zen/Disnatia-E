@@ -60,6 +60,31 @@ if(params.has('artifact')){
  createRoot(document.getElementById('root')).render(<ExperienceProvider playerSheetId="necro" access={{role:'player',sheetId:'necro'}} masterMode={false} tab="fichas"><main style={{padding:20,maxWidth:800,background:'#010207',minHeight:'100vh'}}>{params.has('book')?<Livro masterMode={false}/>:<ArtifactView/>}</main><GameExperience3 access={{role:'player',sheetId:'necro'}} masterMode={false} tab="session" onNavigate={()=>{}}/></ExperienceProvider>);
  return;
 }
+if(params.has('itens')){
+ /* A BOLSA DA NOITE. `uid` é sempre o mesmo para todo mundo, de propósito:
+    é assim que a mesa principal funciona — ela existe desde antes do login
+    e entrega o mesmo membro fingido a qualquer visitante. O que separa as
+    pessoas aqui é a FICHA, que é a identidade que a mesa de fato tem. */
+ const {default:ItensDaNoite}=await import('../../src/features/oneshot/ItensDaNoite.jsx');
+ const ficha=params.get('ficha')||'';
+ window.__testStore.set('sheets/haru',{id:'haru',nome:'Haru',audience:'oneshot'});
+ window.__testStore.set('sheets/sakai',{id:'sakai',nome:'Sakai',audience:'oneshot'});
+ window.__testStore.set('sheets/lee',{id:'lee',nome:'Lee',audience:'oneshot'});
+ const guardar=(id,titulo,alcance,plateia)=>window.__testStore.set('aparicoes/'+id,{
+  id,tipo:'item',titulo,alcance,plateia,
+  liberadoParaTodos:alcance==='mesa',
+  liberadoPara:alcance==='alguns'?plateia:[]});
+ guardar('copo','Copinho de comunicação','alguns',['lee']);
+ guardar('lencol','Lençol','alguns',['lee']);
+ guardar('chave','Chave enferrujada','alguns',['haru']);
+ guardar('mapa','Mapa da casa','mesa',[]);
+ guardar('segredo','Carta do avô','ninguem',[]);
+ createRoot(document.getElementById('root')).render(
+  <ItensDaNoite membro={{uid:'dinastia-e',nome:'',papel:'mestre'}} mestre={master}
+    fichas={[{id:'haru',nome:'Haru'},{id:'sakai',nome:'Sakai'},{id:'lee',nome:'Lee'}]}
+    fichaDoJogador={ficha} aoFechar={()=>{}}/>);
+ return;
+}
 if(params.has('cena')){
  /* A ABA CENÁRIOS, isolada. O piloto entra LIGADO aqui porque é a aba
     que se quer medir; a prova de que ele nasce desligado é do teste de

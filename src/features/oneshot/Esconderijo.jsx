@@ -28,6 +28,25 @@ import './esconderijo.css';
  * segundo relógio faria a pessoa sair do armário sozinha no meio de uma
  * cena que o Mestre ainda está narrando. Sair continua possível pelo
  * botão — mas é uma escolha dela, não do sistema.
+ *
+ * ──────────────────────────────────────────────────────────────────────
+ * A SAÍDA, QUE ESTAVA PROMETIDA NO PARÁGRAFO ACIMA E NÃO EXISTIA
+ *
+ * O botão de sair só era desenhado em "passou" e em "pego". Em
+ * "esperando" — que é onde a pessoa fica enquanto o Mestre não decide,
+ * ou seja, a maior parte do tempo — não havia botão nenhum. E o botão
+ * "Sair do esconderijo" do mapa fica atrás de `!escondido`, então também
+ * não estava lá.
+ *
+ * O efeito na mesa: o jogador apertava "Esconder", a tela fechava sobre
+ * tudo e ele ficava preso até o Mestre responder. Recarregar o site era
+ * a única saída, e recarregar no meio de uma cena é o oposto de imersão.
+ * Pior: o comentário aqui em cima afirmava que a saída existia, então
+ * quem lesse o código antes de rodá-lo não procuraria o defeito.
+ *
+ * Agora a saída existe em toda fase em que faz sentido, e o Escape
+ * também serve. Ela continua discreta de propósito: sair é romper o
+ * esconderijo, e tem de parecer uma decisão, não um "voltar".
  */
 export default function Esconderijo({ registro, imagem = '', aoFechar }) {
   /* A fase vem do documento, não de um dado. `entrando` é a animação das
@@ -40,6 +59,20 @@ export default function Esconderijo({ registro, imagem = '', aoFechar }) {
     tempos.current.push(setTimeout(() => setEntrou(true), 700));
     return () => tempos.current.forEach(clearTimeout);
   }, []);
+
+  /* O Escape sai do armário. Esta tela cobre tudo com `position: fixed`,
+     então sem uma tecla de saída ela é a única do site de onde não se sai
+     pelo teclado — e numa mesa onde alguém joga de notebook com o mouse
+     ocupado no mapa, isso basta para prender a pessoa. */
+  useEffect(() => {
+    const aoTeclar = (evento) => {
+      if (evento.key !== 'Escape') return;
+      evento.stopPropagation();
+      aoFechar?.({ passou: null, porEscape: true });
+    };
+    window.addEventListener('keydown', aoTeclar, true);
+    return () => window.removeEventListener('keydown', aoTeclar, true);
+  }, [aoFechar]);
 
   const fase = !entrou ? 'entrando'
     : estado === MOMENTOS.ESCONDIDO ? 'passou'
@@ -110,7 +143,22 @@ export default function Esconderijo({ registro, imagem = '', aoFechar }) {
 
       <div className="esc-texto">
         {fase === 'entrando' && <p>Você entra e puxa a porta.</p>}
-        {fase === 'esperando' && <p className="esc-quieto">Fique quieto.</p>}
+        {fase === 'esperando' && (
+          <>
+            <p className="esc-quieto">Fique quieto.</p>
+            {/* A SAÍDA DURANTE A ESPERA.
+                Discreta, porque sair é romper o esconderijo e isso tem de
+                parecer uma decisão. Mas presente, porque a alternativa —
+                que era o que acontecia — é a pessoa recarregar o site no
+                meio da cena. */}
+            <button
+              type="button" className="esc-sair-quieto"
+              onClick={() => aoFechar?.({ passou: null })}
+            >
+              Empurrar a porta e sair
+            </button>
+          </>
+        )}
         {fase === 'passou' && (
           <>
             <p className="esc-fim">Os passos se afastam. Nada vem.</p>

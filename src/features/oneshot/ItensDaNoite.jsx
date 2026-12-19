@@ -15,10 +15,14 @@ import { setDoc } from 'firebase/firestore';
 import { docIn } from '../../core/campaign';
 import { observarLiberados } from '../acesso/observarLiberados';
 import { bolsaDeItens, nomeDoItem, ehDaMesa } from './itens.mjs';
-import { ALCANCES, alcanceDa, alternarPessoa, comAlcance, plateiaDa, quemVe } from './aparicoes.mjs';
+import {
+  ALCANCES, alcanceDa, alternarPessoa, aparicoesVisiveis, comAlcance, plateiaDa, quemVe,
+} from './aparicoes.mjs';
 import './itens-da-noite.css';
 
-export default function ItensDaNoite({ membro, aoFechar, fichas = [], mestre = false }) {
+export default function ItensDaNoite({
+  membro, aoFechar, fichas = [], mestre = false, fichaDoJogador = '',
+}) {
   const [aparicoes, setAparicoes] = useState([]);
   const [abrindo, setAbrindo] = useState('');
 
@@ -45,12 +49,42 @@ export default function ItensDaNoite({ membro, aoFechar, fichas = [], mestre = f
   }, [membro?.uid, membro?.papel]);
 
   /* O Mestre vê a bolsa INTEIRA, inclusive o que ninguém recebeu — é o
-     acervo dele. O jogador vê só o que tem na mão, que é o que a consulta
-     do banco já devolve. */
-  const bolsa = useMemo(() => bolsaDeItens(aparicoes), [aparicoes]);
-  const donos = useMemo(() => (fichas || []).filter(f => f.dono), [fichas]);
+     acervo dele. O jogador vê só o que está na mão dele.
+     
+     A CONFERÊNCIA É AQUI, e não só na consulta do banco. A versão anterior
+     confiava que `observarLiberados` já tinha filtrado, e na mesa
+     principal ela NÃO filtra: lá todo visitante nasce com papel de mestre,
+     porque aquela mesa existe desde antes do login, então a consulta
+     devolve a coleção inteira para qualquer um. A tela desenhava o que
+     recebia, e os itens apareciam para todo mundo.
+     
+     `mestre` aqui é o painel LIGADO, não o papel gravado. É essa distinção
+     que separa o Mestre dos primos numa mesa sem contas. */
+  const euVejo = useMemo(() => ({
+    mestre,
+    uid: String(membro?.uid || ''),
+    fichaId: String(fichaDoJogador || ''),
+  }), [mestre, membro?.uid, fichaDoJogador]);
+
+  const bolsa = useMemo(
+    () => aparicoesVisiveis(bolsaDeItens(aparicoes), euVejo),
+    [aparicoes, euVejo],
+  );
+
+  /* QUEM O MESTRE PODE ESCOLHER.
+     Eram só as fichas com `dono` preenchido, ou seja, com conta ligada.
+     Numa mesa de primos ninguém tem conta: a lista nascia vazia e as
+     únicas opções que sobravam eram "a mesa inteira" ou "ninguém" — a
+     função de liberar para pessoas específicas existia e não tinha a quem
+     liberar. Agora toda ficha serve, identificada pelo dono quando ele
+     existe e pelo id da ficha quando não. */
+  const donos = useMemo(
+    () => (fichas || []).map(f => ({ ...f, chave: String(f.dono || f.id || '') }))
+      .filter(f => f.chave),
+    [fichas],
+  );
   const nomePorDono = useMemo(
-    () => Object.fromEntries(donos.map(f => [String(f.dono), f.nome || 'personagem'])),
+    () => Object.fromEntries(donos.map(f => [f.chave, f.nome || 'personagem'])),
     [donos],
   );
 
@@ -117,17 +151,19 @@ export default function ItensDaNoite({ membro, aoFechar, fichas = [], mestre = f
 
                     {abrindo === item.id && (
                       <ul className="itn-quem">
-                        {/* Por DONO da ficha, que é o uid — o mesmo id que a
-                            consulta do banco procura em `liberadoPara`. Ficha
-                            sem dono não tem para quem liberar. */}
-                        {donos.length === 0 && <li className="itn-sem-ficha">Nenhuma ficha com dono ainda.</li>}
+                        {/* A chave é o dono da ficha quando há conta, e o id
+                            da ficha quando não há. As duas convivem, e
+                            `podeVerAparicao` procura as duas — por isso a
+                            mesa com conta não quebra e a mesa sem conta
+                            passa a funcionar. */}
+                        {donos.length === 0 && <li className="itn-sem-ficha">Nenhuma ficha na mesa ainda.</li>}
                         {donos.map(f => (
                           <li key={f.id}>
                             <label>
                               <input
                                 type="checkbox"
-                                checked={plateiaDa(item).includes(String(f.dono))}
-                                onChange={() => guardar(alternarPessoa(item, String(f.dono)))}
+                                checked={plateiaDa(item).includes(f.chave)}
+                                onChange={() => guardar(alternarPessoa(item, f.chave))}
                               />
                               {f.nome || 'personagem'}
                             </label>

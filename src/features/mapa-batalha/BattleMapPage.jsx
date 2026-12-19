@@ -58,6 +58,7 @@ import PainelDeAmbientacao from '../oneshot/PainelDeAmbientacao.jsx';
 import { pecaNova, pecaEm, cabeMais } from '../oneshot/ambientacao.mjs';
 import { useMembro } from '../acesso/useMembro';
 import { bolsaDeItens } from '../oneshot/itens.mjs';
+import { aparicoesVisiveis } from '../oneshot/aparicoes.mjs';
 import { observarLiberados } from '../acesso/observarLiberados';
 import {
   MOMENTOS, entrandoNoArmario, portasAbrem, saiuDoArmario,
@@ -539,6 +540,19 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     return observarLiberados('aparicoes', membro,
       lista => setItensDaMesa(bolsaDeItens(lista)), () => setItensDaMesa([]));
   }, [ehNoite, membro?.uid, membro?.papel]);
+
+  /* O NÚMERO NO BOTÃO conta a MINHA bolsa, não o acervo da mesa.
+     Ele vinha da consulta crua, e na mesa principal a consulta devolve
+     tudo para todo mundo (lá todo visitante nasce com papel de mestre,
+     porque a mesa existe desde antes do login). O jogador via "◈ Itens 12"
+     e abria para encontrar dois — ou, pior, encontrava os doze.
+     É a mesma conta que a bolsa usa, de propósito: o número no canto e a
+     lista lá dentro não podem discordar. */
+  const meusItens = useMemo(() => aparicoesVisiveis(itensDaMesa, {
+    mestre: masterMode,
+    uid: String(membro?.uid || ''),
+    fichaId: String(playerSheetId || access?.sheetId || ''),
+  }), [itensDaMesa, masterMode, membro?.uid, playerSheetId, access?.sheetId]);
 
   /* AS ESTRELAS. Diferente do painel do esconderijo, estas a mesa VÊ: é
      o recado visual do Mestre, e um recado que só ele enxerga não é
@@ -3390,7 +3404,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
           {/* A bolsa: no terceiro degrau do canto, acima dos bilhetes. */}
           {ehNoite && membro && (
             <button type="button" className="itn-abrir" onClick={() => setBolsaAberta(true)}>
-              ◈ Itens{itensDaMesa.length ? <b>{itensDaMesa.length}</b> : null}
+              ◈ Itens{meusItens.length ? <b>{meusItens.length}</b> : null}
             </button>
           )}
           {ehNoite && bolsaAberta && (
@@ -3398,6 +3412,10 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
               membro={membro}
               mestre={masterMode}
               fichas={sheets}
+              /* A ficha é a identidade desta mesa: numa mesa de primos sem
+                 conta, é ela que diz quem é quem. Sem isto a bolsa não
+                 consegue separar o copinho do Lee do lençol do Haru. */
+              fichaDoJogador={String(playerSheetId || access?.sheetId || '')}
               aoFechar={() => setBolsaAberta(false)} />
           )}
           {ehNoite && masterMode && (

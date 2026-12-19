@@ -66,8 +66,54 @@ async function decidir(p, qual) {
   //    num aviso de sistema.
   assert.equal(await p.evaluate(() => Boolean(document.querySelector('.esc-fim'))), false);
   await p.waitForTimeout(3000);
-  await p.evaluate(() => document.querySelector('.esc-texto button')?.click());
-  await p.waitForTimeout(300);
+
+  // 2b. MAS A ESPERA NÃO É UMA PRISÃO.
+  //
+  //     Este bloco existe por um defeito de mesa: o botão de sair só era
+  //     desenhado em "passou" e em "pego". Em "esperando" — onde a pessoa
+  //     fica enquanto o Mestre não decide, ou seja, quase o tempo todo —
+  //     não havia botão nenhum, e o "Sair do esconderijo" do mapa fica
+  //     atrás de `!escondido`. O jogador apertava Esconder e ficava preso;
+  //     recarregar o site era a única saída.
+  //
+  //     O teste anterior clicava em `.esc-texto button` aqui com `?.`, e
+  //     como não havia botão o clique não fazia nada. Ele passava sem
+  //     olhar para o buraco.
+  const saida = await p.evaluate(() => {
+    const b = document.querySelector('.esc-sair-quieto');
+    if (!b) return null;
+    const caixa = b.getBoundingClientRect();
+    return { texto: b.textContent.trim(), altura: Math.round(caixa.height), visivel: caixa.height > 0 };
+  });
+  assert.ok(saida, 'não há como sair do armário durante a espera');
+  assert.ok(saida.visivel && saida.altura >= 44,
+    `o alvo da saída tem ${saida?.altura}px: no celular um alvo menor que 44 se erra`);
+
+  //     E a espera precisa ser LEGÍVEL. "Fique quieto." em itálico cinza a
+  //     34% de opacidade sobre quase preto foi descrito da mesa como "a
+  //     tela fica toda preta" — e quem descreveu estava certo.
+  const legibilidade = await p.evaluate(() => {
+    const t = document.querySelector('.esc-quieto');
+    return t ? Number(getComputedStyle(t).opacity) : 0;
+  });
+  assert.ok(legibilidade >= 0.55,
+    `o texto da espera está a ${legibilidade} de opacidade: isso lê como tela preta`);
+
+  //     Clicar na saída fecha o armário.
+  await p.evaluate(() => document.querySelector('.esc-sair-quieto').click());
+  await p.waitForTimeout(350);
+  assert.equal(await p.evaluate(() => Boolean(document.querySelector('.esc'))), false,
+    'a saída não fechou o armário');
+
+  //     E o Escape também, que é a única porta de quem joga de notebook
+  //     com o mouse ocupado no mapa.
+  await p.evaluate(() => document.querySelector('#entrar').click());
+  await p.waitForTimeout(900);
+  assert.equal(await p.evaluate(() => Boolean(document.querySelector('.esc'))), true);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(350);
+  assert.equal(await p.evaluate(() => Boolean(document.querySelector('.esc'))), false,
+    'o Escape não sai do armário');
 
   // 3. O MESTRE DIZ QUE CONSEGUIU.
   assert.equal(await decidir(p, '#passou'), 'passou', 'o "conseguiu" do Mestre não chegou na tela');
