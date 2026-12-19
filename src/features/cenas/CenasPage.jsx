@@ -3,6 +3,7 @@ import { useCenas } from './useCenas';
 import { MODELOS } from './portaDoPorao';
 import { PUBLICO, LIBERACAO } from './cena.mjs';
 import CenaInterativa from './CenaInterativa.jsx';
+import { confirmarExclusao } from '../../core/confirmacao.jsx';
 import './cenas-page.css';
 
 /**
@@ -203,7 +204,17 @@ export default function CenasPage({ membro, mesaId, mapas = [], pessoas = [] }) 
             {mestre && (
               <button
                 type="button" className="cenas-apagar"
-                onClick={() => apagar(cena.id)}
+                onClick={async () => {
+                  /* A pergunta nomeia a cena E o que vai junto: quem lê
+                     "excluir A porta do porão" não imagina que o amuleto
+                     que o primo já pegou sai junto. */
+                  const tambem = ['a arte dela'];
+                  if ((cena.areas || []).some(a => a.acao === 'pegar')) {
+                    tambem.push('o registro de quem pegou o quê');
+                  }
+                  if (!await confirmarExclusao(cena.nome, { tambem, generico: 'esta cena' })) return;
+                  await apagar(cena.id);
+                }}
               >
                 Apagar
               </button>

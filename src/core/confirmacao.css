@@ -1,0 +1,89 @@
+/*
+  A CONFIRMAÇÃO
+
+  Sem blur no fundo: uma cor escura e translúcida separa tão bem quanto um
+  desfoque e custa uma pintura em vez de uma por quadro. E sem animação de
+  entrada — um diálogo que o dedo está esperando não pode chegar depois do
+  dedo.
+*/
+
+.confirmacao-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(2, 4, 10, 0.72);
+}
+
+.confirmacao {
+  width: min(420px, 100%);
+  padding: 18px 18px 14px;
+  border: 1px solid rgba(201, 169, 97, 0.45);
+  border-radius: 4px;
+  background: #0a0c14;
+  color: #e6ddc4;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+}
+
+.confirmacao-pergunta {
+  margin: 0 0 8px;
+  font-family: Cinzel, serif;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.confirmacao-extras {
+  margin: 0 0 12px;
+  color: rgba(230, 221, 196, 0.72);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.confirmacao-botoes {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* Os dois botões têm o mesmo tamanho: nenhum é mais fácil de acertar que
+   o outro. O que os separa é a cor, não a área. */
+.confirmacao-botoes button {
+  min-height: 44px;
+  min-width: 132px;
+  padding: 0 14px;
+  border-radius: 3px;
+  font-family: Cinzel, serif;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.confirmacao-nao {
+  border: 1px solid rgba(201, 169, 97, 0.5);
+  background: rgba(201, 169, 97, 0.12);
+  color: #e6ddc4;
+}
+
+.confirmacao-sim {
+  border: 1px solid rgba(232, 25, 60, 0.6);
+  background: rgba(232, 25, 60, 0.14);
+  color: #ffd9df;
+}
+
+.confirmacao-nao:hover { background: rgba(201, 169, 97, 0.22); }
+.confirmacao-sim:hover { background: rgba(232, 25, 60, 0.26); }
+
+.confirmacao-botoes button:focus-visible {
+  outline: 2px solid #58d9ff;
+  outline-offset: 2px;
+}
+
+/* No celular os botões ocupam a largura toda e o perigoso fica EMBAIXO,
+   longe do polegar que vinha descendo a lista. */
+@media (max-width: 480px) {
+  .confirmacao-botoes { flex-direction: column-reverse; }
+  .confirmacao-botoes button { width: 100%; }
+}

@@ -34,6 +34,10 @@ import GameExperience3 from './experience/GameExperience3';
 import { ExperienceProvider, ImmersiveNavigation, ExperienceLayer } from './experience/ExperienceKit';
 import { PlayerIdentityChip } from './experience/PlayerAccess';
 import { nomeEmDuasTintas } from './adventure/nomeEmDuasTintas.mjs';
+/* A confirmação de exclusão mora na raiz, ao lado do ToastContainer, pelo
+   mesmo motivo: é uma só para o site inteiro, e cada tela que apaga alguma
+   coisa a chama por `confirmarExclusao(nome)` em vez de montar a sua. */
+import Confirmacao from './core/confirmacao.jsx';
 
 
 function PageSkeleton(){
@@ -93,7 +97,7 @@ export default function AuthenticatedSession({access,playerSheetId,tab,masterMod
             existe: duas paisagens sobrepostas não é clima, é sujeira. */}
         <CenarioDaMesa campaign={campaign}/>
         {!cenarioDaMesa(campaign) && <CosmicLivingBackground quality={quality}/>}
-        <ToastContainer/>
+        <ToastContainer/><Confirmacao/>
         <RealtimeBroadcasts/>
         <SharedDiceReplay access={access}/>
         <DiceCriticalFx/>

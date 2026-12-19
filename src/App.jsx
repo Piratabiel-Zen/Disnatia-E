@@ -1,4 +1,8 @@
 import { onSnapshot } from './adventure/sharedSnapshot';
+/* A confirmação de exclusão mora na raiz, ao lado do ToastContainer, pelo
+   mesmo motivo: é uma só para o site inteiro, e cada tela que apaga alguma
+   coisa a chama por `confirmarExclusao(nome)` em vez de montar a sua. */
+import Confirmacao from './core/confirmacao.jsx';
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { doc} from "firebase/firestore";
 import { db } from "./core/firebase";
@@ -228,7 +232,7 @@ export default function App(){
   if (!campaign) {
     return (
       <div style={{height:'100vh',overflow:'auto',background:'#07050F',color:'#C8B8A0',fontFamily:"'Crimson Text',Georgia,serif"}}>
-        <ToastContainer/>
+        <ToastContainer/><Confirmacao/>
         <Suspense fallback={<div role="status" className="lazy-page-skeleton">Reunindo as mesas...</div>}>
           <CampaignGate onChoose={chooseCampaign}/>
         </Suspense>
@@ -241,7 +245,7 @@ export default function App(){
     return (
       <div style={{height:'100vh',overflow:'hidden',background:atm.bg,color:'#C8B8A0',fontFamily:"'Crimson Text',Georgia,serif",position:'relative',transition:'background 1.2s'}}>
         <CosmicLivingBackground variant="gate" quality={quality}/>
-        <ToastContainer/>
+        <ToastContainer/><Confirmacao/>
         <RealtimeBroadcasts/>
         <EnhancedSoundscape/>
         <PlayerAccessGate access={access} onAccess={setAccess} onLogout={logout} masterMode={masterMode} setMasterMode={setMasterMode} campaign={campaign} onLeaveCampaign={leaveCampaign}/>
