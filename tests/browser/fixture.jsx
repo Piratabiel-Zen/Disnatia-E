@@ -60,6 +60,33 @@ if(params.has('artifact')){
  createRoot(document.getElementById('root')).render(<ExperienceProvider playerSheetId="necro" access={{role:'player',sheetId:'necro'}} masterMode={false} tab="fichas"><main style={{padding:20,maxWidth:800,background:'#010207',minHeight:'100vh'}}>{params.has('book')?<Livro masterMode={false}/>:<ArtifactView/>}</main><GameExperience3 access={{role:'player',sheetId:'necro'}} masterMode={false} tab="session" onNavigate={()=>{}}/></ExperienceProvider>);
  return;
 }
+if(params.has('cena')){
+ /* A ABA CENÁRIOS, isolada. O piloto entra LIGADO aqui porque é a aba
+    que se quer medir; a prova de que ele nasce desligado é do teste de
+    unidade e da checagem `piloto.cjs`, que abre sem semear nada. */
+ const {default:CenasPage}=await import('../../src/features/cenas/CenasPage.jsx');
+ const eu=params.get('uid')||(master?'mestre':'haru');
+ window.__comoUid=eu;
+ if(!params.has('sem-piloto'))window.__testStore.set('config/piloto',{cenas:['dinastia-e']});
+ if(params.has('semear')){
+  if(!params.has('manter-coleta'))window.__testStore.limpar('cena_coleta/');
+  const {cenaDaPortaDoPorao,ARTE_DA_PORTA}=await import('../../src/features/cenas/portaDoPorao.mjs');
+  const {partirCena}=await import('../../src/features/cenas/cena.mjs');
+  const base=cenaDaPortaDoPorao({mapaDeOrigem:'base'});
+  const cena={...base,id:'porta',ponto:{mapaId:'base',x:42,y:58,publicoDoPonto:{quem:'todos',uids:[]}}};
+  /* O amuleto é de quem a URL disser. Sem `dono`, é da mesa. */
+  const dono=params.get('dono');
+  if(dono)cena.areas=cena.areas.map(a=>a.id==='amuleto'
+   ?{...a,publicoDoPonto:{quem:'escolhidos',uids:[dono]},publicoDoResultado:{quem:'escolhidos',uids:[dono]}}
+   :a);
+  const {documentoDaCena,documentosDeSegredo}=partirCena(cena);
+  window.__testStore.set('cena_arte/porta',{...ARTE_DA_PORTA,liberadoParaTodos:true,liberadoPara:[]});
+  for(const seg of documentosDeSegredo)window.__testStore.set('cena_segredos/'+seg.id,seg);
+  window.__testStore.set('cenas/porta',{...documentoDaCena,liberadoParaTodos:true,liberadoPara:[]});
+ }
+ createRoot(document.getElementById('root')).render(<div style={{background:'#010207',minHeight:'100vh',color:'#eee'}}><CenasPage membro={{uid:eu,nome:eu,papel:master?'mestre':'jogador'}} mesaId="dinastia-e" mapas={[{id:'base',nome:'Mapa da bancada',img:''}]} pessoas={[{uid:'haru',nome:'Haru'},{uid:'sakai',nome:'Sakai'},{uid:'lee',nome:'Lee'}]}/></div>);
+ return;
+}
 if(params.has('visitors')||params.has('visitor-admin')){
  window.__testStore.set('visitors/guest-a',{id:'guest-a',name:'Convidado A',active:true,authVersion:1,password:await passwordRecord('Senha123')});
  window.__testStore.set('visitors/guest-b',{id:'guest-b',name:'Convidado B',active:true,authVersion:1,password:await passwordRecord('Outra123')});

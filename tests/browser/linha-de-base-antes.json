@@ -1,0 +1,64 @@
+{
+  "rotulo": "antes",
+  "quando": "2026-12-19T18:08:56.695Z",
+  "janela": {
+    "width": 1440,
+    "height": 900
+  },
+  "tokens": 14,
+  "aberturaDoMapaMs": 912,
+  "emRepouso": {
+    "mediana": 16.7,
+    "p95": 16.8,
+    "travadas": 0,
+    "quadros": 94
+  },
+  "recursos": {
+    "recursos": 250,
+    "bytes": 9744,
+    "memoriaMB": 19,
+    "assinaturas": 25,
+    "leituras": 0
+  },
+  "arrastando": {
+    "mediana": 16.7,
+    "p95": 16.7,
+    "travadas": 0,
+    "quadros": 130
+  },
+  "zoom": {
+    "mediana": 16.7,
+    "p95": 16.8,
+    "travadas": 0,
+    "quadros": 142
+  },
+  "zoomChegouA": "300%",
+  "arrastandoComZoom": {
+    "mediana": 16.7,
+    "p95": 16.8,
+    "travadas": 0,
+    "quadros": 130
+  },
+  "expandiu": true,
+  "telaCheiaArrastando": {
+    "mediana": 16.7,
+    "p95": 16.7,
+    "travadas": 0,
+    "quadros": 130
+  },
+  "telaCheiaRecursos": {
+    "recursos": 250,
+    "bytes": 9744,
+    "memoriaMB": 18,
+    "assinaturas": 25,
+    "leituras": 0
+  },
+  "cenaDeClasse": {
+    "mediana": 33.3,
+    "p95": 50.1,
+    "travadas": 0,
+    "quadros": 64,
+    "animacoes": 9
+  },
+  "errosJS": []
+}

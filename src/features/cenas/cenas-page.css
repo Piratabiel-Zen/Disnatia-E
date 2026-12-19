@@ -1,0 +1,256 @@
+/*
+  A ABA CENÁRIOS
+
+  Lista sóbria, alvos grandes, foco visível e separado de hover. O que
+  esta aba NÃO tem, de propósito: nada que se mova sozinho. Ela é a
+  escrivaninha do mestre, e escrivaninha que pisca atrapalha.
+*/
+
+.cenas-page {
+  padding: 14px 16px 24px;
+  color: #e6ddc4;
+}
+
+.cenas-page h2 {
+  margin: 0;
+  font-family: Cinzel, serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+}
+
+.cenas-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.cenas-modelos { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.cenas-acao,
+.cenas-page button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(201, 169, 97, 0.5);
+  border-radius: 3px;
+  background: rgba(201, 169, 97, 0.08);
+  color: #e6ddc4;
+  font-family: Cinzel, serif;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.cenas-page button:hover { background: rgba(201, 169, 97, 0.18); }
+.cenas-page button:focus-visible { outline: 2px solid #58d9ff; outline-offset: 2px; }
+.cenas-page button:disabled { opacity: 0.55; cursor: progress; }
+
+.cenas-aviso,
+.cenas-dica {
+  margin: 0 0 12px;
+  color: rgba(230, 221, 196, 0.72);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  max-width: 62ch;
+}
+
+.cenas-erro {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(232, 25, 60, 0.35);
+  border-radius: 3px;
+  background: rgba(232, 25, 60, 0.08);
+  color: #ffd9df;
+  font-size: 0.85rem;
+}
+
+/* ── A LISTA ───────────────────────────────────────────────────────── */
+
+.cenas-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.cenas-lista li { display: grid; gap: 4px; }
+
+.cenas-cartao {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  min-height: 0;
+  padding: 10px;
+  text-align: left;
+}
+
+.cenas-cartao img {
+  width: 100%;
+  height: 88px;
+  object-fit: contain;
+  background: #07090f;
+  border-radius: 2px;
+}
+
+.cenas-cartao small { opacity: 0.65; font-family: inherit; font-size: 0.72rem; }
+
+.cenas-apagar {
+  border-color: rgba(232, 25, 60, 0.4) !important;
+  color: #ffd9df !important;
+  font-size: 0.74rem !important;
+  min-height: 36px !important;
+}
+
+/* ── O RASCUNHO ────────────────────────────────────────────────────── */
+
+.cenas-rascunho {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+  padding: 14px;
+  border: 1px solid rgba(201, 169, 97, 0.3);
+  border-radius: 4px;
+  background: rgba(8, 10, 18, 0.7);
+}
+
+.cenas-rascunho h3 {
+  margin: 0;
+  font-family: Cinzel, serif;
+  font-size: 0.95rem;
+}
+
+.cenas-rascunho label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+
+.cenas-rascunho input[type='text'],
+.cenas-rascunho input:not([type]),
+.cenas-rascunho select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid rgba(201, 169, 97, 0.35);
+  border-radius: 3px;
+  background: #05070d;
+  color: #e6ddc4;
+  font-size: 0.86rem;
+}
+
+.cenas-publico {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(201, 169, 97, 0.25);
+  border-radius: 3px;
+}
+
+.cenas-publico legend {
+  padding: 0 6px;
+  font-family: Cinzel, serif;
+  font-size: 0.78rem;
+}
+
+/* Rádio e caixa ficam em linha com o texto, com alvo confortável: no
+   celular um rádio de 13px é um alvo que se erra. */
+.cenas-publico label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 0.82rem;
+}
+
+.cenas-publico input { width: 18px; height: 18px; }
+
+.cenas-pessoas {
+  display: grid;
+  gap: 2px;
+  margin-top: 4px;
+  padding-left: 26px;
+  border-left: 1px solid rgba(201, 169, 97, 0.2);
+}
+
+/* ── A PRANCHETA DO PONTO ──────────────────────────────────────────── */
+
+.cenas-prancheta { display: grid; gap: 6px; }
+
+.cenas-mapa {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: #05070d;
+  cursor: crosshair;
+}
+
+.cenas-mapa img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.cenas-alvo {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  rotate: 45deg;
+  border: 2px solid #ffe9a8;
+  background: rgba(10, 12, 20, 0.6);
+  pointer-events: none;
+}
+
+.cenas-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── O RODAPÉ ──────────────────────────────────────────────────────── */
+
+.cenas-rodape {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(201, 169, 97, 0.18);
+}
+
+.cenas-rodape small {
+  color: rgba(230, 221, 196, 0.6);
+  font-size: 0.74rem;
+  max-width: 54ch;
+}
+
+.cenas-desligar {
+  border-color: rgba(230, 221, 196, 0.3) !important;
+  font-size: 0.76rem !important;
+  min-height: 38px !important;
+}
+
+/* O esqueleto tem o tamanho dos cartões que vão chegar, para a lista não
+   pular quando eles entram. */
+.cenas-esqueleto {
+  height: 140px;
+  margin-bottom: 14px;
+  border-radius: 3px;
+  background: linear-gradient(100deg, #0a0c14 30%, #121520 50%, #0a0c14 70%);
+  background-size: 300% 100%;
+  animation: cenas-esqueleto-anda 1.4s ease-in-out infinite;
+}
+
+@keyframes cenas-esqueleto-anda {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+html[data-motion='reduced'] .cenas-esqueleto {
+  animation: none;
+  background: #0d1018;
+}

@@ -1,0 +1,313 @@
+/*
+  A CENA INTERATIVA
+
+  Regras que este arquivo obedece de propósito, porque o pedido as nomeia
+  e porque a mesa roda em desktop fraco com vídeo integrado:
+
+    · nenhum blur em tela inteira. `filter: blur()` numa camada animada é
+      reconvoluído a cada quadro, e em tela cheia essa camada é a tela
+      toda. Onde o desenho pede névoa, ela é um gradiente desenhado uma
+      vez, não um desfoque recalculado sempre.
+    · nenhum 3D permanente e nenhuma partícula contínua. O relevo é
+      `translate3d` de poucos pixels, que só se move enquanto o ponteiro
+      se move, e para quando ele para.
+    · nada de `mix-blend-mode` aqui. Cada elemento com blend obriga o
+      navegador a reler o fundo uma vez por quadro, e numa cena com 40
+      pontos isso é 40 releituras.
+    · `prefers-reduced-motion` não é usado neste projeto: quem manda é
+      `html[data-motion="reduced"]`, escrito por src/adventure/movimento.mjs.
+
+  Sobre a especificidade das regras de movimento reduzido: elas precisam
+  ter pelo menos tantos atributos quanto a regra que estão desfazendo.
+  `html[data-motion="reduced"] .cena-ponto` (uma classe, um atributo) PERDE
+  para `.cena-ponto[data-acao][data-pego]` (uma classe, dois atributos).
+  Já aconteceu neste projeto: o véu da caçada continuava correndo para
+  quem tinha pedido movimento reduzido.
+*/
+
+.cena-camada {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: #05060b;
+  /* Sem blur. Uma cor sólida escura separa a cena do mapa tão bem quanto
+     um desfoque e custa uma pintura, não uma por quadro. */
+}
+
+.cena-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(201, 169, 97, 0.25);
+  background: #0a0c14;
+}
+
+.cena-nome {
+  margin: 0;
+  font-family: Cinzel, serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  color: #e6ddc4;
+}
+
+/* A SAÍDA. Alvo grande e sempre no mesmo canto. "Com saída clara" é o
+   pedido, e saída clara quer dizer que ninguém precisa procurar. */
+.cena-saida {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgba(201, 169, 97, 0.55);
+  border-radius: 3px;
+  background: rgba(201, 169, 97, 0.1);
+  color: #e6ddc4;
+  font-family: Cinzel, serif;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.cena-saida:hover { background: rgba(201, 169, 97, 0.2); }
+
+/* Foco visível e diferente de hover. Selecionar não pode depender de
+   pairar: no celular não existe pairar. */
+.cena-saida:focus-visible,
+.cena-ponto:focus-visible,
+.cena-perto button:focus-visible {
+  outline: 2px solid #58d9ff;
+  outline-offset: 2px;
+}
+
+.cena-quadro {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #020306;
+}
+
+.cena-arte {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* contain, e a moldura em JS calcula a mesma caixa. As duas contas
+     precisam concordar, senão o ponto não fica onde o mestre o pôs. */
+  user-select: none;
+  pointer-events: none;
+}
+
+/* A luz da cena: uma camada desenhada uma vez. Não anima, não desfoca. */
+.cena-quadro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cena-quadro[data-luz='noite']::after {
+  background: radial-gradient(ellipse at 50% 45%,
+    rgba(4, 8, 20, 0) 30%, rgba(4, 8, 20, 0.72) 100%);
+}
+
+.cena-quadro[data-luz='vela']::after {
+  background: radial-gradient(circle at 50% 55%,
+    rgba(255, 196, 92, 0.12) 0%, rgba(8, 5, 2, 0.8) 70%);
+}
+
+/* ── OS PONTOS ─────────────────────────────────────────────────────── */
+
+.cena-ponto {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(230, 221, 196, 0.35);
+  border-radius: 2px;
+  background: rgba(10, 12, 20, 0.18);
+  color: #e6ddc4;
+  cursor: pointer;
+  /* O relevo. Uma propriedade composta, zero repintura. */
+  translate: var(--desvio-x, 0) var(--desvio-y, 0);
+  transition: translate 90ms linear, background-color 120ms ease, border-color 120ms ease;
+  /* Alvo mínimo confortável mesmo quando a área desenhada é pequena. */
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.cena-ponto:hover { background: rgba(201, 169, 97, 0.22); }
+
+/* Pego: fica como marca, não como botão. O lugar vazio é informação —
+   a mesa inteira precisa ver que ali já não tem nada. */
+.cena-ponto[data-pego='sim'] {
+  border-style: dashed;
+  border-color: rgba(230, 221, 196, 0.2);
+  background: transparent;
+  cursor: default;
+}
+
+/* Presa: só o mestre a enxerga, e ele precisa saber que o jogador não. */
+.cena-ponto[data-presa='sim'] {
+  border-color: rgba(88, 217, 255, 0.5);
+  border-style: dotted;
+}
+
+.cena-ponto[data-entregando='sim'] { opacity: 0.6; cursor: progress; }
+
+.cena-rotulo {
+  display: block;
+  padding: 2px 6px;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  text-shadow: 0 1px 2px #02040a;
+  pointer-events: none;
+}
+
+.cena-rotulo small { opacity: 0.7; }
+
+/*
+  O BRILHO DO ITEM.
+
+  Uma pulsação curta e barata: opacidade de um gradiente já desenhado.
+  Opacidade é composta, então o quadro não repinta. Não é partícula, não
+  é blur, e não acumula — um item só, três segundos de ciclo.
+*/
+.cena-brilho {
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255, 228, 150, 0.4) 0%, rgba(255, 228, 150, 0) 68%);
+  opacity: 0.45;
+  animation: cena-respira 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes cena-respira {
+  0%, 100% { opacity: 0.28; }
+  50% { opacity: 0.6; }
+}
+
+/* ── MOVIMENTO REDUZIDO ────────────────────────────────────────────────
+   Dois atributos na regra, para ganhar das regras de estado acima. */
+html[data-motion='reduced'] .cena-ponto[data-acao][data-pego] {
+  translate: none;
+  transition: background-color 120ms ease;
+}
+
+html[data-motion='reduced'] .cena-ponto[data-acao][data-pego] .cena-brilho {
+  animation: none;
+  opacity: 0.5;
+  /* O item continua destacado — quem pediu menos movimento não pediu
+     menos informação. Só não pisca. */
+}
+
+/* ── RECADOS E PAINÉIS ─────────────────────────────────────────────── */
+
+.cena-recado {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(232, 25, 60, 0.3);
+  background: rgba(232, 25, 60, 0.08);
+  color: #ffd9df;
+  font-size: 0.85rem;
+}
+
+.cena-sem-arte {
+  position: absolute;
+  inset: auto 0 12px;
+  margin: 0;
+  text-align: center;
+  color: rgba(230, 221, 196, 0.6);
+  font-size: 0.8rem;
+}
+
+.cena-perto {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  translate: -50% 0;
+  max-width: min(560px, calc(100% - 32px));
+  padding: 14px 16px;
+  border: 1px solid rgba(201, 169, 97, 0.45);
+  border-radius: 4px;
+  background: rgba(8, 10, 18, 0.96);
+  color: #e6ddc4;
+}
+
+.cena-perto h3 {
+  margin: 0 0 6px;
+  font-family: Cinzel, serif;
+  font-size: 0.95rem;
+}
+
+.cena-perto p { margin: 0 0 10px; font-size: 0.88rem; line-height: 1.5; }
+
+.cena-perto button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(201, 169, 97, 0.5);
+  border-radius: 3px;
+  background: transparent;
+  color: #e6ddc4;
+  cursor: pointer;
+}
+
+.cena-mestre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid rgba(88, 217, 255, 0.2);
+  background: #080a12;
+}
+
+.cena-devolver {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(88, 217, 255, 0.45);
+  border-radius: 3px;
+  background: transparent;
+  color: #cfefff;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+/* O esqueleto tem a altura da arte que vai chegar, para a cena não pular
+   quando a imagem entra. */
+.cena-esqueleto {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg,
+    #0a0c14 30%, #121520 50%, #0a0c14 70%);
+  background-size: 300% 100%;
+  animation: cena-esqueleto-anda 1.4s ease-in-out infinite;
+}
+
+@keyframes cena-esqueleto-anda {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+html[data-motion='reduced'] .cena-esqueleto {
+  animation: none;
+  background: #0d1018;
+}
+
+/* ── CELULAR ───────────────────────────────────────────────────────────
+   A cena vale no celular; o mapa de combate é que não. Aqui o rótulo
+   encolhe e o painel de perto ocupa a largura toda, porque metade de
+   tela vazia num aparelho pequeno é desperdício do pouco que há. */
+@media (max-width: 640px) {
+  .cena-nome { font-size: 0.92rem; }
+  .cena-rotulo { font-size: 0.66rem; }
+  .cena-perto {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    translate: none;
+    max-width: none;
+  }
+}

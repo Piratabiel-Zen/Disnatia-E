@@ -1,0 +1,297 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  ACOES, areaDaImagem, pontoNoQuadro, areasVisiveis, areaLiberada,
+  podeColetar, jaColetado, quemColetou, resultadoVisivel,
+} from './cena.mjs';
+import { useArteDaCena } from './useCenas';
+import './cena-interativa.css';
+
+/**
+ * A APROXIMAÇÃO
+ *
+ * Uma camada por cima do mapa, não uma rota. A diferença não é de estilo:
+ * é o que faz "ao voltar, preserve posição, zoom e estado" ser verdade sem
+ * nenhum código de restauração. O mapa nunca é desmontado, então não há o
+ * que restaurar — ele está exatamente onde o jogador o deixou, porque ele
+ * nunca saiu de lá. Salvar e repor zoom e rolagem funcionaria quase
+ * sempre, e "quase sempre" numa mesa ao vivo é o mestre esperando o
+ * jogador reencontrar onde estava.
+ *
+ * O preço é que a cena fica dentro da árvore do mapa, e por isso ela não
+ * pode custar enquanto está fechada: a arte só é pedida depois que abre.
+ */
+
+/* A moldura medida em pixel. A imagem deitada numa caixa em pé sobra
+   barra preta, e um ponto colocado sobre a caixa em vez de sobre a imagem
+   anda sozinho quando a janela muda de forma. */
+function useMoldura(refDoQuadro, arte) {
+  const [moldura, setMoldura] = useState({ x: 0, y: 0, largura: 0, altura: 0, escala: 1 });
+
+  useLayoutEffect(() => {
+    const quadro = refDoQuadro.current;
+    if (!quadro || !arte?.largura || !arte?.altura) return undefined;
+    const medir = () => {
+      const caixa = quadro.getBoundingClientRect();
+      setMoldura(areaDaImagem({
+        quadroL: caixa.width, quadroA: caixa.height,
+        imagemL: arte.largura, imagemA: arte.altura,
+      }));
+    };
+    medir();
+    /* ResizeObserver e não `resize` da janela: entrar em tela cheia muda
+       o tamanho do elemento sem passar por um resize que dê para ouvir a
+       tempo, e o ponto ficaria deslocado até o próximo redesenho. */
+    const observador = new ResizeObserver(medir);
+    observador.observe(quadro);
+    return () => observador.disconnect();
+  }, [refDoQuadro, arte?.largura, arte?.altura]);
+
+  return moldura;
+}
+
+/**
+ * O RELEVO — o "2,5D leve" do pedido.
+ *
+ * Duas camadas que se deslocam quantidades diferentes conforme o ponteiro
+ * anda. Nada de 3D de verdade, nada de perspectiva: só `translate3d`, que
+ * o navegador compõe na GPU sem repintar nada. É o efeito mais barato que
+ * dá sensação de profundidade, e é o único que cabe no desktop fraco que
+ * esta mesa usa.
+ *
+ * Três limites deliberados:
+ *   · o deslocamento é de poucos pixels, senão o amuleto "nada" na tela;
+ *   · ele só responde a ponteiro FINO (mouse). No celular o dedo tapa o
+ *     objeto e o giroscópio não vale o custo;
+ *   · com movimento reduzido ele não existe — nem atenuado. Quem pediu
+ *     menos movimento pediu menos movimento.
+ */
+function useRelevo(ligado) {
+  const [desvio, setDesvio] = useState({ x: 0, y: 0 });
+  const quadroPedido = useRef(0);
+
+  const aoMover = useCallback((evento) => {
+    if (!ligado) return;
+    if (quadroPedido.current) return;        /* no máximo um por quadro */
+    const alvo = evento.currentTarget.getBoundingClientRect();
+    const px = (evento.clientX - alvo.left) / alvo.width - 0.5;
+    const py = (evento.clientY - alvo.top) / alvo.height - 0.5;
+    quadroPedido.current = requestAnimationFrame(() => {
+      quadroPedido.current = 0;
+      setDesvio({ x: +(px * 2).toFixed(3), y: +(py * 2).toFixed(3) });
+    });
+  }, [ligado]);
+
+  const aoSair = useCallback(() => {
+    if (quadroPedido.current) { cancelAnimationFrame(quadroPedido.current); quadroPedido.current = 0; }
+    setDesvio({ x: 0, y: 0 });
+  }, []);
+
+  useEffect(() => () => {
+    if (quadroPedido.current) cancelAnimationFrame(quadroPedido.current);
+  }, []);
+
+  return { desvio, aoMover, aoSair };
+}
+
+function movimentoReduzido() {
+  if (typeof document === 'undefined') return false;
+  return document.documentElement.dataset.motion === 'reduced';
+}
+
+export default function CenaInterativa({
+  cena, membro, mestre, registro, liberadas = [],
+  aoColetar, aoDevolver, aoFechar, aoTrocarMapa,
+}) {
+  const uid = String(membro?.uid || '');
+  const refDoQuadro = useRef(null);
+  const refDaSaida = useRef(null);
+  const { arte, carregando } = useArteDaCena(cena?.id);
+  const moldura = useMoldura(refDoQuadro, arte);
+
+  const [aberta, setAberta] = useState(null);     /* a área sendo olhada de perto */
+  const [recado, setRecado] = useState(null);     /* o que deu errado, em palavras */
+  const [entregando, setEntregando] = useState(null);
+
+  const reduzido = movimentoReduzido();
+  const fino = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
+  const relevo = useRelevo(!reduzido && fino);
+
+  const areas = useMemo(
+    () => areasVisiveis(cena, uid, mestre, liberadas),
+    [cena, uid, mestre, liberadas],
+  );
+
+  /* O foco nasce na saída. Quem abriu a cena com o teclado precisa saber
+     como sair dela antes de saber o que tem dentro — e quem abriu com o
+     mouse não é incomodado por isso. */
+  useEffect(() => { refDaSaida.current?.focus(); }, [cena?.id]);
+
+  useEffect(() => {
+    const aoTeclar = (evento) => {
+      if (evento.key !== 'Escape') return;
+      evento.stopPropagation();
+      if (aberta) setAberta(null);
+      else aoFechar?.();
+    };
+    window.addEventListener('keydown', aoTeclar, true);
+    return () => window.removeEventListener('keydown', aoTeclar, true);
+  }, [aberta, aoFechar]);
+
+  const usarArea = useCallback(async (area) => {
+    setRecado(null);
+
+    if (area.acao === ACOES.OLHAR) { setAberta(area); return; }
+
+    if (area.acao === ACOES.TROCAR_MAPA) {
+      /* Trocar o mapa é do mestre, e só pelo gatilho dele. Um jogador
+         clicando numa área de troca não muda a tela de ninguém. */
+      if (!mestre) { setRecado('O mestre decide quando esta passagem abre.'); return; }
+      aoTrocarMapa?.(area.destino, area);
+      return;
+    }
+
+    if (area.acao === ACOES.PEGAR) {
+      setEntregando(area.id);
+      const resposta = await aoColetar?.(cena, area);
+      setEntregando(null);
+      if (resposta?.ok) return;
+      setRecado(
+        resposta?.motivo === 'rede'
+          ? 'A rede falhou e o item continua aí. Toque de novo.'
+          : resposta?.motivo === 'ja-foi'
+            ? 'Alguém chegou primeiro.'
+            : resposta?.motivo === 'ja-e-seu'
+              ? 'Isto já está com você.'
+              : resposta?.motivo === 'mestre-nao-pega'
+                ? 'Quem pega é a mesa.'
+                : 'Não deu para pegar.',
+      );
+      return;
+    }
+
+    setAberta(area);
+  }, [cena, mestre, aoColetar, aoTrocarMapa]);
+
+  if (!cena) return null;
+
+  return (
+    <div className="cena-camada" role="dialog" aria-modal="true" aria-label={cena.nome}>
+      <div className="cena-topo">
+        <h2 className="cena-nome">{cena.nome}</h2>
+        <button
+          type="button" ref={refDaSaida} className="cena-saida"
+          onClick={() => aoFechar?.()}
+        >
+          Voltar ao mapa
+        </button>
+      </div>
+
+      <div
+        className="cena-quadro" ref={refDoQuadro}
+        data-luz={cena.luz?.tipo || 'dia'}
+        onPointerMove={relevo.aoMover}
+        onPointerLeave={relevo.aoSair}
+      >
+        {carregando && <div className="cena-esqueleto" aria-hidden="true" />}
+
+        {arte?.url && (
+          <img
+            className="cena-arte" src={arte.url} alt=""
+            /* eager de propósito: esta imagem É a cena. Adiá-la mostra um
+               buraco onde o jogador já está olhando. */
+            loading="eager" decoding="async" draggable="false"
+          />
+        )}
+
+        {!carregando && !arte?.url && (
+          <p className="cena-sem-arte">
+            A imagem desta cena não carregou. Os pontos continuam aqui.
+          </p>
+        )}
+
+        {/* Os pontos. Posicionados a partir da MOLDURA, não da caixa. */}
+        {moldura.largura > 0 && areas.map((area) => {
+          const canto = pontoNoQuadro({ x: area.x, y: area.y }, moldura);
+          const pego = jaColetado(registro, area.id);
+          const dono = quemColetou(registro, area.id);
+          const direito = podeColetar({ area, registro, uid, ehMestre: mestre, liberadas });
+          const presa = !areaLiberada(area, liberadas);
+          const profundidade = area.relevo || 0;
+
+          return (
+            <button
+              type="button"
+              key={area.id}
+              className="cena-ponto"
+              data-acao={area.acao}
+              data-pego={pego ? 'sim' : 'nao'}
+              data-presa={presa ? 'sim' : 'nao'}
+              data-entregando={entregando === area.id ? 'sim' : 'nao'}
+              style={{
+                left: `${canto.esquerda}px`,
+                top: `${canto.topo}px`,
+                width: `${(area.largura / 100) * moldura.largura}px`,
+                height: `${(area.altura / 100) * moldura.altura}px`,
+                /* O relevo entra só como translação. Uma única propriedade
+                   composta, nenhuma repintura. */
+                '--desvio-x': `${relevo.desvio.x * profundidade * 6}px`,
+                '--desvio-y': `${relevo.desvio.y * profundidade * 6}px`,
+              }}
+              onClick={() => usarArea(area)}
+              disabled={entregando === area.id || (area.acao === ACOES.PEGAR && pego)}
+              aria-label={
+                pego
+                  ? `${area.nome} — já foi pego`
+                  : presa
+                    ? `${area.nome} — o mestre ainda não liberou`
+                    : area.nome
+              }
+              title={mestre && presa ? `${area.nome} (presa: só você vê)` : undefined}
+            >
+              {area.acao === ACOES.PEGAR && !pego && (
+                <span className="cena-brilho" aria-hidden="true" />
+              )}
+              <span className="cena-rotulo">
+                {area.nome}
+                {pego && <small> · com {dono === uid ? 'você' : 'alguém'}</small>}
+                {!pego && !direito.pode && direito.motivo === 'sem-permissao' && mestre
+                  && <small> · restrito</small>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {recado && (
+        <p className="cena-recado" role="status">
+          {recado}
+        </p>
+      )}
+
+      {/* O olhar de perto. Um painel, não uma segunda camada: duas camadas
+          empilhadas tiram do jogador a noção de onde ele está. */}
+      {aberta && resultadoVisivel(aberta, uid, mestre) && (
+        <div className="cena-perto">
+          <h3>{aberta.nome}</h3>
+          {aberta.texto && <p>{aberta.texto}</p>}
+          <button type="button" onClick={() => setAberta(null)}>Fechar</button>
+        </div>
+      )}
+
+      {/* A fileira do mestre. Só o que ele usa no meio da cena; o resto
+          mora no editor. */}
+      {mestre && (
+        <div className="cena-mestre">
+          {areas.filter(a => a.acao === ACOES.PEGAR && jaColetado(registro, a.id)).map(a => (
+            <button
+              key={a.id} type="button" className="cena-devolver"
+              onClick={() => aoDevolver?.(cena.id, a.id)}
+            >
+              Devolver {a.nome}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -41,7 +41,16 @@ if (typeof window !== 'undefined') window.__ouvintes = () => [...listeners].map(
 
 export const collection=(_db,name)=>name;
 export const doc=(_db,...parts)=>parts.join('/');
-export const where=(field,op,value)=>({field,value});
+/* O OPERADOR IMPORTA. A primeira versao disto guardava so campo e valor e
+   comparava sempre por igualdade — entao `where('liberadoPara',
+   'array-contains', uid)` nunca casava com `['haru']`, e NENHUM documento
+   liberado por pessoa chegava a NENHUM jogador.
+
+   O estrago era pior que um teste falhando: o teste de permissao PASSAVA,
+   porque "o jogador sem direito nao recebe o documento" e verdade quando
+   ninguem recebe documento nenhum. Uma dublagem incompleta nao faz um
+   teste falhar — faz ele mentir. */
+export const where=(field,op,value)=>({field,op:op||'==',value});
 export const query=(ref,...filters)=>({ref,filters:filters.filter(filter=>filter?.field)});
 /* Um retrato de DOCUMENTO não tem `docs`; um de COLEÇÃO não tem `exists`.
    A dublagem entregava os dois sempre, e `docs` vinha como lista VAZIA —
@@ -56,7 +65,13 @@ function snap(ref){
   const base={metadata:{fromCache:false,hasPendingWrites:false}};
   if(ehDocumento(name))return {...base,id:name.split('/').pop(),exists:()=>rows.has(name),data:()=>rows.get(name)};
   return {...base,docs:[...rows]
-    .filter(([key,row])=>key.startsWith(name+'/')&&(ref.filters||[]).every(filter=>row[filter.field]===filter.value))
+    .filter(([key,row])=>key.startsWith(name+'/')&&(ref.filters||[]).every(filter=>{
+      const campo=row[filter.field];
+      if(filter.op==='array-contains')return Array.isArray(campo)&&campo.includes(filter.value);
+      if(filter.op==='in')return Array.isArray(filter.value)&&filter.value.includes(campo);
+      if(filter.op==='!=')return campo!==filter.value;
+      return campo===filter.value;
+    }))
     .map(([key,row])=>({id:key.slice(name.length+1),data:()=>row,metadata:{fromCache:false,hasPendingWrites:false}}))};
 }
 export function onSnapshot(ref,...args){const callback=args.find(value=>typeof value==='function');let previous=new Map();const fn=()=>{const snapshot=snap(ref);if(!snapshot.docs){callback(snapshot);return;}const next=new Map(snapshot.docs.map(d=>[d.id,JSON.stringify(d.data())]));snapshot.docChanges=()=>[...snapshot.docs.filter(d=>previous.get(d.id)!==next.get(d.id)).map(d=>({type:previous.has(d.id)?'modified':'added',doc:d})),...[...previous.keys()].filter(id=>!next.has(id)).map(id=>({type:'removed',doc:{id,data:()=>({})}}))];callback(snapshot);previous=next;};const listener={name:typeof ref==='string'?ref:ref.ref,fn};listeners.add(listener);queueMicrotask(()=>{if(window.__fixtureCachedStart){const cached=snap(ref);cached.metadata.fromCache=true;if(cached.docs)cached.docChanges=()=>cached.docs.map(doc=>({type:'added',doc}));callback(cached);}fn();});return()=>listeners.delete(listener);}
@@ -69,10 +84,65 @@ export const runTransaction=async(_db,callback)=>navigator.locks.request('dinast
 export async function getDocs(ref){window.__reads=(window.__reads||[]).concat(typeof ref==='string'?ref:ref.ref);return snap(ref);}
 function notify(key){listeners.forEach(({name,fn})=>{if(name===key||name===key.split('/')[0])queueMicrotask(fn);});}
 function merge(left,right){const next={...left};for(const [key,value] of Object.entries(right)){next[key]=value&&typeof value==='object'&&!Array.isArray(value)?merge(next[key]||{},value):value;}return next;}
-export async function setDoc(key,data,options){if(key==='config/customAbilities'&&window.__failNextCustomWrite){window.__failNextCustomWrite=false;throw new Error('Falha simulada de conexão');}return navigator.locks.request('dinastia-fixture-write',()=>{restore();rows.set(key,options?.merge?merge(rows.get(key)||{},data):data);window.__writes=(window.__writes||[]).concat(key);publish(key);});}
+/*
+  A REGRA DE COLETA, MODELADA AQUI
+
+  Este dublê não é o Firestore: ele aceita qualquer escrita. Para quase
+  tudo isso serve, porque o que se testa é a tela. Para a coleta de item,
+  não serve nada — a entrega única VEM da regra do banco (`allow create`,
+  que o Firestore recusa quando o documento já existe). Testar dois
+  cliques contra um dublê que sobrescreve calado provaria que a tela
+  escreve duas vezes, e chamaria isso de aprovação.
+
+  Então o dublê modela essa regra, e só essa, e só nesta coleção:
+
+    · escrever em `cena_coleta/*` sobre documento existente é recusado com
+      `permission-denied`, igual ao servidor;
+    · o `uid` gravado tem de ser o de quem grava (`window.__comoUid`);
+    · o mestre apaga (devolver o item), e apagar é liberado.
+
+  O QUE ISTO NÃO PROVA, e o relatório precisa dizer: que o texto da regra
+  publicada está certo. Isso só o emulador do Firestore prova, e ele não
+  está disponível nesta bancada. O que é provado aqui é o lado do cliente
+  diante de um servidor que se comporta como a regra manda — que é a
+  metade que costuma estar errada.
+*/
+const ehColeta=key=>/(^|__)cena_coleta\//.test(key);
+export async function setDoc(key,data,options){if(key==='config/customAbilities'&&window.__failNextCustomWrite){window.__failNextCustomWrite=false;throw new Error('Falha simulada de conexão');}
+ /* A conferência vai DENTRO da trava, como no servidor. Fora dela, dois
+    cliques no mesmo instante passariam os dois pelo `rows.has` antes de
+    qualquer um gravar — e o teste de disputa daria um falso positivo
+    justamente no caso que ele existe para pegar. */
+ return navigator.locks.request('dinastia-fixture-write',()=>{restore();
+  if(ehColeta(key)){
+   if(rows.has(key)){const erro=new Error('Já existe');erro.code='permission-denied';throw erro;}
+   const comoUid=window.__comoUid;
+   if(comoUid&&data?.uid&&data.uid!==comoUid){const erro=new Error('uid alheio');erro.code='permission-denied';throw erro;}
+   /* A AUTORIZAÇÃO, modelada como na regra: o documento de segredo daquela
+      área precisa existir E liberar esta pessoa. Faltou isto na primeira
+      versão, e a checagem acusou na hora — uma escrita feita por fora da
+      tela passava, que é o oposto de "o sistema precisa autorizar e
+      registrar a ação, não só esconder o botão".
+
+      O `exists` vem antes, como na regra: área sem documento de segredo
+      não entrega nada, em vez de derrubar a avaliação inteira. */
+   const segredo=rows.get('cena_segredos/'+key.split('/').pop());
+   const liberado=segredo&&(segredo.liberadoParaTodos===true
+     ||(Array.isArray(segredo.liberadoPara)&&segredo.liberadoPara.includes(comoUid||data?.uid)));
+   if(!liberado){const erro=new Error('Sem autorização na área');erro.code='permission-denied';throw erro;}
+   if(window.__negarColeta){const erro=new Error('Sem autorização na área');erro.code='permission-denied';throw erro;}
+   if(window.__quedaDeRede){const erro=new Error('Rede');erro.code='unavailable';throw erro;}
+  }
+  rows.set(key,options?.merge?merge(rows.get(key)||{},data):data);window.__writes=(window.__writes||[]).concat(key);publish(key);});}
 export async function deleteDoc(key){return navigator.locks.request('dinastia-fixture-write',()=>{restore();rows.delete(key);publish(key);});}
 export function writeBatch(){const changes=[];return {set:(key,data)=>changes.push([key,data]),commit:async()=>{for(const [key,data] of changes)await setDoc(key,data);}};}
-window.__testStore={set:(key,value)=>{rows.set(key,value);publish(key)},get:key=>rows.get(key)};
+window.__testStore={set:(key,value)=>{rows.set(key,value);publish(key)},get:key=>rows.get(key),
+ /* Apagar por prefixo. A bancada guarda as linhas no localStorage, entao
+    uma aba nova herda o que a anterior escreveu — util quase sempre, e
+    ruim para um teste de disputa, que precisa comecar com o item na
+    parede. Sem isto, o caso 4 abria com o amuleto ja coletado no caso 1 e
+    falhava acusando a tela. */
+ limpar:prefixo=>{for(const key of [...rows.keys()])if(key.startsWith(prefixo)){rows.delete(key);publish(key);}}};
 /* Três peças que o app passou a usar e a dublagem não acompanhou. Faltando
    qualquer uma, o módulo falso não satisfaz o import e a tela nasce em
    branco: o teste acusa a interface quando o defeito é aqui. */

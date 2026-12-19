@@ -270,7 +270,23 @@ service cloud.firestore {
         // Se o jogador ao lado vê na tela que o primo entrou e se deu
         // certo, a cena perde o que ela tem de melhor — a espera. Quem
         // conta isso é o Mestre, na hora em que ele escolher contar.
-        || colecao.matches('c__[a-z0-9-]+__esconderijos');
+        || colecao.matches('c__[a-z0-9-]+__esconderijos')
+        // AS CENAS INTERATIVAS. Três coleções, pelo mesmo motivo das
+        // aparições: a tela decide o que desenhar, mas quem decide o que
+        // SAI DO SERVIDOR é esta lista.
+        //
+        //   cenas          — a cena e as áreas abertas (a porta, a gaveta).
+        //   cena_segredos  — uma área restrita por documento: o que tem
+        //                    atrás da porta, e também a existência da área
+        //                    quando o ponto é de um jogador só.
+        //   cena_arte      — a imagem grande, pedida só quando a cena abre.
+        //   cena_coleta    — quem pegou o quê. Esta é a única das quatro em
+        //                    que o jogador escreve, e a regra dela embaixo
+        //                    é a que garante que o item sai uma vez só.
+        || colecao.matches('c__[a-z0-9-]+__cenas')
+        || colecao.matches('c__[a-z0-9-]+__cena_segredos')
+        || colecao.matches('c__[a-z0-9-]+__cena_arte')
+        || colecao.matches('c__[a-z0-9-]+__cena_coleta');
         // Duas coisas que NÃO entram aqui, de propósito:
         //
         // As MARCAS de esconderijo (as estrelas) são o recado visual do
@@ -334,6 +350,100 @@ service cloud.firestore {
           || colecao.matches('c__[a-z0-9-]+__aparicoes'))
         && mestre(idNaColecao(colecao))
         && tamanhoRazoavel();
+    }
+
+    // AS CENAS INTERATIVAS — ler.
+    //
+    // Igual aos documentos: o Mestre lê tudo, o jogador lê o que foi
+    // liberado para a mesa ou para ele. É esta regra que faz a divisão em
+    // `cenas` e `cena_segredos` valer alguma coisa — sem ela a divisão
+    // seria arrumação de pasta, não permissão.
+    //
+    // Escrever cena é só do Mestre: a cena é material dele.
+    match /{colecao}/{documento} {
+      allow read: if (colecao.matches('c__[a-z0-9-]+__cenas')
+          || colecao.matches('c__[a-z0-9-]+__cena_segredos')
+          || colecao.matches('c__[a-z0-9-]+__cena_arte'))
+        && membro(idNaColecao(colecao))
+        && (
+          mestre(idNaColecao(colecao))
+          || resource.data.get('liberadoParaTodos', false) == true
+          || request.auth.uid in resource.data.get('liberadoPara', [])
+        );
+
+      allow write: if (colecao.matches('c__[a-z0-9-]+__cenas')
+          || colecao.matches('c__[a-z0-9-]+__cena_segredos')
+          || colecao.matches('c__[a-z0-9-]+__cena_arte'))
+        && mestre(idNaColecao(colecao))
+        && tamanhoRazoavel();
+    }
+
+    // O REGISTRO DE QUEM PEGOU — a porta estreita.
+    //
+    // UM DOCUMENTO POR COLETA, com o id `cena__area`. Não é um documento
+    // por cena com um campo por área, e a diferença é o que sustenta a
+    // entrega única.
+    //
+    // A primeira versão disto era um campo por área, e a regra precisava
+    // saber QUAL campo a escrita tocou. Não dá: `affectedKeys()` devolve um
+    // Set, e Set não tem índice. Sem conseguir nomear o campo, a regra não
+    // conseguia conferir nem que ele estava vazio nem que o valor era o uid
+    // de quem escrevia — e uma entrega única que a regra não confere é só
+    // uma tela bem-comportada.
+    //
+    // Com um documento por coleta, quem garante a entrega única é o próprio
+    // Firestore: `create` falha se o documento já existe. Dois cliques no
+    // mesmo segundo viram duas criações, e o banco recusa a segunda sem que
+    // ninguém precise coordenar nada. Vale igual para dois jogadores na
+    // mesma porta e para quem recarregou a página no meio.
+    //
+    // O que a regra ainda confere, porque o banco não confere sozinho:
+    //
+    //   · o uid gravado é o de quem está gravando, para ninguém registrar
+    //     que o primo pegou;
+    //   · o documento de segredo daquela área autoriza esta pessoa. É esta
+    //     linha que atende "o sistema precisa autorizar e registrar a ação,
+    //     não só esconder o botão" — quem chamar a escrita por fora da tela
+    //     encontra a mesma recusa que o botão escondido daria.
+    //
+    // O exists() antes do get() não é zelo. get() em documento que não
+    // existe derruba a avaliação inteira da regra — foi assim que a senha
+    // da mesa parou de funcionar uma vez. Área sem documento de segredo não
+    // entrega nada, em vez de negar tudo.
+    match /{colecao}/{documento} {
+      function segredoDaColeta(colecao, idDaColeta) {
+        return /databases/$(database)/documents/$(
+          'c__' + idNaColecao(colecao) + '__cena_segredos')/$(idDaColeta);
+      }
+      function autorizadoNaArea(colecao, idDaColeta) {
+        return exists(segredoDaColeta(colecao, idDaColeta))
+          && (
+            get(segredoDaColeta(colecao, idDaColeta)).data.get('liberadoParaTodos', false) == true
+            || request.auth.uid in get(segredoDaColeta(colecao, idDaColeta)).data.get('liberadoPara', [])
+          );
+      }
+
+      // Quem pegou o quê a mesa inteira pode saber. É informação de jogo:
+      // o Mestre narra que o amuleto está com alguém, e a cena precisa
+      // mostrar o lugar vazio para todos, não só para quem pegou.
+      allow read: if colecao.matches('c__[a-z0-9-]+__cena_coleta')
+        && membro(idNaColecao(colecao));
+
+      // O jogador registra a si mesmo, numa área que o autoriza, e só uma
+      // vez — a segunda criação o banco recusa sozinho.
+      allow create: if colecao.matches('c__[a-z0-9-]+__cena_coleta')
+        && membro(idNaColecao(colecao))
+        && tamanhoRazoavel()
+        && request.resource.data.get('uid', '') == request.auth.uid
+        && autorizadoNaArea(colecao, documento);
+
+      // Reescrever um registro, ninguém. Apagar, só o Mestre: devolver o
+      // amuleto é decisão de mesa, e sem isso um clique errado tranca o
+      // item para sempre. Apagar é a única forma de desfazer, de propósito
+      // — assim desfazer é sempre um ato do Mestre, nunca um efeito
+      // colateral de outra escrita.
+      allow delete: if colecao.matches('c__[a-z0-9-]+__cena_coleta')
+        && mestre(idNaColecao(colecao));
     }
 
     // Cartões do mural.

@@ -1,0 +1,92 @@
+/*
+  O MARCADOR NO MAPA
+
+  Discreto por decisão: o mapa é o assunto, o marcador é um convite. Um
+  losango com anel, 22px, que cresce um pouco quando o ponteiro chega e
+  mostra o nome. Nada que gire sozinho, nada que pisque — num mapa com
+  vinte tokens em movimento, mais uma coisa animada é ruído.
+
+  O losango é feito com a propriedade `rotate`, NÃO com `transform:
+  rotate()`. Já aconteceu neste projeto de um losango nunca aparecer
+  porque uma animação em `transform` sobrescrevia o `transform` estático;
+  `rotate` é propriedade individual e compõe em vez de competir.
+*/
+
+.marcador-de-cena {
+  position: absolute;
+  z-index: 23;
+  display: grid;
+  place-items: center;
+  width: 44px;            /* o alvo tem 44px; o desenho dentro tem 22 */
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.marcador-anel {
+  width: 22px;
+  height: 22px;
+  rotate: 45deg;
+  border: 2px solid #c9a961;
+  background: rgba(10, 12, 20, 0.7);
+  box-shadow: 0 0 0 1px rgba(2, 4, 10, 0.8);
+  transition: scale 120ms ease, border-color 120ms ease;
+}
+
+.marcador-de-cena:hover .marcador-anel,
+.marcador-de-cena:focus-visible .marcador-anel {
+  scale: 1.18;
+  border-color: #ffe9a8;
+}
+
+.marcador-de-cena:focus-visible {
+  outline: 2px solid #58d9ff;
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+/* Restrito: o mestre precisa ver de relance que este ponto não é de
+   todos. Em azul, a mesma cor que a cena usa para "presa ao mestre" —
+   uma cor, um significado, no site inteiro. */
+.marcador-de-cena[data-restrito='sim'] .marcador-anel {
+  border-color: #58d9ff;
+  border-style: dashed;
+}
+
+/* O nome aparece junto, não num balão que tapa o mapa. */
+.marcador-nome {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 2px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: rgba(2, 4, 10, 0.85);
+  color: #e6ddc4;
+  font-family: Cinzel, serif;
+  font-size: 0.68rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.marcador-de-cena:hover .marcador-nome,
+.marcador-de-cena:focus-visible .marcador-nome {
+  opacity: 1;
+}
+
+/* No toque não existe pairar, então o nome fica sempre visível: sem isso
+   o jogador de celular vê um losango sem saber para onde ele leva. */
+@media (hover: none) {
+  .marcador-nome { opacity: 1; }
+}
+
+html[data-motion='reduced'] .marcador-de-cena:hover .marcador-anel,
+html[data-motion='reduced'] .marcador-de-cena:focus-visible .marcador-anel {
+  scale: 1;
+  /* O destaque continua, pela cor da borda; só não cresce. */
+}
