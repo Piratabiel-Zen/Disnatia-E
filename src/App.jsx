@@ -3,6 +3,7 @@ import { onSnapshot } from './adventure/sharedSnapshot';
    mesmo motivo: é uma só para o site inteiro, e cada tela que apaga alguma
    coisa a chama por `confirmarExclusao(nome)` em vez de montar a sua. */
 import Confirmacao from './core/confirmacao.jsx';
+import { aplicarIdentidade } from './core/sistemas/identidade.mjs';
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { doc} from "firebase/firestore";
 import { db } from "./core/firebase";
@@ -218,6 +219,23 @@ export default function App(){
     setAccess(loadStoredAccess());
     setCampaign(chosen);
   },[]);
+
+  /*
+    A IDENTIDADE DO SISTEMA, aplicada como variáveis no <html>.
+
+    Isto NÃO muda a cara de nenhuma mesa que já roda, e é de propósito: o
+    pedido diz "sem alterar a experiência das campanhas existentes por
+    padrão". O que entra aqui é só o vocabulário — `--sis-fundo`,
+    `--sis-letra`, `--sis-canto` e o atributo `data-sistema`. Nenhuma tela
+    antiga lê essas variáveis, então nada muda de aparência hoje; as telas
+    novas leem, e por isso já nascem com a cara do sistema da mesa.
+
+    Trocar as telas antigas para lerem daqui é uma mudança VISÍVEL numa
+    mesa ao vivo. Fica para uma decisão sua, não para uma suposição minha.
+  */
+  useEffect(() => {
+    if (campaign) aplicarIdentidade(campaign.sistema || 'dinastia-e');
+  }, [campaign?.id, campaign?.sistema]);
 
   // Voltar para a lista de mesas: desloga da mesa atual e esquece a escolha.
   const leaveCampaign = useCallback(() => {
