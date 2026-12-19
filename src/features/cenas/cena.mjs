@@ -224,6 +224,13 @@ export function areaNova(parcial = {}) {
     item: parcial.item || null,
     /* Para ABRIR_CENA / TROCAR_MAPA: o destino. */
     destino: parcial.destino || null,
+    /* Para FALAR: quem aparece.
+       Este campo faltava aqui e o modelo do porão apontava para ninguém:
+       `areaNova` é uma lista FECHADA de campos e descarta calada o que não
+       conhece. É o terceiro caso do mesmo erro nesta leva — `cenaNova`
+       comeu `copiadaDe` e `paraMesa` do mesmo jeito. Lista fechada protege
+       o documento de lixo e, em troca, engole campo novo sem avisar. */
+    npc: parcial.npc || null,
     /* Efeito leve de relevo. Nada de 3D de verdade: duas camadas e uma
        translação pequena, que o navegador compõe sem repintar. */
     relevo: parcial.relevo ?? 0,

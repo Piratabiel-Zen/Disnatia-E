@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useCenas } from './useCenas';
-import { MODELOS } from './portaDoPorao';
+import { MODELOS, vizinhoDoPorao } from './portaDoPorao';
 import { PUBLICO, LIBERACAO } from './cena.mjs';
 import CenaInterativa from './CenaInterativa.jsx';
 import { confirmarExclusao } from '../../core/confirmacao.jsx';
@@ -146,6 +146,9 @@ export default function CenasPage({ membro, mesaId, mapas = [], pessoas = [] }) 
         liberadas={cenaAberta.liberadas || []}
         aoColetar={coletar}
         aoDevolver={devolver}
+        /* Os NPCs do modelo. Quando a biblioteca da fase 2 ganhar NPCs
+           próprios do mestre, eles entram por aqui sem a cena mudar. */
+        npcs={[vizinhoDoPorao()]}
         aoFechar={() => setAberta(null)}
       />
     );

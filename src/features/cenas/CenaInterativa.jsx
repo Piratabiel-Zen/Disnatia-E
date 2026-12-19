@@ -4,6 +4,8 @@ import {
   podeColetar, jaColetado, quemColetou, resultadoVisivel,
 } from './cena.mjs';
 import { useArteDaCena } from './useCenas';
+import ApresentarNPC from './ApresentarNPC.jsx';
+import { abrir as abrirNpc, avancar, voltar, fechar as fecharNpc, cenaDoNpcNova } from './npc.mjs';
 import './cena-interativa.css';
 
 /**
@@ -101,6 +103,7 @@ function movimentoReduzido() {
 export default function CenaInterativa({
   cena, membro, mestre, registro, liberadas = [],
   aoColetar, aoDevolver, aoFechar, aoTrocarMapa,
+  npcs = [], presencas = [],
 }) {
   const uid = String(membro?.uid || '');
   const refDoQuadro = useRef(null);
@@ -111,6 +114,11 @@ export default function CenaInterativa({
   const [aberta, setAberta] = useState(null);     /* a área sendo olhada de perto */
   const [recado, setRecado] = useState(null);     /* o que deu errado, em palavras */
   const [entregando, setEntregando] = useState(null);
+  /* O NPC em cena. Mora aqui por enquanto, e não num documento: a fase 3
+     entrega a apresentação; sincronizar a condução entre as telas da mesa
+     é a fase seguinte, e guardar num documento pela metade seria um
+     estado que a mesa vê e o mestre não controla. */
+  const [noNpc, setNoNpc] = useState(cenaDoNpcNova);
 
   const reduzido = movimentoReduzido();
   const fino = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
@@ -126,16 +134,33 @@ export default function CenaInterativa({
      mouse não é incomodado por isso. */
   useEffect(() => { refDaSaida.current?.focus(); }, [cena?.id]);
 
+  /*
+    O ESCAPE DESCE UM NÍVEL POR VEZ.
+
+    Três níveis empilham nesta tela: o painel de olhar de perto, o NPC em
+    cena e a cena. Um Escape fecha o de cima e para.
+
+    Isto precisou ser resolvido AQUI e não no componente do NPC. As duas
+    telas ouvem o `keydown` na mesma `window`, em fase de captura, e
+    `stopPropagation` não impede outro ouvinte do MESMO elemento — os dois
+    disparam. `stopImmediatePropagation` impediria, mas só os registrados
+    depois, e o da cena é registrado primeiro: quando o do NPC rodasse, a
+    cena já teria fechado. Quem sabe de todos os níveis é quem os empilha,
+    então é a cena que decide.
+  */
   useEffect(() => {
     const aoTeclar = (evento) => {
       if (evento.key !== 'Escape') return;
       evento.stopPropagation();
-      if (aberta) setAberta(null);
-      else aoFechar?.();
+      if (aberta) { setAberta(null); return; }
+      /* Com NPC em cena, o Escape é dele — e o componente do NPC o trata.
+         A cena só não fecha. */
+      if (noNpc.momento === 'aberto') return;
+      aoFechar?.();
     };
     window.addEventListener('keydown', aoTeclar, true);
     return () => window.removeEventListener('keydown', aoTeclar, true);
-  }, [aberta, aoFechar]);
+  }, [aberta, noNpc.momento, aoFechar]);
 
   const usarArea = useCallback(async (area) => {
     setRecado(null);
@@ -147,6 +172,13 @@ export default function CenaInterativa({
          clicando numa área de troca não muda a tela de ninguém. */
       if (!mestre) { setRecado('O mestre decide quando esta passagem abre.'); return; }
       aoTrocarMapa?.(area.destino, area);
+      return;
+    }
+
+    if (area.acao === ACOES.FALAR) {
+      const quem = npcs.find(n => String(n.id) === String(area.npc || area.destino));
+      if (!quem) { setRecado('Este ponto ainda não tem ninguém ligado a ele.'); return; }
+      setNoNpc(estado => abrirNpc(estado, quem));
       return;
     }
 
@@ -277,6 +309,18 @@ export default function CenaInterativa({
           <button type="button" onClick={() => setAberta(null)}>Fechar</button>
         </div>
       )}
+
+      {/* O NPC, numa faixa embaixo: o cenário continua visível atrás,
+          porque o encontro acontece dentro da exploração. */}
+      <ApresentarNPC
+        npc={npcs.find(n => String(n.id) === String(noNpc.npcId)) || null}
+        estado={noNpc}
+        mestre={mestre}
+        presencas={presencas}
+        aoAvancar={() => setNoNpc(e => avancar(e, npcs.find(n => String(n.id) === String(e.npcId))))}
+        aoVoltar={() => setNoNpc(voltar)}
+        aoFechar={() => setNoNpc(fecharNpc)}
+      />
 
       {/* A fileira do mestre. Só o que ele usa no meio da cena; o resto
           mora no editor. */}

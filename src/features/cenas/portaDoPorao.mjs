@@ -1,6 +1,7 @@
 import {
   ACOES, LIBERACAO, PUBLICO, areaNova, cenaNova,
 } from './cena.mjs';
+import { FORMATOS, npcNovo } from './npc.mjs';
 
 /**
  * A PORTA DO PORÃO — a cena de exemplo do pedido
@@ -155,6 +156,16 @@ export function cenaDaPortaDoPorao({ mapaDeOrigem = null, donoDoAmuleto = null }
         relevo: 1,
       }),
       areaNova({
+        id: 'vizinho',
+        nome: 'Alguém no corredor',
+        x: 4, y: 20, largura: 15, altura: 42,
+        acao: ACOES.FALAR,
+        npc: 'npc_vizinho',
+        /* Preso ao mestre: quem aparece e quando é condução dele. */
+        liberacao: LIBERACAO.PELO_MESTRE,
+        relevo: 0.15,
+      }),
+      areaNova({
         id: 'porta',
         nome: 'Abrir a porta',
         x: 36.25, y: 20, largura: 27.5, altura: 74,
@@ -167,6 +178,23 @@ export function cenaDaPortaDoPorao({ mapaDeOrigem = null, donoDoAmuleto = null }
         relevo: 0.1,
       }),
     ],
+  });
+}
+
+/**
+ * O VIZINHO DA PORTA AO LADO — o NPC do modelo.
+ *
+ * Sem fala digitada, de propósito: é o caso que o pedido manda fazer
+ * funcionar ("narração falada sem exigir linhas digitadas"), e um modelo
+ * que já vem com fala pronta ensina o contrário. O mestre fala pela boca;
+ * a tela mostra quem chegou.
+ */
+export function vizinhoDoPorao() {
+  return npcNovo({
+    id: 'npc_vizinho',
+    nome: 'O vizinho de baixo',
+    formato: FORMATOS.CHEGADA,
+    falas: [],
   });
 }
 

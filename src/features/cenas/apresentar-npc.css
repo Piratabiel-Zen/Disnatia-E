@@ -1,0 +1,136 @@
+/*
+  O NPC NA CENA
+
+  Uma faixa embaixo, não uma camada por cima: o cenário continua visível
+  atrás, porque o encontro acontece DENTRO da exploração. Camada que tapa
+  a cena transforma encontro em interrupção.
+
+  Sem blur, sem partícula, sem entrada animada. O NPC chega quando o
+  mestre manda, e uma entrada de 400ms é 400ms em que a mesa já ouviu o
+  mestre dizer o nome e ainda não viu quem é.
+*/
+
+.npc {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  background: linear-gradient(to top, rgba(4, 5, 10, 0.96) 60%, rgba(4, 5, 10, 0));
+  color: #e6ddc4;
+}
+
+/* ── QUEM CHEGOU ──────────────────────────────────────────────────── */
+
+.npc-figura {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.npc-retrato {
+  width: clamp(64px, 14vw, 128px);
+  height: clamp(64px, 14vw, 128px);
+  object-fit: cover;
+  border: 1px solid rgba(201, 169, 97, 0.45);
+  border-radius: 2px;
+  background: #07090f;
+}
+
+.npc-vazio {
+  display: grid;
+  place-items: center;
+  width: clamp(64px, 14vw, 128px);
+  height: clamp(64px, 14vw, 128px);
+  border: 1px dashed rgba(201, 169, 97, 0.35);
+  border-radius: 2px;
+  color: rgba(201, 169, 97, 0.5);
+  font-size: 28px;
+}
+
+.npc-nome {
+  font-family: Cinzel, serif;
+  font-size: clamp(14px, 2.4vw, 19px);
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 10px #02040a;
+}
+
+/* ── A FALA ───────────────────────────────────────────────────────────
+   Duas formas, e nenhuma delas aparece sem texto. */
+
+.npc-fala {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(201, 169, 97, 0.3);
+  border-radius: 2px;
+  background: rgba(8, 10, 18, 0.9);
+  font-size: clamp(13px, 2vw, 15px);
+  line-height: 1.55;
+}
+
+/* Fala sem moldura: para quem escreveu uma frase e não quer uma cena de
+   diálogo inteira. */
+.npc-linha {
+  margin: 0;
+  color: rgba(230, 221, 196, 0.88);
+  font-size: clamp(13px, 2vw, 15px);
+  font-style: italic;
+  line-height: 1.5;
+}
+
+/* No diálogo o retrato sobe e a caixa ocupa a largura toda: é a forma que
+   o pedido chama de "duas figuras com caixa de texto". A segunda figura é
+   o token do próprio jogador, que a cena já desenha atrás. */
+.npc[data-formato='dialogo'] .npc-figura { align-items: center; }
+
+/* No formato "voz" não há retrato, então o nome não precisa de uma linha
+   só para ele. */
+.npc[data-formato='voz'] .npc-figura { gap: 0; }
+
+/* ── A CONDUÇÃO ───────────────────────────────────────────────────── */
+
+.npc-conducao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(88, 217, 255, 0.18);
+}
+
+.npc-conducao button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(201, 169, 97, 0.45);
+  border-radius: 2px;
+  background: rgba(201, 169, 97, 0.08);
+  color: #e6ddc4;
+  font-family: Cinzel, serif;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.npc-conducao button:hover { background: rgba(201, 169, 97, 0.2); }
+.npc-conducao button:focus-visible { outline: 2px solid #58d9ff; outline-offset: 2px; }
+
+/* Encerrar fica longe de Avançar: no meio de uma cena, o dedo que ia
+   avançar não pode encerrar. */
+.npc-fechar { margin-left: auto; border-color: rgba(230, 221, 196, 0.28) !important; }
+
+.npc-quem {
+  flex-basis: 100%;
+  color: rgba(207, 239, 255, 0.72);
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  .npc { padding: 10px 10px 12px; }
+  .npc-conducao button { flex: 1 1 auto; }
+  /* No celular o Encerrar vai para a linha de baixo, inteiro: lado a lado
+     com Avançar, num polegar, os dois viram um alvo só. */
+  .npc-fechar { margin-left: 0 !important; flex-basis: 100%; }
+}
