@@ -5,6 +5,11 @@ import {
 } from './cena.mjs';
 import { useArteDaCena } from './useCenas';
 import ApresentarNPC from './ApresentarNPC.jsx';
+import CenaSobPressao from './CenaSobPressao.jsx';
+import {
+  perseguicaoNova, comecar, trocarFase, avancarFase, reverterFase,
+  pausar, retomar, encerrar, escolherRota, areasAtivas,
+} from './perseguicao.mjs';
 import { abrir as abrirNpc, avancar, voltar, fechar as fecharNpc, cenaDoNpcNova } from './npc.mjs';
 import './cena-interativa.css';
 
@@ -119,15 +124,22 @@ export default function CenaInterativa({
      é a fase seguinte, e guardar num documento pela metade seria um
      estado que a mesa vê e o mestre não controla. */
   const [noNpc, setNoNpc] = useState(cenaDoNpcNova);
+  /* A PERSEGUIÇÃO. Opcional: a cena funciona inteira sem ela, e é assim
+     que ela nasce. Ligar é um ato do mestre. */
+  const [pressao, setPressao] = useState(() => perseguicaoNova(cena?.id));
 
   const reduzido = movimentoReduzido();
   const fino = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
   const relevo = useRelevo(!reduzido && fino);
 
-  const areas = useMemo(
-    () => areasVisiveis(cena, uid, mestre, liberadas),
-    [cena, uid, mestre, liberadas],
-  );
+  const areas = useMemo(() => {
+    /* Duas peneiras, nesta ordem: primeiro QUEM pode ver (permissão),
+       depois O QUE responde nesta fase (urgência). A ordem importa —
+       inverter deixaria a fase decidir sobre áreas que a pessoa nem
+       deveria receber. */
+    const minhas = areasVisiveis(cena, uid, mestre, liberadas);
+    return areasAtivas({ areas: minhas }, pressao);
+  }, [cena, uid, mestre, liberadas, pressao]);
 
   /* O foco nasce na saída. Quem abriu a cena com o teclado precisa saber
      como sair dela antes de saber o que tem dentro — e quem abriu com o
@@ -309,6 +321,21 @@ export default function CenaInterativa({
           <button type="button" onClick={() => setAberta(null)}>Fechar</button>
         </div>
       )}
+
+      {/* A camada de pressão. Desenhada depois dos pontos para ficar por
+          cima deles na pilha — mas o véu dela não recebe clique, então os
+          pontos continuam apertáveis. */}
+      <CenaSobPressao
+        estado={pressao}
+        mestre={mestre}
+        aoTrocarFase={fase => setPressao(e => trocarFase(e.correndo ? e : comecar(e), fase))}
+        aoAvancar={() => setPressao(avancarFase)}
+        aoReverter={() => setPressao(reverterFase)}
+        aoPausar={() => setPressao(pausar)}
+        aoRetomar={() => setPressao(retomar)}
+        aoEncerrar={() => setPressao(encerrar)}
+        aoEscolherRota={rota => setPressao(e => escolherRota(e, rota))}
+      />
 
       {/* O NPC, numa faixa embaixo: o cenário continua visível atrás,
           porque o encontro acontece dentro da exploração. */}

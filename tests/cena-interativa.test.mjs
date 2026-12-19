@@ -307,3 +307,56 @@ test('ligar duas vezes não duplica', () => {
   const p = ligar(ligar(PILOTO_VAZIO, 'a'), 'a');
   assert.equal(p.cenas.filter(x => x === 'a').length, 1);
 });
+
+/* ═══════════════ A ARMADILHA DA LISTA FECHADA ═══════════════ */
+
+test('areaNova não engole nenhum campo que o projeto de fato usa', () => {
+  /*
+    ESTE TESTE EXISTE POR UM ERRO QUE SE REPETIU QUATRO VEZES NUM DIA.
+
+    `areaNova` e `cenaNova` são listas FECHADAS de campos: elas montam o
+    objeto campo a campo e descartam, caladas, tudo que não conhecem. Isso
+    protege o documento de lixo — e, em troca, engole campo novo sem um
+    aviso sequer.
+
+    Já comeu `copiadaDe` e `paraMesa` (a cópia saía sem memória de onde
+    veio), `npc` (a área do modelo apontava para ninguém) e `naCacada` (a
+    janela sumia na caçada, justo o ponto que prova que reduzir não é
+    esconder). Nos quatro casos o código parecia certo e o campo
+    simplesmente não chegava.
+
+    Então o guarda não é lembrar: é este teste. Ele passa por tudo que o
+    projeto passa para `areaNova` e confere que sai do outro lado.
+  */
+  const tudo = {
+    id: 'x', nome: 'Nome', x: 1, y: 2, largura: 3, altura: 4,
+    acao: ACOES.PEGAR, liberacao: LIBERACAO.PELO_MESTRE,
+    publicoDoPonto: { quem: PUBLICO.ESCOLHIDOS, uids: ['a'] },
+    publicoDoResultado: { quem: PUBLICO.ESCOLHIDOS, uids: ['b'] },
+    texto: 'texto', item: { nome: 'Item' }, destino: 'd',
+    npc: 'npc_1', naCacada: true, relevo: 0.5, arquivado: true,
+  };
+  const area = areaNova(tudo);
+  for (const chave of Object.keys(tudo)) {
+    assert.ok(chave in area, `areaNova engoliu o campo "${chave}"`);
+  }
+  assert.equal(area.npc, 'npc_1');
+  assert.equal(area.naCacada, true);
+  assert.equal(area.destino, 'd');
+  assert.equal(area.item.nome, 'Item');
+});
+
+test('cenaNova também não engole o que o projeto usa', () => {
+  const tudo = {
+    id: 'c', nome: 'Cena', capa: 'capa', mapaDeOrigem: 'm',
+    areas: [], luz: { tipo: 'noite', intensidade: 0.5 }, som: { id: 's' },
+    criadaEm: 123,
+    ponto: { mapaId: 'm', x: 10, y: 20 },
+  };
+  const cena = cenaNova(tudo);
+  for (const chave of Object.keys(tudo)) {
+    assert.ok(chave in cena, `cenaNova engoliu o campo "${chave}"`);
+  }
+  assert.equal(cena.ponto.x, 10);
+  assert.equal(cena.luz.tipo, 'noite');
+});

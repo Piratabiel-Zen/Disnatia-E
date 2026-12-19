@@ -224,6 +224,11 @@ export function areaNova(parcial = {}) {
     item: parcial.item || null,
     /* Para ABRIR_CENA / TROCAR_MAPA: o destino. */
     destino: parcial.destino || null,
+    /* Esta área continua respondendo na caçada?
+       Por omissão, área de OLHAR sai e o resto fica — ver `areasAtivas`.
+       Este campo é a exceção que o mestre marca: o bilhete que a mesa
+       PRECISA ler mesmo com a maçaneta girando. */
+    naCacada: parcial.naCacada === true,
     /* Para FALAR: quem aparece.
        Este campo faltava aqui e o modelo do porão apontava para ninguém:
        `areaNova` é uma lista FECHADA de campos e descarta calada o que não

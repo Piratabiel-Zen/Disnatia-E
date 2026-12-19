@@ -1,0 +1,230 @@
+/*
+  A CENA SOB PRESSÃO
+
+  A regra que manda neste arquivo, do pedido:
+
+    "Nenhum efeito pode esconder a escolha, interromper o clique ou forçar
+     o jogador a adivinhar onde clicar."
+
+  Daí três decisões que não são de estilo:
+
+  1. O VÉU NÃO RECEBE CLIQUE e fica ABAIXO das rotas na pilha. `.cps-veu`
+     tem z-index 20 e `pointer-events: none`; `.cps-rotas` tem 32. Um
+     efeito que engole o clique não é tensão — é um bug que parece tensão,
+     e numa mesa ao vivo a diferença some.
+
+  2. NADA PISCA. Luz estroboscópica está proibida no pedido, e com razão:
+     ela passa mal em quem tem epilepsia fotossensível. O véu muda de
+     opacidade uma vez, numa transição longa, e fica parado. A única coisa
+     que se repete é a respiração da borda, de 4,2s — lenta demais para
+     ser estroboscópica e curta demais para passar despercebida.
+
+  3. SEM BLUR. `filter: blur()` numa camada do tamanho da tela é
+     reconvoluído a cada quadro, e em tela cheia essa camada é a tela
+     toda. A escuridão das bordas é um gradiente, pintado uma vez.
+
+  Sobre as regras de movimento reduzido no fim: elas carregam DOIS
+  atributos de propósito. `html[data-motion="reduced"] .cps-veu` (uma
+  classe, um atributo) PERDE em especificidade para
+  `.cps-veu[data-fase="cacada"][data-pausada="nao"]` (uma classe, dois
+  atributos). Já aconteceu neste projeto: o véu da caçada continuava
+  correndo para quem tinha pedido movimento reduzido.
+*/
+
+/* ── O VÉU ─────────────────────────────────────────────────────────── */
+
+.cps-veu {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;           /* o clique passa direto */
+  opacity: 0;
+  transition: opacity 900ms ease;
+  background:
+    radial-gradient(ellipse at 50% 50%,
+      rgba(0, 0, 0, 0) 38%, rgba(2, 2, 4, 0.82) 100%);
+}
+
+.cps-veu[data-fase='suspeita'] { opacity: 0.55; }
+
+.cps-veu[data-fase='cacada'] {
+  opacity: 1;
+  /* O aperto do enquadramento: a mesma camada, mais fechada. Escala é
+     composta pela GPU, então não repinta nada. */
+  scale: 1.06;
+  animation: cps-respira 4.2s ease-in-out infinite;
+}
+
+.cps-veu[data-fase='rastro'] { opacity: 0.3; }
+
+/* Pausado, o efeito congela onde está — sem sumir. Sumir diria à mesa que
+   a caçada acabou, e ela não acabou: o mestre está decidindo. */
+.cps-veu[data-pausada='sim'] { animation-play-state: paused; }
+
+@keyframes cps-respira {
+  0%, 100% { opacity: 0.86; }
+  50% { opacity: 1; }
+}
+
+/* ── O SINAL ───────────────────────────────────────────────────────── */
+
+.cps-sinal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  background: linear-gradient(to bottom, rgba(4, 5, 10, 0.92), rgba(4, 5, 10, 0));
+  pointer-events: none;           /* nem o texto atrapalha o clique */
+}
+
+.cps-fase {
+  font-family: Cinzel, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(230, 221, 196, 0.6);
+}
+
+.cps-texto {
+  color: #e6ddc4;
+  font-size: clamp(13px, 2vw, 15px);
+  font-style: italic;
+  text-shadow: 0 2px 10px #02040a;
+}
+
+.cps-sinal[data-fase='cacada'] .cps-texto { color: #ffd9df; }
+
+/* ── AS ROTAS ───────────────────────────────────────────────────────
+   Acima do véu, com alvo grande e o custo escrito: a escolha tem de ser
+   informada, não adivinhada. */
+
+.cps-rotas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 32;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+  padding: 12px 14px 14px;
+  background: linear-gradient(to top, rgba(4, 5, 10, 0.94) 65%, rgba(4, 5, 10, 0));
+}
+
+.cps-rota {
+  display: grid;
+  gap: 4px;
+  min-height: 68px;               /* bem acima dos 44px: é a decisão da cena */
+  padding: 10px 12px;
+  border: 1px solid rgba(201, 169, 97, 0.5);
+  border-radius: 3px;
+  background: rgba(10, 8, 12, 0.92);
+  color: #e6ddc4;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.cps-rota strong {
+  font-family: Cinzel, serif;
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+}
+
+.cps-rota small {
+  color: rgba(230, 221, 196, 0.72);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.cps-rota:hover { border-color: #ffe9a8; background: rgba(28, 20, 14, 0.95); }
+.cps-rota:focus-visible { outline: 2px solid #58d9ff; outline-offset: 2px; }
+
+.cps-rota[data-escolhida='sim'] {
+  border-color: #e8193c;
+  background: rgba(40, 10, 16, 0.95);
+}
+
+/* ── PRESSÃO: O CONTROLE DO MESTRE ─────────────────────────────────── */
+
+.cps-mestre {
+  position: absolute;
+  right: 10px;
+  top: 46px;
+  z-index: 34;
+  display: grid;
+  gap: 6px;
+  justify-items: stretch;
+  width: min(220px, 46vw);
+  padding: 10px;
+  border: 1px solid rgba(88, 217, 255, 0.28);
+  border-radius: 3px;
+  background: rgba(6, 8, 14, 0.95);
+}
+
+.cps-desligada { border-color: rgba(201, 169, 97, 0.3); }
+
+.cps-mestre-fase {
+  font-family: Cinzel, serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(207, 239, 255, 0.72);
+}
+
+.cps-mestre button {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid rgba(201, 169, 97, 0.42);
+  border-radius: 2px;
+  background: rgba(201, 169, 97, 0.08);
+  color: #e6ddc4;
+  font-family: Cinzel, serif;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.cps-mestre button:hover { background: rgba(201, 169, 97, 0.2); }
+.cps-mestre button:focus-visible { outline: 2px solid #58d9ff; outline-offset: 2px; }
+
+.cps-principal { border-color: rgba(232, 25, 60, 0.5) !important; color: #ffd9df !important; }
+.cps-encerrar { border-color: rgba(230, 221, 196, 0.26) !important; }
+
+.cps-mais { font-size: 0.74rem; color: rgba(230, 221, 196, 0.72); }
+.cps-mais summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; }
+.cps-mais-corpo { display: grid; gap: 6px; padding-top: 6px; }
+.cps-pular { display: flex; flex-wrap: wrap; gap: 4px; }
+.cps-pular button { flex: 1 1 auto; min-height: 36px; font-size: 0.7rem; }
+.cps-nota { color: rgba(230, 221, 196, 0.55); font-size: 0.68rem; line-height: 1.4; }
+
+/* ── MOVIMENTO REDUZIDO ─────────────────────────────────────────────
+   Dois atributos, para ganhar das regras de fase acima. O véu continua
+   escuro — quem pediu menos movimento não pediu menos informação —, só
+   para de respirar e de apertar o enquadramento. */
+html[data-motion='reduced'] .cps-veu[data-fase][data-pausada] {
+  animation: none;
+  scale: 1;
+  transition: opacity 200ms linear;
+}
+
+/* ── CELULAR ───────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .cps-mestre {
+    right: 8px;
+    left: 8px;
+    top: auto;
+    bottom: 8px;
+    width: auto;
+  }
+  /* Com o painel do mestre embaixo, as rotas sobem: elas são do jogador e
+     não podem ficar atrás do painel de quem está conduzindo. */
+  .cps-rotas { bottom: auto; top: 44px; }
+  .cps-rota { min-height: 60px; }
+}

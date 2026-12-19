@@ -11,7 +11,11 @@ import {
   oQueSoltar, oQueFalta, ACOES_DISPONIVEIS, cenaDoPatio, ARTE_DO_PATIO,
 } from '../src/features/cenas/biblioteca.mjs';
 import { cenaNova, areaNova, ACOES, PUBLICO } from '../src/features/cenas/cena.mjs';
-import { cenaDaPortaDoPorao } from '../src/features/cenas/portaDoPorao.mjs';
+import { cenaDaPortaDoPorao, MODELOS } from '../src/features/cenas/portaDoPorao.mjs';
+import { cenaDaPortaDoQuarto } from '../src/features/cenas/portaDoQuarto.mjs';
+import {
+  FASES, areasAtivas, comecar, perseguicaoNova, trocarFase,
+} from '../src/features/cenas/perseguicao.mjs';
 
 const original = () => cenaNova({
   id: 'modelo',
@@ -196,5 +200,49 @@ test('as áreas dos dois modelos cabem dentro da imagem', () => {
       assert.ok(area.y >= 0 && area.y + area.altura <= 100,
         `${cena.nome}/${area.id}: y fora da imagem`);
     }
+  }
+});
+
+/* ═══════════════ OS TRÊS MODELOS ═══════════════ */
+
+test('são três modelos: um interior, um exterior e o quarto da perseguição', () => {
+  /* "Comece com poucos modelos (...) incluindo um interior e um exterior,
+     sem depender de dois pacotes enormes por sistema." */
+  const ids = MODELOS.map(m => m.id);
+  assert.deepEqual(ids, ['porta-do-porao', 'patio-do-poco', 'porta-do-quarto']);
+  for (const m of MODELOS) {
+    assert.ok(m.nome && m.resumo && typeof m.montar === 'function', `${m.id} incompleto`);
+    assert.match(m.arte.autoria, /provis[óo]rio|demonstrativo/i,
+      `${m.id}: a arte precisa se identificar como provisória`);
+    assert.ok(m.arte.url.startsWith('data:image/svg+xml'),
+      `${m.id}: desenho nosso, embutido, sem pedido de rede`);
+  }
+});
+
+test('a porta do quarto tem os quatro pontos que o pedido nomeia', () => {
+  const quarto = cenaDaPortaDoQuarto({});
+  const ids = quarto.areas.map(a => a.id);
+  for (const ponto of ['gaveta', 'janela', 'porta', 'armario']) {
+    assert.ok(ids.includes(ponto), `falta ${ponto}`);
+  }
+});
+
+test('na caçada só a gaveta sai — reduzir não é esconder', () => {
+  /* Os três pontos que levam a uma rota continuam apertáveis; o que era só
+     leitura sai. Uma fase que desligasse tudo deixaria o jogador olhando
+     uma imagem bonita sem nada para fazer. */
+  const quarto = cenaDaPortaDoQuarto({});
+  const naCacada = areasAtivas(quarto, trocarFase(comecar(perseguicaoNova()), FASES.CACADA))
+    .map(a => a.id);
+  assert.ok(!naCacada.includes('gaveta'), 'ninguém revira gaveta com a maçaneta girando');
+  for (const fica of ['janela', 'armario', 'porta']) {
+    assert.ok(naCacada.includes(fica), `${fica} tem de continuar respondendo`);
+  }
+});
+
+test('as áreas do quarto cabem dentro da imagem', () => {
+  for (const area of cenaDaPortaDoQuarto({}).areas) {
+    assert.ok(area.x >= 0 && area.x + area.largura <= 100, `${area.id}: x fora`);
+    assert.ok(area.y >= 0 && area.y + area.altura <= 100, `${area.id}: y fora`);
   }
 });

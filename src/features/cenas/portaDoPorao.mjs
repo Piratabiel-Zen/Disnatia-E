@@ -2,6 +2,8 @@ import {
   ACOES, LIBERACAO, PUBLICO, areaNova, cenaNova,
 } from './cena.mjs';
 import { FORMATOS, npcNovo } from './npc.mjs';
+import { cenaDoPatio, ARTE_DO_PATIO } from './biblioteca.mjs';
+import { cenaDaPortaDoQuarto, ARTE_DO_QUARTO } from './portaDoQuarto.mjs';
 
 /**
  * A PORTA DO PORÃO — a cena de exemplo do pedido
@@ -198,14 +200,38 @@ export function vizinhoDoPorao() {
   });
 }
 
-/** O que o editor mostra como modelo pronto. Um interior; o exterior vem
-    na fase 2, junto com a biblioteca. */
+/**
+ * OS MODELOS PRONTOS.
+ *
+ * Três, e poucos de propósito: "comece com poucos modelos autorais ou
+ * claramente identificados como provisórios, incluindo um interior e um
+ * exterior, sem depender de dois pacotes enormes por sistema."
+ *
+ * Um interior com item e NPC, um exterior, e o quarto da perseguição.
+ * Todos desenhados em SVG pelo próprio projeto e marcados como
+ * provisórios — modelo bonito demais é modelo que ninguém troca pela arte
+ * da própria mesa.
+ */
 export const MODELOS = [
   {
     id: 'porta-do-porao',
     nome: 'A porta do porão',
-    resumo: 'Interior. Porta, fresta de luz, um nicho com amuleto e uma passagem presa ao mestre.',
+    resumo: 'Interior. Porta, fresta de luz, um nicho com amuleto, um vizinho no corredor e uma passagem presa ao mestre.',
     montar: cenaDaPortaDoPorao,
     arte: ARTE_DA_PORTA,
+  },
+  {
+    id: 'patio-do-poco',
+    nome: 'O pátio do poço',
+    resumo: 'Exterior, de noite. Poço, portão trancado por fora e uma lamparina ainda quente.',
+    montar: cenaDoPatio,
+    arte: ARTE_DO_PATIO,
+  },
+  {
+    id: 'porta-do-quarto',
+    nome: 'A porta do quarto',
+    resumo: 'Interior, para a perseguição. Gaveta, janela, armário e porta — cada um levando a uma das rotas da caçada.',
+    montar: cenaDaPortaDoQuarto,
+    arte: ARTE_DO_QUARTO,
   },
 ];
