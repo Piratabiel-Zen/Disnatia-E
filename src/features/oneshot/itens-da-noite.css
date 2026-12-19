@@ -128,3 +128,47 @@
   background:rgba(14,11,9,.8);color:#C8BBA4;
 }
 .itn-recolher:hover{border-color:rgba(214,170,96,.7);color:#F2DEB4}
+
+/* ───────── A CONFIRMAÇÃO DA REVELAÇÃO ─────────
+   Fica DENTRO da bolsa, grudada no topo, e não numa camada por cima dela:
+   o Mestre precisa continuar vendo o item de que a pergunta está falando.
+   Uma camada que tapa o item transforma a pergunta num formulário.
+
+   Sem animação de entrada. No meio de uma cena, um painel que chega com
+   atraso é um painel que chega depois do clique seguinte. */
+.itn-confirmar{
+  position:sticky;top:0;z-index:5;
+  display:grid;gap:6px;
+  margin:0 0 10px;padding:12px 14px;
+  border:1px solid rgba(200,48,60,.5);border-radius:3px;
+  background:#140D10;
+}
+.itn-confirmar-pergunta{
+  margin:0;color:#F0E4DF;
+  font-family:'IM Fell English SC',Cinzel,Georgia,serif;
+  font-size:14px;line-height:1.45;
+}
+.itn-confirmar-aviso{
+  margin:0;color:#C9A3A3;font-size:11px;letter-spacing:.04em;
+}
+.itn-confirmar-botoes{
+  display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:8px;margin-top:4px;
+}
+/* Os dois do mesmo tamanho: o que separa o que abre do que recolhe é a
+   cor, não a área. Botão de revelar maior é um convite. */
+.itn-confirmar-botoes button{
+  min-height:44px;min-width:126px;padding:0 14px;
+  border-radius:2px;cursor:pointer;
+  background:rgba(20,14,11,.9);border:1px solid rgba(176,138,66,.42);
+  color:#C9B48C;
+  font-family:'IM Fell English SC',Cinzel,Georgia,serif;
+  font-size:11px;letter-spacing:.12em;
+}
+.itn-confirmar-botoes button:focus-visible{outline:2px solid #58D9FF;outline-offset:2px}
+.itn-confirmar-sim{border-color:rgba(200,48,60,.6) !important;color:#E0B9B9 !important}
+.itn-confirmar-sim:hover{border-color:#C8303C !important;color:#F2DCDC !important}
+
+@media (max-width:480px){
+  .itn-confirmar-botoes{flex-direction:column-reverse}
+  .itn-confirmar-botoes button{width:100%}
+}

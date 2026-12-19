@@ -118,6 +118,84 @@ const titulos = () => [...document.querySelectorAll('.itn-nome, .itn-item b, .it
     await p.close();
   }
 
+  console.log('\n6. abrir para alguém pergunta antes, e diz o nome');
+  {
+    /* Mostrar para a pessoa errada não dá para desfazer: ela já viu. */
+    const p = await abrir('master');
+
+    /* Abre o seletor de pessoas da carta do avô, que está guardada. */
+    await p.evaluate(() => {
+      const itens = [...document.querySelectorAll('.itn-item, li')];
+      const alvoItem = itens.find(li => /Carta do avô/.test(li.textContent || ''));
+      const botao = [...(alvoItem?.querySelectorAll('button') || [])]
+        .find(b => /alguns/i.test(b.textContent || ''));
+      if (botao) botao.click();
+    });
+    await p.waitForTimeout(350);
+
+    /* Marca o Haru. */
+    await p.evaluate(() => {
+      const caixa = [...document.querySelectorAll('.itn-quem label')]
+        .find(l => /Haru/.test(l.textContent || ''))?.querySelector('input');
+      if (caixa) caixa.click();
+    });
+    await p.waitForTimeout(400);
+
+    const painel = await p.evaluate(() => {
+      const c = document.querySelector('.itn-confirmar');
+      if (!c) return null;
+      const botoes = [...c.querySelectorAll('button')].map(b => ({
+        texto: b.textContent.trim(),
+        largura: Math.round(b.getBoundingClientRect().width),
+        altura: Math.round(b.getBoundingClientRect().height),
+      }));
+      return { pergunta: c.querySelector('.itn-confirmar-pergunta')?.textContent.trim(), botoes };
+    });
+    confere(Boolean(painel), 'a pergunta aparece antes de revelar');
+    confere(/Haru/.test(painel?.pergunta || ''),
+      `a pergunta diz o nome de quem vai receber (${painel?.pergunta || '—'})`);
+
+    /* Os dois botões do mesmo tamanho: o que separa abrir de recolher é a
+       cor, não a área. Botão de revelar maior é um convite. */
+    const [a, b] = painel?.botoes || [];
+    confere(a && b && a.largura === b.largura && a.altura >= 44,
+      `os dois botões têm o mesmo alvo (${a?.largura}x${a?.altura} e ${b?.largura}x${b?.altura})`);
+
+    /* E, crucial: nada foi gravado ainda. */
+    const antes = await p.evaluate(() => window.__testStore.get('aparicoes/segredo'));
+    confere((antes?.liberadoPara || []).length === 0 && antes?.alcance !== 'alguns',
+      'nada foi revelado enquanto a pergunta está na tela');
+
+    /* "Não, voltar" não revela. */
+    await p.evaluate(() => [...document.querySelectorAll('.itn-confirmar button')]
+      .find(b => /Não/.test(b.textContent))?.click());
+    await p.waitForTimeout(400);
+    const depoisDoNao = await p.evaluate(() => window.__testStore.get('aparicoes/segredo'));
+    confere((depoisDoNao?.liberadoPara || []).length === 0, '"Não, voltar" não revela nada');
+
+    await p.close();
+  }
+
+  console.log('\n7. recolher não pergunta');
+  {
+    /* Confirmar o movimento seguro treinaria o Mestre a clicar em "sim"
+       sem ler — e aí a pergunta que importa também seria clicada sem ler. */
+    const p = await abrir('master');
+    await p.evaluate(() => {
+      const itens = [...document.querySelectorAll('.itn-item, li')];
+      const alvoItem = itens.find(li => /Mapa da casa/.test(li.textContent || ''));
+      const botao = [...(alvoItem?.querySelectorAll('button') || [])]
+        .find(b => /ningu/i.test(b.textContent || ''));
+      if (botao) botao.click();
+    });
+    await p.waitForTimeout(500);
+    confere(await p.evaluate(() => !document.querySelector('.itn-confirmar')),
+      'guardar vai direto, sem pergunta');
+    const mapa = await p.evaluate(() => window.__testStore.get('aparicoes/mapa'));
+    confere(mapa?.liberadoParaTodos === false, 'e recolheu de verdade');
+    await p.close();
+  }
+
   await navegador.close();
   console.log(falhas.length ? `\n${falhas.length} falha(s)` : '\ntudo certo');
   process.exit(falhas.length ? 1 : 0);

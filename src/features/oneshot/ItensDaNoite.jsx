@@ -18,6 +18,7 @@ import { bolsaDeItens, nomeDoItem, ehDaMesa } from './itens.mjs';
 import {
   ALCANCES, alcanceDa, alternarPessoa, aparicoesVisiveis, comAlcance, plateiaDa, quemVe,
 } from './aparicoes.mjs';
+import { estaAbrindo, perguntaDaRevelacao } from './revelacao.mjs';
 import './itens-da-noite.css';
 
 export default function ItensDaNoite({
@@ -35,11 +36,36 @@ export default function ItensDaNoite({
      O caminho de gravação é o mesmo da aba Aparições (`comAlcance` e
      `alternarPessoa`), de propósito: quem decide quem vê o quê é um lugar
      só no código. Dois lugares seria o começo do vazamento. */
-  const guardar = async proximo => {
+  const gravar = async proximo => {
     if (!proximo?.id) return;
     const { id, ...dados } = proximo;
     await setDoc(docIn('aparicoes', String(id)), dados, { merge: true })
       .catch(e => console.error('Erro ao mudar quem vê o item:', e));
+  };
+
+  /*
+    REVELAR PEDE CONFIRMAÇÃO; RECOLHER, NÃO.
+
+    Mostrar para a pessoa errada não dá para desfazer — ela já viu. Então
+    tudo que ABRE passa por uma pergunta que diz, em nomes, quem vai
+    receber. Fechar, tirar alguém da lista e guardar de volta são
+    movimentos de recolher e vão direto: confirmar os dois igualmente
+    treinaria o Mestre a clicar em "sim" sem ler, e aí a pergunta que
+    importa também seria clicada sem ler.
+  */
+  const [aConfirmar, setAConfirmar] = useState(null);
+
+  const guardar = async (proximo, anterior = null) => {
+    /* O `anterior` vem sempre de quem chama. A primeira versão procurava
+       na `bolsa`, que é declarada mais abaixo — funcionaria, porque a
+       busca só acontece no clique, mas é exatamente a forma de leitura
+       antecipada que o teste de TDZ deste projeto existe para pegar. */
+    const base = anterior || null;
+    if (base && estaAbrindo(base, proximo)) {
+      const pergunta = perguntaDaRevelacao(proximo, { nomePorChave: nomePorDono, oQue: 'este item' });
+      if (pergunta) { setAConfirmar({ proximo, pergunta }); return; }
+    }
+    await gravar(proximo);
   };
 
   useEffect(() => {
@@ -95,13 +121,32 @@ export default function ItensDaNoite({
   const recolherTudo = async () => {
     for (const item of bolsa) {
       if (alcanceDa(item) === 'ninguem') continue;
-      // eslint-disable-next-line no-await-in-loop
-      await guardar(comAlcance(item, 'ninguem'));
+      await gravar(comAlcance(item, 'ninguem'));
     }
   };
 
+  /* A CONFIRMAÇÃO DA REVELAÇÃO.
+     Dentro da bolsa, não numa camada por cima dela: o Mestre precisa
+     continuar vendo o item de que a pergunta está falando. */
+  const painelDaRevelacao = aConfirmar && (
+    <div className="itn-confirmar" role="alertdialog" aria-label="Confirmar revelação">
+      <p className="itn-confirmar-pergunta">{aConfirmar.pergunta.pergunta}</p>
+      <p className="itn-confirmar-aviso">{aConfirmar.pergunta.aviso}</p>
+      <div className="itn-confirmar-botoes">
+        <button type="button" onClick={() => setAConfirmar(null)}>Não, voltar</button>
+        <button
+          type="button" className="itn-confirmar-sim"
+          onClick={async () => { const { proximo } = aConfirmar; setAConfirmar(null); await gravar(proximo); }}
+        >
+          Sim, mostrar
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="itn-fundo" role="dialog" aria-label="Seus itens" onClick={aoFechar}>
+      {painelDaRevelacao}
       <section className="itn" onClick={e => e.stopPropagation()}>
         <header className="itn-topo">
           <h3>{mestre ? 'Os itens da noite' : 'O que você tem'}</h3>
@@ -143,7 +188,7 @@ export default function ItensDaNoite({
                           onClick={() => {
                             if (al.id === 'alguns') { setAbrindo(abrindo === item.id ? '' : item.id); return; }
                             setAbrindo('');
-                            guardar(comAlcance(item, al.id));
+                            guardar(comAlcance(item, al.id), item);
                           }}
                         >{al.nome}</button>
                       ))}
@@ -163,7 +208,7 @@ export default function ItensDaNoite({
                               <input
                                 type="checkbox"
                                 checked={plateiaDa(item).includes(f.chave)}
-                                onChange={() => guardar(alternarPessoa(item, f.chave))}
+                                onChange={() => guardar(alternarPessoa(item, f.chave), item)}
                               />
                               {f.nome || 'personagem'}
                             </label>
