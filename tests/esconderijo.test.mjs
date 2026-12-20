@@ -157,7 +157,22 @@ test('esta é a única tela que bloqueia, e de propósito', () => {
   // Quem se escondeu não está mais vendo a casa: a fresta é tudo o que sobra.
   assert.match(css, /\.esc\{[^}]*position:fixed;inset:0/);
   assert.ok(!/\.esc\{[^}]*pointer-events:none/.test(css));
-  assert.match(css, /\.esc-fresta\{[^}]*width:8px/);
+  /*
+    A GARANTIA É "ESTREITA", NÃO "OITO PIXELS".
+
+    Este assert cravava `width:8px`. Quando a fresta passou a 12px — para
+    caber o fio de luz que o box-shadow interno vinha apagando desde
+    sempre — ele reprovou uma correção. É a quarta vez neste trabalho que
+    um teste cobra a forma do código em vez da coisa que ele existe para
+    proteger, e as quatro custaram o mesmo tempo.
+
+    O que importa de verdade: a fresta é o campo de visão de quem está com
+    medo. Larga demais deixa de ser fresta e a cena inteira se desfaz.
+  */
+  const larguraDaFresta = css.match(/\.esc-fresta\{[^}]*width:(\d+)px/);
+  assert.ok(larguraDaFresta, 'a fresta precisa de largura fixa');
+  assert.ok(Number(larguraDaFresta[1]) <= 16,
+    `a fresta é o campo de visão de quem está com medo: ${larguraDaFresta[1]}px é largo demais`);
   // E a caçada, que é a outra tela, continua não bloqueando.
   const cac = semComentarios(fonte('src/features/oneshot/cacada.css'));
   assert.match(cac, /\.cac\{[^}]*pointer-events:none/);

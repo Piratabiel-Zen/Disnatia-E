@@ -123,13 +123,30 @@ const titulos = () => [...document.querySelectorAll('.itn-nome, .itn-item b, .it
     /* Mostrar para a pessoa errada não dá para desfazer: ela já viu. */
     const p = await abrir('master');
 
-    /* Abre o seletor de pessoas da carta do avô, que está guardada. */
+    /*
+      A ENTREGA MUDOU DE LUGAR, E ESTE TESTE SEGUIU JUNTO.
+
+      Os três botões de alcance moravam dentro do cartão, que tinha 86px de
+      largura — eles ficavam com 30x19 pixels, contra um piso de 44x44.
+      Agora o cartão inteiro é o botão que abre a gaveta, e a entrega
+      acontece lá, com alvos de 48px.
+
+      O que este caso guarda não mudou nem um pouco: revelar para a pessoa
+      errada não tem desfazer, então tem de perguntar antes, dizendo o
+      nome. Só o caminho até lá é outro.
+    */
     await p.evaluate(() => {
-      const itens = [...document.querySelectorAll('.itn-item, li')];
-      const alvoItem = itens.find(li => /Carta do avô/.test(li.textContent || ''));
-      const botao = [...(alvoItem?.querySelectorAll('button') || [])]
+      const cartao = [...document.querySelectorAll('.itn-carta-botao')]
+        .find(b => /Carta do avô/.test(b.textContent || ''));
+      if (cartao) cartao.click();
+    });
+    await p.waitForTimeout(300);
+
+    /* Na gaveta, escolhe "Alguns" para liberar a lista de pessoas. */
+    await p.evaluate(() => {
+      const opcao = [...document.querySelectorAll('.itn-opcao')]
         .find(b => /alguns/i.test(b.textContent || ''));
-      if (botao) botao.click();
+      if (opcao) opcao.click();
     });
     await p.waitForTimeout(350);
 
@@ -161,9 +178,21 @@ const titulos = () => [...document.querySelectorAll('.itn-nome, .itn-item b, .it
     confere(a && b && a.largura === b.largura && a.altura >= 44,
       `os dois botões têm o mesmo alvo (${a?.largura}x${a?.altura} e ${b?.largura}x${b?.altura})`);
 
-    /* E, crucial: nada foi gravado ainda. */
+    /*
+      E, CRUCIAL: NINGUÉM RECEBEU NADA AINDA.
+
+      Esta asserção exigia também `alcance !== 'alguns'`, e isso estava
+      confundindo duas coisas diferentes. No fluxo novo, escolher "Alguns"
+      é o passo que ABRE a lista de pessoas — e "alguns" com a plateia
+      vazia não entrega para ninguém. É justamente o estado que a tela
+      agora marca com borda tracejada e a frase "ninguém está apontado
+      ainda", porque ele parece liberado e não é.
+
+      A garantia que importa é a plateia: enquanto a pergunta está na tela,
+      `liberadoPara` continua vazio e ninguém viu nada.
+    */
     const antes = await p.evaluate(() => window.__testStore.get('aparicoes/segredo'));
-    confere((antes?.liberadoPara || []).length === 0 && antes?.alcance !== 'alguns',
+    confere((antes?.liberadoPara || []).length === 0 && antes?.liberadoParaTodos !== true,
       'nada foi revelado enquanto a pergunta está na tela');
 
     /* "Não, voltar" não revela. */
@@ -182,11 +211,15 @@ const titulos = () => [...document.querySelectorAll('.itn-nome, .itn-item b, .it
        sem ler — e aí a pergunta que importa também seria clicada sem ler. */
     const p = await abrir('master');
     await p.evaluate(() => {
-      const itens = [...document.querySelectorAll('.itn-item, li')];
-      const alvoItem = itens.find(li => /Mapa da casa/.test(li.textContent || ''));
-      const botao = [...(alvoItem?.querySelectorAll('button') || [])]
+      const cartao = [...document.querySelectorAll('.itn-carta-botao')]
+        .find(b => /Mapa da casa/.test(b.textContent || ''));
+      if (cartao) cartao.click();
+    });
+    await p.waitForTimeout(300);
+    await p.evaluate(() => {
+      const opcao = [...document.querySelectorAll('.itn-opcao')]
         .find(b => /ningu/i.test(b.textContent || ''));
-      if (botao) botao.click();
+      if (opcao) opcao.click();
     });
     await p.waitForTimeout(500);
     confere(await p.evaluate(() => !document.querySelector('.itn-confirmar')),

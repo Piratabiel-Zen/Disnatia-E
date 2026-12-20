@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MOMENTOS } from './vigiaDoEsconderijo.mjs';
+import { linhaDaEspera } from './esperaNoEscuro.mjs';
 import './esconderijo.css';
 
 /**
@@ -53,6 +54,7 @@ export default function Esconderijo({ registro, imagem = '', aoFechar }) {
      portas; depois dela a tela espera o Mestre. */
   const estado = String(registro?.estado || '');
   const [entrou, setEntrou] = useState(false);
+  const [segundos, setSegundos] = useState(0);
   const tempos = useRef([]);
 
   useEffect(() => {
@@ -79,7 +81,16 @@ export default function Esconderijo({ registro, imagem = '', aoFechar }) {
     : estado === MOMENTOS.PEGO ? 'pego'
     : 'esperando';
 
-  const acabou = fase === 'passou' || fase === 'pego';
+  /* O relógio da espera. Um segundo de cada vez e só enquanto se espera:
+     não existe tempo máximo, porque a caçada tem o relógio dela e um
+     segundo relógio aqui tiraria a pessoa do armário no meio de uma cena
+     que o Mestre ainda está narrando. Isto conta para ESCREVER, não para
+     decidir — nada aqui resolve nada. */
+  useEffect(() => {
+    if (fase !== 'esperando') return undefined;
+    const relogio = setInterval(() => setSegundos(s => s + 1), 1000);
+    return () => clearInterval(relogio);
+  }, [fase]);
 
   return (
     <div className="esc" data-fase={fase} role="dialog" aria-label="Escondido">
@@ -88,10 +99,15 @@ export default function Esconderijo({ registro, imagem = '', aoFechar }) {
       <i className="esc-porta esc-porta-d" aria-hidden="true" />
 
       <div className="esc-fresta" aria-hidden="true">
-        {/* A sombra que atravessa. Quando vai pegar, ela para no meio. */}
-        {/* A sombra atravessa enquanto se espera. Ela não sabe o fim —
-            quem sabe é o Mestre, e ele ainda não disse. */}
-        <i className="esc-sombra" />
+        {/* DUAS SOMBRAS, E ELAS NÃO SE ALINHAM.
+            Uma sombra só atravessava a fresta e sumia para sempre — era o
+            que fazia a tela morrer. Agora passam duas, em 9s e em 13s: os
+            dois ritmos só coincidem de novo depois de quase dois minutos,
+            então o que se vê é alguém andando lá fora em intervalos
+            irregulares, e não um pisca-pisca.
+            Nenhuma delas sabe o fim: quem sabe é o Mestre. */}
+        <i className="esc-sombra esc-sombra-a" />
+        <i className="esc-sombra esc-sombra-b" />
       </div>
 
       {/* O QUADRO DO SUSTO.
@@ -145,7 +161,14 @@ export default function Esconderijo({ registro, imagem = '', aoFechar }) {
         {fase === 'entrando' && <p>Você entra e puxa a porta.</p>}
         {fase === 'esperando' && (
           <>
-            <p className="esc-quieto">Fique quieto.</p>
+            {/* A `key` é o que faz a troca de linha ser VISTA.
+                Sem ela o React só troca o texto dentro do mesmo nó, a
+                animação não reinicia, e a frase muda entre dois piscares —
+                ou seja, a prova de que a tela está viva passaria
+                despercebida, que é o problema inteiro. */}
+            <p className="esc-quieto" key={linhaDaEspera(segundos)}>
+              {linhaDaEspera(segundos)}
+            </p>
             {/* A SAÍDA DURANTE A ESPERA.
                 Discreta, porque sair é romper o esconderijo e isso tem de
                 parecer uma decisão. Mas presente, porque a alternativa —

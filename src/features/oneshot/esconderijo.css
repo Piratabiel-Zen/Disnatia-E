@@ -42,30 +42,113 @@
 
 /* ───────── A FRESTA ───────── */
 
+/* A FRESTA É O ÚNICO LUGAR COM LUZ, E AGORA ELA TEM LUZ DE VERDADE.
+
+   Antes o miolo dela era rgba(28,24,20,.72) — quase igual ao fundo. Num
+   celular com brilho baixo, de madrugada, a fresta sumia junto com o resto
+   e a tela virava um retângulo preto uniforme. O olho não tinha onde
+   pousar, e tela sem ponto de apoio lê como tela apagada, não como armário.
+
+   O fio de luz no centro é o que separa "estou escondido num armário" de
+   "o site travou". Ele é estático: nada aqui pisca, porque piscar seria
+   competir com a sombra, que é quem deve mandar na atenção. */
 .esc-fresta{
   position:absolute;top:0;bottom:0;left:50%;
-  width:8px;margin-left:-4px;z-index:3;
+  width:12px;margin-left:-6px;z-index:3;
   overflow:hidden;
-  background:linear-gradient(180deg,rgba(60,54,46,.5),rgba(28,24,20,.72) 50%,rgba(60,54,46,.4));
-  box-shadow:0 0 18px rgba(0,0,0,.95) inset;
+  /* Horizontal por cima: as beiradas das portas comendo a luz nas pontas,
+     o fio claro no meio. Vertical por baixo: a luz não é uniforme de cima
+     a baixo, porque luz de corredor nunca é. */
+  background:
+    linear-gradient(90deg,
+      rgba(0,0,0,.92) 0%,
+      rgba(0,0,0,.45) 22%,
+      rgba(176,152,112,.5) 42%,
+      rgba(214,194,154,.72) 50%,
+      rgba(176,152,112,.46) 58%,
+      rgba(0,0,0,.4) 78%,
+      rgba(0,0,0,.92) 100%),
+    linear-gradient(180deg,
+      rgba(96,84,66,.5),
+      rgba(150,132,102,.62) 38%,
+      rgba(58,50,40,.7) 72%,
+      rgba(88,78,62,.45));
+  /*
+    O `box-shadow: 0 0 22px inset` que estava aqui APAGAVA A FRESTA.
+
+    Numa caixa de 10px de largura, uma sombra interna de 22px cobre a
+    largura inteira três vezes. Ou seja: o fio de luz nunca existiu desde
+    que a tela foi escrita — o gradiente estava lá, calculado, e coberto de
+    preto por cima. Isso só aparece olhando a tela renderizada; nenhuma
+    leitura do código pega, porque cada uma das duas linhas está certa
+    sozinha.
+
+    Agora a escuridão das beiradas vem do próprio gradiente, que é onde ela
+    pode ser dosada.
+
+    A luz também não para na fresta: ela bate de raspão na madeira dos dois
+    lados, e é isso que faz a fenda parecer uma FENDA e não um adesivo
+    colado na tela. Esse derrame é uma sombra EXTERNA, não um
+    pseudo-elemento, porque `overflow:hidden` — que precisa continuar aqui
+    para cortar as sombras que atravessam — recortaria qualquer filho que
+    passasse das beiradas.
+  */
+  box-shadow:
+    0 0 26px rgba(186,164,124,.16),
+    0 0 7px rgba(214,194,154,.2);
 }
 .esc[data-fase="pego"] .esc-fresta{opacity:0;transition:opacity .2s ease}
 
-/* A sombra atravessa a fresta devagar. Não é escura: é um bloqueio da
-   pouca luz que havia, que é como se vê alguém passar por uma fresta. */
+/* ───────── AS SOMBRAS QUE PASSAM ─────────
+
+   AQUI ESTAVA O DEFEITO DE VERDADE DA "TELA PRETA".
+
+   Era UMA sombra, com `both`, atravessando em 2,1s e parando para sempre.
+   Passados três segundos não havia mais movimento nenhum — e o Mestre leva
+   o tempo que levar para decidir, que em mesa são minutos. Minutos de
+   #050507 imóvel com uma linha de texto. Subir a opacidade do texto, que
+   foi o conserto anterior, deixou a frase legível numa tela que continuava
+   parada: metade do problema.
+
+   Agora são duas, em 9s e 13s, as duas infinitas. Os dois ciclos só voltam
+   a coincidir depois de 117 segundos, então o intervalo entre passagens
+   nunca se repete de um jeito que o olho consiga prever. É o truque mais
+   barato que existe para fingir irregularidade em CSS, e é o certo aqui:
+   um vulto que passa a cada 9 segundos cravados é um metrônomo, e
+   metrônomo tranquiliza — que é o oposto do que esta tela quer.
+
+   Só transform e opacity, as duas que a GPU faz de graça. Nada de filtro:
+   eu medi neste mesmo projeto que a EXISTÊNCIA de um filtro num elemento
+   animado custa mais que o raio dele, e esta tela roda em celular. */
 .esc-sombra{
-  position:absolute;left:-14px;top:0;bottom:0;width:36px;
+  position:absolute;left:-16px;top:0;bottom:0;width:40px;
   background:#000;
   opacity:0;
+  will-change:transform,opacity;
 }
-.esc[data-fase="esperando"] .esc-sombra{
-  animation:escPassa 2.1s cubic-bezier(.4,0,.6,1) .5s both;
+.esc[data-fase="esperando"] .esc-sombra-a{
+  animation:escPassa 9s cubic-bezier(.45,.05,.55,.95) .6s infinite;
+}
+/* A segunda vem de trás para frente: não é a mesma pessoa indo e voltando,
+   são passos em direções diferentes. E mais estreita, porque quem passa
+   mais longe tapa menos luz. */
+.esc[data-fase="esperando"] .esc-sombra-b{
+  width:26px;
+  animation:escVolta 13s cubic-bezier(.5,.05,.5,.95) 4.2s infinite;
 }
 @keyframes escPassa{
   0%{transform:translateX(-30px);opacity:0}
-  18%{opacity:1}
-  82%{opacity:1}
-  100%{transform:translateX(44px);opacity:0}
+  4%{opacity:1}
+  26%{opacity:1}
+  31%{transform:translateX(46px);opacity:0}
+  100%{transform:translateX(46px);opacity:0}
+}
+@keyframes escVolta{
+  0%{transform:translateX(46px);opacity:0}
+  5%{opacity:.92}
+  22%{opacity:.92}
+  28%{transform:translateX(-30px);opacity:0}
+  100%{transform:translateX(-30px);opacity:0}
 }
 /* A sombra que vai pegar hesita no meio. É o único aviso que a pessoa
    recebe, e ela só entende depois — na segunda vez que se esconder. */
@@ -129,21 +212,80 @@ html[data-motion="reduced"] .esc-clarao{opacity:.3}
 
 /* ───────── O TEXTO ───────── */
 
+/*
+  O TEXTO SAIU DO MEIO, E A FRESTA AGRADECE.
+
+  Com a fenda finalmente acesa deu para ver o que o preto escondia: o
+  texto ficava exatamente em cima do fio de luz, e a linha cortava as
+  letras no meio da palavra. Legível, mas sujo — e, pior, desperdiçava a
+  única coisa bonita da tela, que é a fenda correndo inteira de cima a
+  baixo.
+
+  Agora ele mora no terço de baixo, onde só há madeira. A fenda fica
+  limpa, o olho sobe nela e desce no texto, e a composição passa a ter
+  duas coisas em vez de uma amontoada.
+
+  Descer o texto, porém, NÃO bastou — e isso só se vê olhando. A fenda
+  corre de cima a baixo, então ela cruza o texto em qualquer altura. O que
+  resolve é um véu: um escuro redondo atrás das palavras, transparente nas
+  beiradas, que é o escuro do fundo do armário e não uma caixa desenhada
+  em volta da frase.
+
+  Vale para a espera e para a entrada. O "pego" tem a regra dele mais
+  abaixo, porque lá o texto desce ainda mais para não tapar o rosto da
+  coisa.
+*/
 .esc-texto{
   position:relative;z-index:6;
   display:grid;justify-items:center;gap:14px;
   width:min(86vw,440px);text-align:center;
+  align-self:end;margin-bottom:22vh;
 }
+.esc-texto::before{
+  content:'';position:absolute;inset:-30px -44px;
+  z-index:-1;pointer-events:none;
+  background:radial-gradient(62% 68% at 50% 50%,
+    rgba(4,4,6,.94) 0%,
+    rgba(4,4,6,.82) 46%,
+    rgba(4,4,6,.42) 72%,
+    transparent 100%);
+}
+/* No "pego" o véu sai: lá o texto já ganha fundo sólido próprio, e dois
+   fundos empilhados viram uma mancha com beirada. */
+.esc[data-fase="pego"] .esc-texto::before{display:none}
+.esc[data-fase="pego"] .esc-texto,
+.esc[data-fase="passou"] .esc-texto{margin-bottom:5vh}
 .esc-texto p{
   margin:0;color:#8E8578;
   font-size:clamp(13px,3.4vw,16px);line-height:1.6;font-style:italic;
-  text-shadow:0 2px 12px #000;
+  /* Duas sombras: a larga apaga a madeira atrás, a curta recorta a letra.
+     Uma só precisaria ser forte o bastante para virar mancha. */
+  text-shadow:0 2px 14px #000,0 0 4px rgba(0,0,0,.9);
 }
+/* A LINHA DA ESPERA.
+
+   Duas animações no mesmo elemento, e a ordem importa: `escEntraLinha`
+   roda uma vez, `escQuieto` fica. Como o React remonta o parágrafo a cada
+   troca de frase (pela `key`), a entrada toca de novo a cada linha nova —
+   e é esse movimento que diz "o jogo está andando" sem dizer uma palavra
+   sobre o resultado.
+
+   A respiração continua entre 62% e 95%, o piso que a correção anterior
+   estabeleceu. Abaixo disso a frase lia como tela apagada, que foi
+   literalmente como o defeito chegou. */
 .esc-quieto{
-  animation:escQuieto 2.4s ease-in-out infinite;
+  animation:
+    escEntraLinha .9s cubic-bezier(.16,1,.3,1) both,
+    escQuieto 4.2s ease-in-out .9s infinite;
   letter-spacing:.14em;
 }
 @keyframes escQuieto{0%,100%{opacity:.62}50%{opacity:.95}}
+/* Sobe meio passo e assenta. Sem escala: texto que cresce chama atenção
+   para si, e a atenção desta tela pertence à fresta. */
+@keyframes escEntraLinha{
+  from{opacity:0;transform:translateY(7px)}
+  to{opacity:.62;transform:none}
+}
 
 /* Sobre a coisa, o texto precisa de fundo: letra clara direto em cima de
    uma silhueta preta desaparece nas bordas. */
@@ -200,12 +342,35 @@ html[data-motion="reduced"] .esc-clarao{opacity:.3}
 /* ───────── SEM MOVIMENTO ─────────
    A espera continua — ela É a mecânica, e encurtá-la seria entregar o
    resultado. O que para é a encenação em volta. */
+/*
+   A ESPECIFICIDADE AQUI JÁ ME MORDEU UMA VEZ NESTE TRABALHO, E A ARMADILHA
+   É SEMPRE A MESMA.
+
+   `html[data-motion="reduced"] .esc-sombra` vale (0,2,1): um atributo, uma
+   classe, um elemento. A regra que liga a animação,
+   `.esc[data-fase="esperando"] .esc-sombra-a`, vale (0,3,0): duas classes
+   e um atributo. (0,3,0) ganha de (0,2,1) — ou seja, a regra de "sem
+   movimento" perderia calada, e quem pede para o site parar de se mexer
+   veria dois vultos atravessando a fresta assim mesmo.
+
+   Por isso o seletor abaixo repete o caminho inteiro em vez de só nomear a
+   classe. Feio de ler, e correto. O teste
+   `tests/esconderijo-sem-movimento.test.mjs` cobra isto.
+*/
 html[data-motion="reduced"] .esc-porta,
+html[data-motion="reduced"] .esc[data-fase="esperando"] .esc-sombra,
+html[data-motion="reduced"] .esc[data-fase="esperando"] .esc-sombra-a,
+html[data-motion="reduced"] .esc[data-fase="esperando"] .esc-sombra-b,
 html[data-motion="reduced"] .esc-sombra,
 html[data-motion="reduced"] .esc-folego,
 html[data-motion="reduced"] .esc-quieto,
 html[data-motion="reduced"] .esc-fim,
 html[data-motion="reduced"] .esc-texto button{animation:none}
+/* Sem movimento, a frase ainda precisa estar LEGÍVEL: `animation:none`
+   sozinho deixaria o elemento no estado inicial do `both`, que é
+   opacity 0 — a tela preta de volta, só que para quem pediu menos
+   movimento. */
+html[data-motion="reduced"] .esc-quieto{opacity:.9;transform:none}
 html[data-motion="reduced"] .esc-porta-e{transform:translateX(-4px)}
 html[data-motion="reduced"] .esc-porta-d{transform:translateX(4px)}
 html[data-motion="reduced"] .esc[data-fase="pego"] .esc-porta-e{transform:translateX(-86%)}

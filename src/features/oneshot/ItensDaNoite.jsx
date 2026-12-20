@@ -1,6 +1,35 @@
 /**
  * A BOLSA — consulta rápida dentro do mapa.
  *
+ * ═══════════════════════════════════════════════════════════════════
+ * PROCURAR E ENTREGAR SÃO DOIS TRABALHOS, E ESTAVAM NO MESMO LUGAR
+ * ═══════════════════════════════════════════════════════════════════
+ *
+ * O cartão do Mestre carregava tudo de uma vez: foto, nome, selo, quem vê
+ * em letra de 9px, três botões de alcance e ainda a lista de fichas com
+ * caixas de marcar. Num cartão de 86 pixels de largura.
+ *
+ * Medido na tela renderizada, não deduzido: os três botões ficavam com
+ * 30x19, 36x19 e 44x19 pixels, contra um piso de 44x44. Os cartões
+ * estouravam a coluna da grade e VAZAVAM para fora do painel — o último
+ * item de cada linha saía cortado pela borda. E "ninguém vê" aparecia como
+ * "ningu…".
+ *
+ * Numa tela onde o erro é mostrar o item para a pessoa errada, e onde esse
+ * erro não tem desfazer porque ela já viu, botão de 19 pixels de altura no
+ * meio de uma cena é o jeito de fazer esse erro acontecer.
+ *
+ * Então os dois trabalhos foram separados:
+ *
+ *   A GRADE responde "quem está com o quê", de relance, com uma marca por
+ *   cartão (○ ninguém, ◑ alguns + o número, ● a mesa). Símbolos diferentes
+ *   e não só cores diferentes, porque a mesa joga de madrugada com o brilho
+ *   baixo e alguém pode não distinguir vermelho de verde.
+ *
+ *   A ENTREGA é uma gaveta que abre embaixo, um item por vez, com alvos de
+ *   44 pixels e a lista de pessoas inteira. Um item por vez não é cerimônia:
+ *   é o que impede o dedo de acertar o cartão vizinho.
+ *
  * Abre pelo botão no canto, acima dos bilhetes. Mostra a foto pequena e o
  * nome de cada item que o Mestre entregou na aba Aparições. Nada mais: no
  * meio de uma cena a pessoa precisa LEMBRAR que tem a lanterna, não
@@ -10,7 +39,7 @@
  * CSS. Sem o tamanho, cada imagem que chega empurra a grade e o dedo erra
  * o que estava mirando.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { setDoc } from 'firebase/firestore';
 import { docIn } from '../../core/campaign';
 import { observarLiberados } from '../acesso/observarLiberados';
@@ -19,13 +48,15 @@ import {
   ALCANCES, alcanceDa, alternarPessoa, aparicoesVisiveis, comAlcance, plateiaDa, quemVe,
 } from './aparicoes.mjs';
 import { estaAbrindo, perguntaDaRevelacao } from './revelacao.mjs';
+import { marcaDoItem, resumoDaBolsa } from './marcaDaPlateia.mjs';
 import './itens-da-noite.css';
 
 export default function ItensDaNoite({
   membro, aoFechar, fichas = [], mestre = false, fichaDoJogador = '',
 }) {
   const [aparicoes, setAparicoes] = useState([]);
-  const [abrindo, setAbrindo] = useState('');
+  /* O item cuja gaveta de entrega está aberta. Um por vez, de propósito. */
+  const [naGaveta, setNaGaveta] = useState('');
 
   /* O MESTRE ENTREGA DAQUI, NO MEIO DA CENA
      Quem vê cada item sempre foi decidido na aba Aparições, e isso está
@@ -144,12 +175,153 @@ export default function ItensDaNoite({
     </div>
   );
 
+  /* A marca de cada item, calculada uma vez. `quantos` é o tamanho da
+     plateia apontada, que é o número que vai ao lado do ◑. */
+  const comMarca = useMemo(
+    () => bolsa.map(item => {
+      const alcance = alcanceDa(item);
+      const quantos = plateiaDa(item).length;
+      return { item, alcance, quantos, marca: marcaDoItem(alcance, quantos) };
+    }),
+    [bolsa],
+  );
+
+  const resumo = useMemo(
+    () => resumoDaBolsa(comMarca.map(c => ({ alcance: c.alcance, quantos: c.quantos }))),
+    [comMarca],
+  );
+
+  const aberto = comMarca.find(c => c.item.id === naGaveta) || null;
+
+  /*
+    O QUE ACABOU DE CHEGAR NA MÃO.
+
+    O Mestre entrega no meio da cena: a pessoa abre a gaveta da cômoda, o
+    Mestre libera a chave, e a bolsa muda enquanto está aberta na tela do
+    jogador. Sem nada que marque isso, a chave simplesmente aparece — e
+    numa grade de oito itens parecidos ninguém nota o nono. O jeito antigo
+    de contornar era o Mestre falar em voz alta "olha a bolsa", o que é o
+    sistema pedindo socorro para a narração.
+
+    A animação dura um instante e não se repete: ela é retorno de uma ação
+    que ALGUÉM acabou de tomar, não enfeite permanente. Item já visto
+    nunca reanima, nem quando a bolsa é reaberta.
+
+    O ref guarda o que já foi visto NESTA sessão de tela. Não vai para o
+    banco de propósito: "novo" aqui quer dizer "mudou enquanto você
+    olhava", e isso é estado de tela, não fato da mesa.
+  */
+  const jaVistos = useRef(null);
+  const [chegando, setChegando] = useState(() => new Set());
+
+  useEffect(() => {
+    const idsAgora = bolsa.map(i => i.id);
+    if (jaVistos.current === null) {
+      /* A primeira leva não é novidade: é o que a pessoa já tinha. */
+      jaVistos.current = new Set(idsAgora);
+      return undefined;
+    }
+    const novos = idsAgora.filter(id => !jaVistos.current.has(id));
+    if (!novos.length) return undefined;
+    for (const id of novos) jaVistos.current.add(id);
+    setChegando(antes => new Set([...antes, ...novos]));
+    /* Tirar a marca depois que a animação termina evita que ela reapareça
+       numa re-renderização qualquer, que é como "piscou de novo sozinho"
+       acontece. */
+    const t = setTimeout(
+      () => setChegando(antes => {
+        const resto = new Set(antes);
+        for (const id of novos) resto.delete(id);
+        return resto;
+      }),
+      1400,
+    );
+    return () => clearTimeout(t);
+  }, [bolsa]);
+
+  /*
+    A GAVETA DA ENTREGA.
+
+    Um item por vez, embaixo, com a bolsa continuando visível em cima: o
+    Mestre precisa seguir vendo de que item a decisão está falando. É a
+    mesma razão por que a confirmação da revelação mora dentro da bolsa, e
+    não numa camada por cima dela.
+  */
+  const gaveta = aberto && (
+    <div className="itn-gaveta" role="group" aria-label={`Quem vê ${nomeDoItem(aberto.item)}`}>
+      <header className="itn-gaveta-topo">
+        <b>{nomeDoItem(aberto.item)}</b>
+        <button type="button" className="itn-gaveta-pronto" onClick={() => setNaGaveta('')}>
+          Pronto
+        </button>
+      </header>
+
+      <div className="itn-opcoes">
+        {ALCANCES.map(al => (
+          <button
+            key={al.id}
+            type="button"
+            className="itn-opcao"
+            data-ligado={aberto.alcance === al.id ? 'sim' : 'nao'}
+            data-alcance={al.id}
+            aria-pressed={aberto.alcance === al.id}
+            onClick={() => guardar(comAlcance(aberto.item, al.id), aberto.item)}
+          >
+            {/* A marca à esquerda repete a da grade: a mesma coisa dita do
+                mesmo jeito nos dois lugares, para o Mestre não ter de
+                traduzir entre duas linguagens no meio da cena. */}
+            <span className="itn-opcao-marca" aria-hidden="true" />
+            <span className="itn-opcao-nome">{al.nome}</span>
+            <small className="itn-opcao-resumo">{al.resumo}</small>
+          </button>
+        ))}
+      </div>
+
+      {aberto.alcance === 'alguns' && (
+        <ul className="itn-quem">
+          {/* A chave é o dono da ficha quando há conta, e o id da ficha
+              quando não há. As duas convivem, e `podeVerAparicao` procura
+              as duas — por isso a mesa com conta não quebra e a mesa sem
+              conta passa a funcionar. */}
+          {donos.length === 0 && <li className="itn-sem-ficha">Nenhuma ficha na mesa ainda.</li>}
+          {donos.map(f => {
+            const marcado = plateiaDa(aberto.item).includes(f.chave);
+            return (
+              <li key={f.id}>
+                <label data-marcado={marcado ? 'sim' : 'nao'}>
+                  <input
+                    type="checkbox"
+                    checked={marcado}
+                    onChange={() => guardar(alternarPessoa(aberto.item, f.chave), aberto.item)}
+                  />
+                  <span>{f.nome || 'personagem'}</span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {/* "Alguns" com a plateia vazia parece liberado e não é. Já enganou
+          uma vez; agora a tela diz. */}
+      {aberto.marca.enganoso && (
+        <p className="itn-engano" role="status">
+          Ninguém está apontado ainda, então ninguém vê este item.
+        </p>
+      )}
+    </div>
+  );
+
   return (
     <div className="itn-fundo" role="dialog" aria-label="Seus itens" onClick={aoFechar}>
       {painelDaRevelacao}
-      <section className="itn" onClick={e => e.stopPropagation()}>
+      <section className="itn" onClick={e => e.stopPropagation()} data-mestre={mestre ? 'sim' : 'nao'}>
         <header className="itn-topo">
-          <h3>{mestre ? 'Os itens da noite' : 'O que você tem'}</h3>
+          <div className="itn-titulo">
+            <h3>{mestre ? 'Os itens da noite' : 'O que você tem'}</h3>
+            {/* Responde "já entreguei tudo?" sem conferir item por item. */}
+            {mestre && resumo && <small className="itn-resumo">{resumo}</small>}
+          </div>
           {mestre && bolsa.length > 0 && (
             <button type="button" className="itn-recolher" onClick={recolherTudo}>
               Recolher todos
@@ -164,64 +336,59 @@ export default function ItensDaNoite({
           </p>
         ) : (
           <ul className="itn-grade">
-            {bolsa.map(item => (
-              <li key={item.id} className={`itn-carta${ehDaMesa(item) ? ' itn-mesa' : ''}`}>
-                {item.imagem
-                  ? <img className="itn-foto" src={item.imagem} alt="" loading="lazy" decoding="async" />
-                  : <span className="itn-foto itn-foto-vazia" aria-hidden="true">◈</span>}
-                <b className="itn-nome">{nomeDoItem(item)}</b>
-                {ehDaMesa(item) && <span className="itn-selo">da mesa</span>}
-
-                {mestre && (
-                  <div className="itn-entrega">
-                    {/* Dito em palavras, porque o botão aceso sozinho já
-                        enganou uma vez: "alguns" com a plateia vazia
-                        parece liberado e não é. */}
-                    <small className="itn-quemve">{quemVe(item, nomePorDono)}</small>
-                    <div className="itn-alcance" role="group" aria-label={`Quem vê ${nomeDoItem(item)}`}>
-                      {ALCANCES.map(al => (
-                        <button
-                          key={al.id}
-                          type="button"
-                          data-ligado={alcanceDa(item) === al.id ? 'sim' : 'nao'}
-                          title={al.resumo}
-                          onClick={() => {
-                            if (al.id === 'alguns') { setAbrindo(abrindo === item.id ? '' : item.id); return; }
-                            setAbrindo('');
-                            guardar(comAlcance(item, al.id), item);
-                          }}
-                        >{al.nome}</button>
-                      ))}
-                    </div>
-
-                    {abrindo === item.id && (
-                      <ul className="itn-quem">
-                        {/* A chave é o dono da ficha quando há conta, e o id
-                            da ficha quando não há. As duas convivem, e
-                            `podeVerAparicao` procura as duas — por isso a
-                            mesa com conta não quebra e a mesa sem conta
-                            passa a funcionar. */}
-                        {donos.length === 0 && <li className="itn-sem-ficha">Nenhuma ficha na mesa ainda.</li>}
-                        {donos.map(f => (
-                          <li key={f.id}>
-                            <label>
-                              <input
-                                type="checkbox"
-                                checked={plateiaDa(item).includes(f.chave)}
-                                onChange={() => guardar(alternarPessoa(item, f.chave), item)}
-                              />
-                              {f.nome || 'personagem'}
-                            </label>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </li>
-            ))}
+            {comMarca.map(({ item, marca }) => {
+              const conteudo = (
+                <>
+                  {item.imagem
+                    ? <img className="itn-foto" src={item.imagem} alt="" loading="lazy" decoding="async" />
+                    : <span className="itn-foto itn-foto-vazia" aria-hidden="true">◈</span>}
+                  <b className="itn-nome">{nomeDoItem(item)}</b>
+                  {ehDaMesa(item) && <span className="itn-selo">da mesa</span>}
+                  {mestre && (
+                    <span
+                      className="itn-marca"
+                      data-estado={marca.id}
+                      data-engano={marca.enganoso ? 'sim' : undefined}
+                    >
+                      <i aria-hidden="true" />
+                      <span className="itn-marca-texto">{marca.texto}</span>
+                      {/* Para leitor de tela, a frase inteira: ninguém
+                          navega por círculo desenhado. */}
+                      <span className="itn-so-leitor">{marca.paraOuvir}</span>
+                    </span>
+                  )}
+                </>
+              );
+              /* O cartão do Mestre É o botão que abre a gaveta: a área
+                 inteira responde ao toque, em vez de um alvo pequeno
+                 dentro dela. O do jogador não é botão nenhum — ele não
+                 entrega nada, e um cartão que afunda ao toque sem fazer
+                 nada é uma promessa falsa. */
+              return mestre ? (
+                <li key={item.id} className={`itn-carta${ehDaMesa(item) ? ' itn-mesa' : ''}`}>
+                  <button
+                    type="button"
+                    className="itn-carta-botao"
+                    aria-expanded={naGaveta === item.id}
+                    onClick={() => setNaGaveta(naGaveta === item.id ? '' : item.id)}
+                  >
+                    {conteudo}
+                  </button>
+                </li>
+              ) : (
+                <li
+                  key={item.id}
+                  className={`itn-carta${ehDaMesa(item) ? ' itn-mesa' : ''}`}
+                  data-chegando={chegando.has(item.id) ? 'sim' : undefined}
+                >
+                  {conteudo}
+                </li>
+              );
+            })}
           </ul>
         )}
+
+        {gaveta}
       </section>
     </div>
   );
