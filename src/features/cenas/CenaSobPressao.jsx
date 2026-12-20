@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   FASES, ORDEM_DAS_FASES, EFEITO_DA_FASE,
-  rotasLegiveis, sinalDaFase,
+  rotasLegiveis, sinalDaFase, somDaFase,
 } from './perseguicao.mjs';
+import { useSomDaMesa } from '../oneshot/useSomDaMesa.js';
 import './cena-sob-pressao.css';
 
 /**
@@ -27,11 +28,27 @@ import './cena-sob-pressao.css';
  * não recebe.
  */
 export default function CenaSobPressao({
-  estado, mestre,
+  estado, mestre, ambienteDaCena = '',
   aoTrocarFase, aoAvancar, aoReverter, aoPausar, aoRetomar, aoEncerrar, aoEscolherRota,
 }) {
   const refDoSinal = useRef(null);
   const faseAnterior = useRef('');
+
+  /*
+    O SOM.
+
+    Cada tela calcula o próprio som a partir da fase sincronizada, pelo
+    motor que a mesa já usa — mesmo `useSomDaMesa`, mesmos quatro
+    ambientes e cinco toques, tudo sintetizado. Nenhum arquivo de áudio
+    entra e nenhum segundo motor é montado.
+
+    O silenciar é LOCAL, e tem de ser: é a preferência de quem está
+    ouvindo. Um mudo que viajasse pela mesa deixaria um primo calar o som
+    de todo mundo.
+  */
+  const [silenciado, setSilenciado] = useState(false);
+  const som = somDaFase(estado, { silenciado, ambienteDaCena });
+  const { esperandoToque } = useSomDaMesa(som);
 
   /* O sinal da fase é anunciado para leitor de tela quando muda. Sem
      isto, quem navega por áudio descobre a caçada ao tentar clicar. */
@@ -81,6 +98,31 @@ export default function CenaSobPressao({
           {sinalDaFase(estado)}
         </span>
       </p>
+
+      {/*
+        O SILENCIAR, no canto de BAIXO À ESQUERDA.
+        
+        Não no alto à direita, que é onde o painel do mestre mora: numa
+        rodada anterior deste projeto um controle de som posto ali cobriu
+        as abas de condução do mestre, e o defeito só apareceu quando uma
+        checagem de navegador reclamou que um botão estava interceptando o
+        clique de outro.
+      */}
+      <div className="cps-som" data-com-rotas={rotas.length ? 'sim' : 'nao'}>
+        <button
+          type="button"
+          className="cps-mudo"
+          onClick={() => setSilenciado(s => !s)}
+          aria-pressed={silenciado}
+        >
+          {silenciado ? '♪ Ligar o som' : '♪ Silenciar'}
+        </button>
+        {esperandoToque && !silenciado && (
+          /* O navegador não deixa tocar antes de a pessoa tocar na página.
+             Em vez de ficar mudo sem explicação, a tela diz. */
+          <small className="cps-esperando">Toque na tela para o som começar</small>
+        )}
+      </div>
 
       {/* AS ROTAS. Acima do véu na pilha, com alvo grande, e com o custo
           escrito embaixo de cada uma — a escolha tem de ser informada,

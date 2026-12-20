@@ -228,3 +228,64 @@ html[data-motion='reduced'] .cps-veu[data-fase][data-pausada] {
   .cps-rotas { bottom: auto; top: 44px; }
   .cps-rota { min-height: 60px; }
 }
+
+/* ── O SILENCIAR ──────────────────────────────────────────────────────
+   No canto de BAIXO À ESQUERDA, longe do painel do mestre, que fica no
+   alto à direita. Numa rodada anterior deste projeto um controle de som
+   posto no alto à direita cobriu as abas de condução do mestre, e o
+   defeito só apareceu quando uma checagem de navegador reclamou que um
+   botão estava interceptando o clique de outro. */
+.cps-som {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 34;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.cps-mudo {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(230, 221, 196, 0.3);
+  border-radius: 2px;
+  background: rgba(6, 8, 14, 0.9);
+  color: rgba(230, 221, 196, 0.82);
+  font-family: Cinzel, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.cps-mudo:hover { border-color: rgba(230, 221, 196, 0.6); color: #e6ddc4; }
+.cps-mudo:focus-visible { outline: 2px solid #58d9ff; outline-offset: 2px; }
+
+.cps-esperando {
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: rgba(6, 8, 14, 0.9);
+  color: rgba(207, 239, 255, 0.78);
+  font-size: 0.68rem;
+}
+
+/* Com as rotas na tela, o silenciar sobe: as rotas ocupam a faixa de
+   baixo inteira, e um botão por cima delas é um botão no caminho da
+   escolha — exatamente o que o pedido proíbe.
+
+   A marca vem num atributo DO PRÓPRIO elemento, e não de um seletor de
+   irmão ou de `:has()`. A primeira versão usava `.cps-rotas ~ .cps-som`,
+   que exige o som vir DEPOIS das rotas no DOM — e ele vem antes —, e um
+   `:has()` numa classe `.cena-palco` que nem existe neste projeto. As
+   duas falharam caladas, e o botão ficou por cima das rotas até a
+   checagem medir os retângulos. Atributo próprio não depende de ordem
+   nem de vizinho. */
+.cps-som[data-com-rotas='sim'] { bottom: auto; top: 46px; }
+
+@media (max-width: 640px) {
+  /* No celular o painel do mestre vai para baixo, então o silenciar sai
+     de lá: sobe para o alto à esquerda, abaixo do sinal. E as rotas
+     também sobem, então ele desce um pouco mais para não cruzar com elas. */
+  .cps-som { bottom: auto; top: 44px; left: 8px; }
+  .cps-som[data-com-rotas='sim'] { top: auto; bottom: 8px; }
+}

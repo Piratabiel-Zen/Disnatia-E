@@ -1,0 +1,65 @@
+/*
+  A BARRA DO MESTRE
+
+  No alto e ao centro, porque os painéis que ela abre moram nos cantos de
+  baixo — um em cada canto, com alturas combinadas para não se cruzarem.
+  Pôr a barra num canto de baixo seria pôr a barra em cima de um painel.
+
+  Sem animação: ela é a primeira coisa que a mão do mestre procura no meio
+  de uma cena, e uma barra que entra deslizando é uma barra que ainda não
+  está onde o dedo foi.
+*/
+
+.bdm {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 62;            /* acima dos painéis, que vão até 61 */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(201, 169, 97, 0.28);
+  border-radius: 3px;
+  background: rgba(6, 5, 9, 0.92);
+}
+
+.bdm-botao {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: rgba(230, 221, 196, 0.72);
+  font-family: Cinzel, serif;
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.bdm-botao:hover { color: #e6ddc4; background: rgba(201, 169, 97, 0.1); }
+.bdm-botao:focus-visible { outline: 2px solid #58d9ff; outline-offset: 2px; }
+
+/* Aberto é um estado, não um hover: no toque não existe pairar, e o
+   mestre precisa saber qual grupo está aberto olhando, não tentando. */
+.bdm-botao[data-aberto='sim'] {
+  border-color: rgba(201, 169, 97, 0.6);
+  background: rgba(201, 169, 97, 0.16);
+  color: #ffe9a8;
+}
+
+@media (max-width: 640px) {
+  /* No celular a barra encosta nas bordas e os botões dividem a largura:
+     quatro alvos de 40px numa tela de 390 não cabem com folga, e alvo
+     apertado no meio de uma caçada é o mestre errando o botão. */
+  .bdm {
+    left: 6px;
+    right: 6px;
+    translate: none;
+    justify-content: stretch;
+  }
+  .bdm-botao { flex: 1 1 0; padding: 0 6px; font-size: 0.66rem; letter-spacing: 0.04em; }
+}

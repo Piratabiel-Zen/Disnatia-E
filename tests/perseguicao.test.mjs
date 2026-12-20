@@ -17,8 +17,9 @@ import {
   FASES, ORDEM_DAS_FASES, EFEITO_DA_FASE, ROTAS,
   perseguicaoNova, comecar, trocarFase, avancarFase, reverterFase,
   pausar, retomar, encerrar, escolherRota,
-  rotasLegiveis, sinalDaFase, areasAtivas, resultadoNarrativo,
+  rotasLegiveis, sinalDaFase, areasAtivas, resultadoNarrativo, somDaFase,
 } from '../src/features/cenas/perseguicao.mjs';
+import { ehAmbiente, ehToque, coracao, COMECO_DO_CORACAO } from '../src/features/oneshot/som.mjs';
 
 const fonte = readFileSync(
   new URL('../src/features/cenas/perseguicao.mjs', import.meta.url), 'utf8');
@@ -136,7 +137,10 @@ test('na suspeita, o sinal é o silêncio — e ele vem escrito', () => {
   const e = trocarFase(comecar(perseguicaoNova('c')), FASES.SUSPEITA);
   assert.match(sinalDaFase(e), /passos/i);
   assert.match(sinalDaFase(e), /pararam/i);
-  assert.equal(EFEITO_DA_FASE[FASES.SUSPEITA].som, 'silencio');
+  assert.equal(EFEITO_DA_FASE[FASES.SUSPEITA].ambiente, 'silencio');
+  /* E nenhum toque: tocar 'passo' na suspeita seria tocar passos
+     justamente na fase em que eles param. */
+  assert.equal(EFEITO_DA_FASE[FASES.SUSPEITA].toque, '');
 });
 
 test('toda fase tem sinal em texto, não só som', () => {
@@ -150,6 +154,67 @@ test('toda fase tem sinal em texto, não só som', () => {
 test('na caçada, a maçaneta se move', () => {
   const e = trocarFase(comecar(perseguicaoNova('c')), FASES.CACADA);
   assert.match(sinalDaFase(e), /maçaneta/i);
+});
+
+/* ═══════════════ O SOM ═══════════════ */
+
+test('o som de cada fase sai do vocabulário que a mesa já tem', () => {
+  /* "Reutilizando o áudio existente." Quatro ambientes e cinco toques, em
+     som.mjs, todos sintetizados. Inventar nome aqui exigiria um segundo
+     motor de som para tocá-lo. */
+  for (const fase of ORDEM_DAS_FASES) {
+    const efeito = EFEITO_DA_FASE[fase];
+    assert.ok(ehAmbiente(efeito.ambiente),
+      `a fase ${fase} pede um ambiente que o motor não conhece: ${efeito.ambiente}`);
+    if (efeito.toque) {
+      assert.ok(ehToque(efeito.toque),
+        `a fase ${fase} pede um toque que o motor não conhece: ${efeito.toque}`);
+    }
+  }
+});
+
+test('o coração entra na caçada e não antes', () => {
+  /* Batendo a cena inteira ele vira ruído de fundo e, na hora de
+     assustar, não assusta mais. O corte do motor é 0,55. */
+  assert.ok(EFEITO_DA_FASE[FASES.CACADA].tensao > COMECO_DO_CORACAO,
+    'a caçada precisa passar do corte do coração');
+  assert.ok(EFEITO_DA_FASE[FASES.SUSPEITA].tensao < COMECO_DO_CORACAO,
+    'a suspeita precisa ficar abaixo dele');
+  assert.ok(coracao(EFEITO_DA_FASE[FASES.CACADA].tensao).batendo);
+  assert.ok(!coracao(EFEITO_DA_FASE[FASES.SUSPEITA].tensao).batendo);
+});
+
+test('desligada ou silenciada, a camada não toca nada', () => {
+  assert.equal(somDaFase(perseguicaoNova('c')).ligado, false);
+  const correndo = trocarFase(comecar(perseguicaoNova('c')), FASES.CACADA);
+  assert.equal(somDaFase(correndo, { silenciado: true }).ligado, false);
+  assert.equal(somDaFase(correndo, { silenciado: true }).tensao, 0);
+});
+
+test('a cena pode ter ambiente próprio, e ele vale na exploração', () => {
+  /* Um pátio na chuva não vira porão porque a camada ligou. Nas fases de
+     aperto, quem manda é a fase. */
+  const explorando = comecar(perseguicaoNova('c'));
+  assert.equal(somDaFase(explorando, { ambienteDaCena: 'chuva' }).ambiente, 'chuva');
+  const cacando = trocarFase(explorando, FASES.CACADA);
+  assert.equal(somDaFase(cacando, { ambienteDaCena: 'chuva' }).ambiente, 'silencio');
+});
+
+test('pausado, o ambiente continua e o toque não', () => {
+  /* A pausa é o mestre pensando, não a casa ficando quieta. Cortar o som
+     avisaria a mesa de que alguém está mexendo nos controles. */
+  const pausado = pausar(trocarFase(comecar(perseguicaoNova('c')), FASES.CACADA));
+  const som = somDaFase(pausado);
+  assert.equal(som.ligado, true);
+  assert.equal(som.ambiente, 'silencio');
+  assert.equal(som.toque, '', 'o toque não repete na pausa');
+});
+
+test('o carimbo do toque é o instante da troca de fase', () => {
+  /* O motor descarta toque velho, então quem chega atrasado pega o
+     ambiente que vale sem levar na cara a batida que já tocou. */
+  const e = trocarFase(comecar(perseguicaoNova('c'), 1000), FASES.CACADA, 5000);
+  assert.equal(somDaFase(e).tocadoEm, 5000);
 });
 
 /* ═══════════════ PAUSAR, REVERTER, ENCERRAR ═══════════════ */

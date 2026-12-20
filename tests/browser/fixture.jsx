@@ -60,6 +60,13 @@ if(params.has('artifact')){
  createRoot(document.getElementById('root')).render(<ExperienceProvider playerSheetId="necro" access={{role:'player',sheetId:'necro'}} masterMode={false} tab="fichas"><main style={{padding:20,maxWidth:800,background:'#010207',minHeight:'100vh'}}>{params.has('book')?<Livro masterMode={false}/>:<ArtifactView/>}</main><GameExperience3 access={{role:'player',sheetId:'necro'}} masterMode={false} tab="session" onNavigate={()=>{}}/></ExperienceProvider>);
  return;
 }
+if(params.has('noite')){
+ /* A NOITE DO ONE SHOT, para ver a barra do mestre.
+    `ehNoite` sai do sistema da campanha ativa, então a bancada precisa
+    entrar na campanha do one shot antes de montar a árvore. */
+ const {setActiveCampaign}=await import('../../src/core/campaign');
+ setActiveCampaign({id:'relatos-do-macabro',nome:'Depois da Meia-Noite',sistema:'oneshot'});
+}
 if(params.has('itens')){
  /* A BOLSA DA NOITE. `uid` é sempre o mesmo para todo mundo, de propósito:
     é assim que a mesa principal funciona — ela existe desde antes do login

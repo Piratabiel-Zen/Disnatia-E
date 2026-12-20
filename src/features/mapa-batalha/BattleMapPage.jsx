@@ -52,6 +52,8 @@ import { quadradosDeVida } from '../oneshot/pontosDeVida.mjs';
 import MesaDeSom from '../oneshot/MesaDeSom.jsx';
 import VozDoMestre from '../oneshot/VozDoMestre.jsx';
 import { useSomDaMesa } from '../oneshot/useSomDaMesa.js';
+import BarraDoMestre from '../oneshot/BarraDoMestre.jsx';
+import { GRUPOS, abrirGrupo, controleVisivel } from '../oneshot/controlesDoMestre.mjs';
 import { ambientePara, toquePara } from '../oneshot/som.mjs';
 import { VISTA, registroDaFicha, vistaDoToken, segundosFechando } from '../oneshot/armarioNoMapa.mjs';
 import PainelDeAmbientacao from '../oneshot/PainelDeAmbientacao.jsx';
@@ -534,6 +536,12 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
      para o número no canto e a lista dentro nunca discordarem. */
   const { membro } = useMembro();
   const [bolsaAberta, setBolsaAberta] = useState(false);
+  /* QUAL GRUPO DE CONTROLES ESTÁ ABERTO.
+     Nasce fechado: a noite começa com o mapa limpo, e o mestre abre o que
+     precisar. Antes, os cinco painéis apareciam juntos assim que a noite
+     entrava — sobre o mapa, que é a coisa que a mesa está olhando. */
+  const [grupoAberto, setGrupoAberto] = useState('');
+
   const [itensDaMesa, setItensDaMesa] = useState([]);
   useEffect(() => {
     if (!ehNoite || !membro) { setItensDaMesa([]); return undefined; }
@@ -3307,6 +3315,12 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
             <p className="msom-aviso" role="status">Toque na tela para ouvir a casa.</p>
           )}
           {ehNoite && masterMode && (
+            <BarraDoMestre
+              aberto={grupoAberto}
+              aoAbrir={g => setGrupoAberto(atual => abrirGrupo(atual, g))}
+            />
+          )}
+          {ehNoite && masterMode && controleVisivel('som', grupoAberto) && (
             <MesaDeSom
               ambiente={somDaMesa.ambiente}
               fichas={sheets}
@@ -3315,7 +3329,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
               aoSussurrar={sussurrar}
             />
           )}
-          {ehNoite && masterMode && (
+          {ehNoite && masterMode && controleVisivel('vigia', grupoAberto) && (
             <VigiaDoEsconderijo
               registros={esconderijosDaMesa}
               /* O Mestre vê a pessoa entrar e DIZ o que aconteceu — ele
@@ -3358,7 +3372,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
             <MarcasDeEsconderijo marcas={marcasDaMesa}
               mapaId={currentMap ? String(currentMap.id) : ''} marcando={marcando} />
           )}
-          {ehNoite && masterMode && (
+          {ehNoite && masterMode && controleVisivel('marcar-esconderijos', grupoAberto) && (
             <>
               <button type="button"
                 className={`mes-botao${marcando ? ' is-on' : ''}`}
@@ -3418,7 +3432,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
               fichaDoJogador={String(playerSheetId || access?.sheetId || '')}
               aoFechar={() => setBolsaAberta(false)} />
           )}
-          {ehNoite && masterMode && (
+          {ehNoite && masterMode && controleVisivel('cacada', grupoAberto) && (
             <ComecarCacada
               cacada={cacadaDaMesa}
               oQuePadrao={aparicoesDaMesa?.[0]?.nome || 'O vulto'}
@@ -3427,7 +3441,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
             />
           )}
 
-          {ehNoite && masterMode && (
+          {ehNoite && masterMode && controleVisivel('bilhete', grupoAberto) && (
             <EntregarBilhete
               sheets={sheets}
               bilhetes={bilhetesDaMesa}

@@ -54,11 +54,31 @@ export const ORDEM_DAS_FASES = Object.freeze([
  * celular no silencioso, precisa receber a mesma informação. Uma mudança
  * de fase que só se ouve é uma mudança que metade da mesa não recebe.
  */
+/*
+  O SOM DE CADA FASE SAI DO VOCABULÁRIO QUE A MESA JÁ TEM.
+
+  `ambiente` e `toque` são os nomes de `src/features/oneshot/som.mjs` —
+  quatro ambientes (silencio, chuva, vento, porao) e cinco toques (passo,
+  porta, batida, sussurro, estalo), todos sintetizados no navegador, sem
+  arquivo de áudio. A primeira versão disto inventou nomes próprios
+  ('ambiente', 'batida') e teria exigido um segundo motor de som para
+  tocá-los. O pedido diz "reutilizando o áudio existente", e o motor que
+  existe é bom: tudo entra e sai com rampa, e ele espera o primeiro gesto
+  da pessoa, como o navegador exige.
+
+  `tensao` vai de 0 a 1 e é o que o motor usa para subir o volume do
+  ambiente e, acima de 0,55, começar o coração. Por isso a caçada está em
+  0,8: é onde o coração entra. A suspeita fica em 0,45, logo ABAIXO do
+  corte, de propósito — o coração batendo a cena inteira vira ruído de
+  fundo e, na hora de assustar, não assusta mais.
+*/
 export const EFEITO_DA_FASE = Object.freeze({
   [FASES.EXPLORACAO]: Object.freeze({
     nome: 'Exploração',
     sinal: 'A casa está quieta.',
-    som: 'ambiente',
+    ambiente: 'porao',
+    toque: '',
+    tensao: 0.15,
     /* Tudo clicável. É a cena interativa normal. */
     rotas: Object.freeze([]),
     luz: 'normal',
@@ -67,16 +87,26 @@ export const EFEITO_DA_FASE = Object.freeze({
     nome: 'Suspeita',
     /* O pedido pede exatamente isto: na suspeita, os passos no corredor
        PARAM. O silêncio é o sinal — e por isso ele precisa de uma linha
-       escrita, senão quem está sem som não percebe nada. */
+       escrita, senão quem está sem som não percebe nada.
+       
+       Nenhum `toque` aqui, e isso é a parte sutil: tocar 'passo' na
+       suspeita seria tocar passos justamente na fase em que eles param.
+       O que muda é o AMBIENTE, que cai para o silêncio. */
     sinal: 'Os passos no corredor pararam.',
-    som: 'silencio',
+    ambiente: 'silencio',
+    toque: '',
+    tensao: 0.45,
     rotas: Object.freeze([]),
     luz: 'baixa',
   }),
   [FASES.CACADA]: Object.freeze({
     nome: 'Caçada',
     sinal: 'A maçaneta se move.',
-    som: 'batida',
+    ambiente: 'silencio',
+    /* 'porta' é a porta rangendo devagar — que é o que uma maçaneta
+       girando do outro lado faz. */
+    toque: 'porta',
+    tensao: 0.8,
     /* As três rotas ficam legíveis. Cada uma com risco ou custo
        diferente, em palavras — não em número, porque o número é do
        sistema da mesa e não desta camada. */
@@ -86,7 +116,9 @@ export const EFEITO_DA_FASE = Object.freeze({
   [FASES.RASTRO]: Object.freeze({
     nome: 'Rastro',
     sinal: 'Ficou o cheiro, e o que você escolheu fazer.',
-    som: 'ambiente',
+    ambiente: 'vento',
+    toque: 'estalo',
+    tensao: 0.3,
     rotas: Object.freeze([]),
     luz: 'normal',
   }),
@@ -270,6 +302,40 @@ export function areasAtivas(cena, estado) {
     return todas.filter(a => a.acao !== 'olhar' || a.naCacada === true);
   }
   return todas;
+}
+
+/**
+ * O SOM DE AGORA.
+ *
+ * Cada tela da mesa calcula o próprio som a partir da fase sincronizada,
+ * em vez de o mestre mandar o som por um canal à parte: a fase já viaja,
+ * então mandar o som junto seria mandar a mesma informação duas vezes e
+ * abrir a chance de as duas discordarem.
+ *
+ * `tocadoEm` é o instante da troca de fase, e serve de carimbo: o motor
+ * descarta toque velho, então quem chega atrasado na cena pega o ambiente
+ * que está valendo sem levar na cara a batida que já tocou.
+ *
+ * Pausado, o ambiente continua e o toque não. A pausa é o mestre pensando,
+ * não a casa ficando quieta — cortar o som na pausa avisaria a mesa de que
+ * alguém está mexendo nos controles.
+ */
+export function somDaFase(estado, { silenciado = false, ambienteDaCena = '' } = {}) {
+  if (!estado?.correndo || silenciado) {
+    return { ligado: false, ambiente: 'silencio', toque: '', tocadoEm: 0, tensao: 0 };
+  }
+  const efeito = EFEITO_DA_FASE[estado.fase] || EFEITO_DA_FASE[FASES.EXPLORACAO];
+  return {
+    ligado: true,
+    /* A cena pode ter um ambiente próprio, e ele vale na exploração: um
+       pátio na chuva não vira porão porque a camada ligou. Nas fases de
+       aperto, quem manda é a fase. */
+    ambiente: (estado.fase === FASES.EXPLORACAO && ambienteDaCena)
+      ? String(ambienteDaCena) : efeito.ambiente,
+    toque: estado.pausada ? '' : (efeito.toque || ''),
+    tocadoEm: Number(estado.em) || 0,
+    tensao: efeito.tensao,
+  };
 }
 
 /**

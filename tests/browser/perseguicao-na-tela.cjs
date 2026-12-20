@@ -79,6 +79,34 @@ const quemEstaNoPixel = (seletor) => {
       confere(r.alturaMin >= 44, `"${r.rotulo}" tem alvo de ${r.alturaMin}px`);
     }
 
+    /* O SILENCIAR NÃO PODE ESTAR NO CAMINHO DE NADA.
+       Numa rodada anterior deste projeto um controle de som posto no alto
+       à direita cobriu as abas de condução do mestre, e só apareceu
+       quando uma checagem reclamou que um botão interceptava o clique de
+       outro. Então aqui a conta é explícita: o retângulo do som não
+       encosta no do painel do mestre nem no das rotas. */
+    const encostes = await p.evaluate(() => {
+      const r = sel => document.querySelector(sel)?.getBoundingClientRect() || null;
+      const cruza = (a, b) => Boolean(a && b)
+        && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const som = r('.cps-som');
+      return {
+        temSom: Boolean(som),
+        sobreOMestre: cruza(som, r('.cps-mestre')),
+        sobreAsRotas: cruza(som, r('.cps-rotas')),
+        sobreOSinal: cruza(som, r('.cps-sinal')),
+      };
+    });
+    confere(encostes.temSom, 'o controle de som está na tela');
+    confere(!encostes.sobreOMestre, 'e não encosta no painel do mestre');
+    confere(!encostes.sobreAsRotas, 'nem na faixa das rotas');
+    confere(!encostes.sobreOSinal, 'nem no sinal da fase');
+
+    /* E ele próprio recebe o clique dele. */
+    const noSom = await p.evaluate(quemEstaNoPixel, '.cps-mudo');
+    confere(noSom[0]?.ehEleOuFilho,
+      `o botão de silenciar recebe o próprio clique (${noSom[0]?.quem})`);
+
     /* E o véu, explicitamente, não recebe ponteiro. */
     const veu = await p.evaluate(() => {
       const v = document.querySelector('.cps-veu');

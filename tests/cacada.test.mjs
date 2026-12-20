@@ -184,7 +184,15 @@ test('a mesa inteira conta o mesmo tempo', () => {
   assert.match(mapa, /<Cacada\s+cacada=\{cacadaDaMesa\}/);
   // O relógio vai para a tela de todos; o controle, só para o Mestre.
   assert.match(mapa, /\{ehNoite && \(\s*<Cacada/);
-  assert.match(mapa, /\{ehNoite && masterMode && \(\s*<ComecarCacada/);
+  /* A REGRA, não a forma da linha — ver a nota igual em bilhete.test.mjs.
+     O agrupamento por tarefa inseriu uma condição no meio, e o teste
+     reprovou uma mudança que preservava o que ele queria garantir. */
+  const renderDaCacada = mapa.slice(
+    Math.max(0, mapa.indexOf('<ComecarCacada') - 220),
+    mapa.indexOf('<ComecarCacada'),
+  );
+  assert.match(renderDaCacada, /ehNoite/, 'a caçada só existe na noite');
+  assert.match(renderDaCacada, /masterMode/, 'e quem a começa é o Mestre');
 });
 
 test('sem movimento, o relógio continua', () => {

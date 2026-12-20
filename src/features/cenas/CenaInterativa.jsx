@@ -333,6 +333,9 @@ export default function CenaInterativa({
       <CenaSobPressao
         estado={pressao}
         mestre={mestre}
+        /* O ambiente que a cena declara vale na exploração: um pátio na
+           chuva não vira porão porque a camada ligou. */
+        ambienteDaCena={cena?.som?.ambiente || ''}
         aoTrocarFase={fase => publicar(e => trocarFase(e.correndo ? e : comecar(e), fase))}
         aoAvancar={() => publicar(avancarFase)}
         aoReverter={() => publicar(reverterFase)}

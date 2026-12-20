@@ -132,7 +132,19 @@ test('o papel do jogador filtra pela ficha antes de desenhar', () => {
 test('o bilhete só vai para a tela de quem tem ficha, e não para o mestre', () => {
   const mapa = semComentarios(fonte('src/features/mapa-batalha/BattleMapPage.jsx'));
   assert.match(mapa, /ehNoite && !masterMode && playerSheetId && \(\s*<BilheteSecreto/);
-  assert.match(mapa, /ehNoite && masterMode && \(\s*<EntregarBilhete/);
+  /* A REGRA, não a forma da linha.
+     A versão anterior exigia `ehNoite && masterMode && (` colado no
+     `<EntregarBilhete`. Quando o painel passou a ser agrupado por tarefa,
+     entrou um `controleVisivel('bilhete', grupoAberto) &&` no meio e o
+     teste reprovou uma mudança que preservava exatamente o que ele
+     queria garantir: que o painel é do Mestre. Agora a asserção aceita
+     condições a mais e continua exigindo as duas que importam. */
+  const renderDoBilhete = mapa.slice(
+    Math.max(0, mapa.indexOf('<EntregarBilhete') - 220),
+    mapa.indexOf('<EntregarBilhete'),
+  );
+  assert.match(renderDoBilhete, /ehNoite/, 'o bilhete só existe na noite');
+  assert.match(renderDoBilhete, /masterMode/, 'e o painel de entrega é do Mestre');
 });
 
 test('cada entrega cria um bilhete novo', () => {
