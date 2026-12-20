@@ -121,9 +121,18 @@ test('o brilho das rochas foi para o cenário, não sumiu', () => {
 
 test('a medição ficou escrita no arquivo, com os números', () => {
   /* Um conserto de desempenho sem o número vira folclore: seis meses
-     depois ninguém sabe se ainda vale, e alguém devolve o filtro. */
-  assert.match(css, /200ms/, 'o custo de antes');
-  assert.match(css, /66,6ms|66\.6ms/, 'e o de depois');
-  assert.match(css, /83,3ms|83\.3ms/);
-  assert.match(css, /33,3ms|33\.3ms/);
+     depois ninguém sabe se ainda vale, e alguém devolve o filtro.
+     
+     A asserção pede a FORMA do número e não um valor exato: a primeira
+     versão exigia "66,6ms" literal, e quebrou assim que eu corrigi o
+     comentário para o intervalo medido de verdade. Um teste que obriga o
+     comentário a mentir é pior que nenhum teste. */
+  const numeros = css.match(/\d+(?:[,.]\d+)?ms/g) || [];
+  assert.ok(numeros.length >= 6,
+    `o CSS precisa carregar as medições que justificam o conserto (achei ${numeros.length})`);
+  assert.match(css, /200ms|216ms|183/, 'o custo de antes do fogo');
+  assert.match(css, /83,3ms|83\.3ms/, 'o custo de antes do escarlate');
+  /* E a ressalva sobre a bancada, sem a qual os números prometem demais. */
+  assert.match(css, /v[íi]deo por software|swiftshader/i,
+    'a ressalva de que a bancada não é a máquina do jogador');
 });
