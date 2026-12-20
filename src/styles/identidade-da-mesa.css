@@ -1,0 +1,59 @@
+/*
+  A IDENTIDADE DA MESA, APLICADA NAS TELAS
+
+  As variáveis vêm de App.jsx, que as tira de `CAMPAIGN_THEMES`. Este
+  arquivo é só onde elas encostam no que já existe.
+
+  POR QUE TÃO POUCAS REGRAS: o site já lê `--accent` em 59 lugares e
+  `--linha-mesa` nos painéis. A cor, portanto, já chegava. O que não
+  chegava eram a LETRA e a FORMA — os dois eixos que sobrevivem quando a
+  cor some, num monitor ruim, num projetor de sala ou nos olhos de quem
+  não distingue vermelho de verde.
+
+  Tudo com valor de reserva: uma tela aberta antes de a campanha resolver,
+  ou a Dinastia E (que não recebe tema, por decisão antiga registrada em
+  App.jsx), continua exatamente como está hoje.
+*/
+
+/* A LETRA DOS TÍTULOS. É o que mais se nota e não custa um pixel. */
+html[data-tema-mesa] .immersive-topbar h1,
+html[data-tema-mesa] .immersive-content h1,
+html[data-tema-mesa] .immersive-content h2,
+html[data-tema-mesa] .immersive-content h3,
+html[data-tema-mesa] .grim-nav b,
+html[data-tema-mesa] .mobile-menu-head b {
+  font-family: var(--letra-mesa, 'Cinzel', Georgia, serif);
+}
+
+html[data-tema-mesa] .immersive-content p,
+html[data-tema-mesa] .immersive-content li {
+  font-family: var(--letra-corpo-mesa, 'Crimson Text', Georgia, serif);
+}
+
+/*
+  A FORMA. Canto e régua por mesa.
+
+  Vai nos contêineres, não em tudo: um `border-radius` global pegaria
+  avatares redondos, pontos de mapa e barras de vida, e aí a mesa com
+  canto vivo ficaria com token quadrado. Os seletores abaixo são painéis
+  e cartões, que é onde o canto se lê como material.
+*/
+html[data-tema-mesa] .session-card,
+html[data-tema-mesa] .character-card,
+html[data-tema-mesa] .objective-card,
+html[data-tema-mesa] .journal-card,
+html[data-tema-mesa] .atlas-card,
+html[data-tema-mesa] .turn-card,
+html[data-tema-mesa] .soundtrack-card {
+  border-radius: var(--canto-mesa, 12px);
+}
+
+html[data-tema-mesa] .session-grid {
+  gap: var(--regua-mesa, 12px);
+}
+
+/*
+  O FUNDO E A TINTA já chegam por `--fundo-mesa` e `--ink-mesa`, que as
+  telas antigas leem. Não repito aqui: duas regras pintando a mesma coisa
+  é como uma delas fica para trás na próxima mudança.
+*/

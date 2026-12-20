@@ -1,0 +1,38 @@
+{
+  "cosmico": {
+    "display": "'Cinzel Decorative', 'Cinzel', Georgia, serif",
+    "canto": "10px",
+    "regua": "14px",
+    "bg": "#0B0718"
+  },
+  "sombrio": {
+    "display": "'Cinzel', Georgia, serif",
+    "canto": "4px",
+    "regua": "12px",
+    "bg": "#050406"
+  },
+  "medieval": {
+    "display": "'IM Fell English SC', 'Cinzel', Georgia, serif",
+    "canto": "2px",
+    "regua": "16px",
+    "bg": "#191D27"
+  },
+  "mortalha": {
+    "display": "'IBM Plex Mono', 'Courier New', monospace",
+    "canto": "0px",
+    "regua": "8px",
+    "bg": "#101013"
+  },
+  "veneziano": {
+    "display": "'IM Fell English', Georgia, serif",
+    "canto": "14px",
+    "regua": "18px",
+    "bg": "#22262F"
+  },
+  "moderno": {
+    "display": "'Crimson Text', Georgia, serif",
+    "canto": "7px",
+    "regua": "10px",
+    "bg": "#2C3136"
+  }
+}

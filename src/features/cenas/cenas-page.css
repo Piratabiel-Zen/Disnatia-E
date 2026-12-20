@@ -255,44 +255,43 @@ html[data-motion='reduced'] .cenas-esqueleto {
   background: #0d1018;
 }
 
-/* ── A CARA DO SISTEMA ─────────────────────────────────────────────────
-   A aba Cenários é tela NOVA, então ela já lê as variáveis que
-   core/sistemas/identidade.mjs põe no <html>. As telas antigas não leem —
-   trocá-las é uma mudança visível numa mesa ao vivo, e isso é decisão do
-   Gabriel, não suposição minha.
+/* ── A CARA DA MESA ────────────────────────────────────────────────────
+   Lê as MESMAS variáveis que o resto do site: as do tema da mesa, postas
+   por App.jsx a partir de core/temas.mjs. Houve aqui uma segunda família,
+   `--sis-*`, por sistema — duplicata, e saiu.
 
    O fallback em cada `var()` não é zelo: sem ele, uma tela aberta antes de
-   a campanha resolver nasce sem fundo e sem letra. */
+   a campanha resolver nasce sem fundo e sem letra. E a Dinastia E não
+   recebe tema, por decisão antiga registrada em App.jsx, então para ela o
+   fallback é o estado permanente. */
 .cenas-page {
-  background: var(--sis-fundo, transparent);
-  color: var(--sis-tinta, #e6ddc4);
-  font-size: calc(1rem * var(--sis-escala, 1));
-  line-height: var(--sis-entrelinha, 1.55);
+  background: var(--fundo-mesa, transparent);
+  color: var(--ink-mesa, #e6ddc4);
+  line-height: 1.55;
 }
 
 .cenas-page h2,
 .cenas-page h3,
 .cenas-publico legend {
-  font-family: var(--sis-letra, Cinzel, serif);
-  font-weight: var(--sis-peso, 400);
+  font-family: var(--letra-mesa, Cinzel, serif);
 }
 
 .cenas-aviso,
 .cenas-dica,
 .cenas-rodape small {
-  font-family: var(--sis-letra-corpo, 'Crimson Text', Georgia, serif);
+  font-family: var(--letra-corpo-mesa, 'Crimson Text', Georgia, serif);
 }
 
 .cenas-page button,
 .cenas-rascunho input,
 .cenas-rascunho select,
 .cenas-publico {
-  border-radius: var(--sis-canto, 3px);
+  border-radius: var(--canto-mesa, 3px);
 }
 
 .cenas-lista,
 .cenas-rascunho,
-.cenas-modelos { gap: var(--sis-regua, 10px); }
+.cenas-modelos { gap: var(--regua-mesa, 10px); }
 
 .cenas-acao,
-.cenas-page button { border-color: color-mix(in srgb, var(--sis-realce, #c9a961) 50%, transparent); }
+.cenas-page button { border-color: color-mix(in srgb, var(--accent, #c9a961) 50%, transparent); }

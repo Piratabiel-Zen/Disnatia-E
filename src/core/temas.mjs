@@ -18,6 +18,32 @@
 //   bg / superficie      o fundo e o painel que mora sobre ele
 //   linha                a divisória, que é o que dá sensação de material
 //   ink                  o texto
+//   display / body       as duas letras da mesa
+//   canto / regua        o raio dos cantos e a folga do espaçamento
+//
+// O DEGRAU QUE FALTAVA: ESCALA DE CINZA.
+//
+// As paletas já se distinguiam por cor — esse conserto está feito e está
+// comentado acima. Medindo, porém, elas NÃO se distinguiam sem cor: onze
+// dos quinze pares de fundo ficavam a menos de 0,005 de luminância um do
+// outro, `mortalha` e `veneziano` eram idênticos (0,0000), e os seis usavam
+// a MESMA letra de display. Em escala de cinza, uma mesa de CAIN e uma de
+// One Shot eram a mesma tela.
+//
+// Isso importa fora da teoria: matiz é a primeira coisa que some num
+// monitor ruim, num projetor de sala e nos olhos de quem não distingue
+// vermelho de verde — uma pessoa em doze.
+//
+// E não dá para resolver só no fundo: seis telas quase pretas não cabem
+// numa escada de luminância sem que três delas deixem de ser escuras. Então
+// a diferença passa a morar em TRÊS eixos, e cada mesa precisa diferir das
+// outras em pelo menos dois:
+//
+//   CLARIDADE  o fundo, espalhado o quanto o clima de cada uma permite
+//   LETRA      famílias de desenho distinto, todas já carregadas pelo site
+//   FORMA      o canto e a régua de espaçamento
+//
+// `tests/temas-em-escala-de-cinza.test.mjs` é quem cobra isso.
 export const CAMPAIGN_THEMES = {
   // O visual da Dinastia E: roxo cósmico sobre índigo, com estrelas.
   cosmico: {
@@ -31,9 +57,11 @@ export const CAMPAIGN_THEMES = {
     superficie: '#140C26',
     linha: '#2A1D44',
     ink: '#C8B8A0',
-    display: "'Cinzel', Georgia, serif",
+    display: "'Cinzel Decorative', 'Cinzel', Georgia, serif",
     body: "'Crimson Text', Georgia, serif",
     background: 'cosmic',
+    canto: '10px',
+    regua: '14px',
   },
   // Vermelho de verdade: sangue sobre quase-preto, com o branco entrando
   // como luz de lâmpada em sala de interrogatório. Alto contraste de
@@ -45,13 +73,15 @@ export const CAMPAIGN_THEMES = {
     accentSoft: '#FF4D5E',
     contraste: '#F2F0EE',
     contrasteSoft: '#FFFFFF',
-    bg: '#0A0708',
+    bg: '#050406',
     superficie: '#150C0E',
     linha: '#3A1A1F',
     ink: '#EDE7E4',
     display: "'Cinzel', Georgia, serif",
     body: "'Crimson Text', Georgia, serif",
     background: 'smoke',
+    canto: '4px',
+    regua: '12px',
   },
   // O dourado é a parte medieval; o azul é a parte mágica. O fundo puxa para
   // o azul-noite para que o ouro tenha onde brilhar — ouro sobre marrom vira
@@ -63,13 +93,15 @@ export const CAMPAIGN_THEMES = {
     accentSoft: '#EBC97A',
     contraste: '#4E8FD4',
     contrasteSoft: '#9DC4ED',
-    bg: '#0E1118',
+    bg: '#191D27',
     superficie: '#141A26',
     linha: '#2A3448',
     ink: '#D6C7A6',
-    display: "'Cinzel', Georgia, serif",
+    display: "'IM Fell English SC', 'Cinzel', Georgia, serif",
     body: "'Crimson Text', Georgia, serif",
     background: 'parchment',
+    canto: '2px',
+    regua: '16px',
   },
   // Vitoriano sombrio: organização ocultista com investigação. O carmesim é o
   // acento e o bronze é a estrutura — e o fundo puxa para o azul da água
@@ -104,11 +136,13 @@ export const CAMPAIGN_THEMES = {
     bronze: '#8B8477',
     contraste: '#8B8477',
     contrasteSoft: '#C9C2B4',
-    bg: '#09090A',
+    bg: '#101013',
     superficie: '#121214',
     linha: '#242427',
     ink: '#C8C6C2',
-    display: "'Cinzel', Georgia, serif",
+    display: "'IBM Plex Mono', 'Courier New', monospace",
+    canto: '0px',
+    regua: '8px',
   },
 
   veneziano: {
@@ -119,13 +153,15 @@ export const CAMPAIGN_THEMES = {
     bronze: '#8CA0C4',
     contraste: '#3E6FC4',
     contrasteSoft: '#8FB2E8',
-    bg: '#070910',
+    bg: '#22262F',
     superficie: '#0F1320',
     linha: '#232C42',
     ink: '#D4D7E0',
-    display: "'Cinzel', Georgia, serif",
+    display: "'IM Fell English', Georgia, serif",
     body: "'Crimson Text', Georgia, serif",
     background: 'smoke',
+    canto: '14px',
+    regua: '18px',
   },
   // Pastel de dia útil: verde-sálvia, areia e papel. É a única atmosfera que
   // não tenta criar clima nenhum — e é esse o clima.
@@ -136,13 +172,15 @@ export const CAMPAIGN_THEMES = {
     accentSoft: '#BCDAD4',
     contraste: '#E8C9A0',
     contrasteSoft: '#F5E4CC',
-    bg: '#14181A',
+    bg: '#2C3136',
     superficie: '#1D2325',
     linha: '#313A3C',
     ink: '#D8DEDC',
-    display: "'Cinzel', Georgia, serif",
+    display: "'Crimson Text', Georgia, serif",
     body: "'Crimson Text', Georgia, serif",
     background: 'quiet',
+    canto: '7px',
+    regua: '10px',
   },
 };
 

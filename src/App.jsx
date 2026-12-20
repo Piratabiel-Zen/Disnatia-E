@@ -3,13 +3,14 @@ import { onSnapshot } from './adventure/sharedSnapshot';
    mesmo motivo: é uma só para o site inteiro, e cada tela que apaga alguma
    coisa a chama por `confirmarExclusao(nome)` em vez de montar a sua. */
 import Confirmacao from './core/confirmacao.jsx';
-import { aplicarIdentidade } from './core/sistemas/identidade.mjs';
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { doc} from "firebase/firestore";
 import { db } from "./core/firebase";
 import { ATMOSPHERES } from "./data/gameData";
 
 import "./styles/global.css";
+/* Depois do global, para encostar nas regras dele e não ser sobrescrita. */
+import "./styles/identidade-da-mesa.css";
 import "./styles/livro.css";
 import "./experience/experience.css";
 import "./experience/access.css";
@@ -144,7 +145,11 @@ export default function App(){
     const raiz = document.documentElement;
     const nomes = ['--accent', '--accent-soft', '--bronze', '--ink-mesa',
                    '--contraste-mesa', '--contraste-claro-mesa',
-                   '--superficie-mesa', '--linha-mesa', '--fundo-mesa'];
+                   '--superficie-mesa', '--linha-mesa', '--fundo-mesa',
+                   /* Os três eixos que sobrevivem à escala de cinza. Cor
+                      some em monitor ruim, em projetor e para quem não
+                      distingue vermelho de verde; letra e forma não. */
+                   '--letra-mesa', '--letra-corpo-mesa', '--canto-mesa', '--regua-mesa'];
     // `primary !== false` era o MESMO engano de sempre, e este foi o último a
     // sobrar: mesa nenhuma guarda o campo `primary`, então `!== false` dava
     // verdadeiro em toda mesa e esta linha APAGAVA o tema em vez de aplicá-lo.
@@ -168,6 +173,10 @@ export default function App(){
     if (theme.superficie) raiz.style.setProperty('--superficie-mesa', theme.superficie);
     if (theme.linha) raiz.style.setProperty('--linha-mesa', theme.linha);
     raiz.style.setProperty('--fundo-mesa', theme.bg);
+    if (theme.display) raiz.style.setProperty('--letra-mesa', theme.display);
+    if (theme.body) raiz.style.setProperty('--letra-corpo-mesa', theme.body);
+    if (theme.canto) raiz.style.setProperty('--canto-mesa', theme.canto);
+    if (theme.regua) raiz.style.setProperty('--regua-mesa', theme.regua);
     raiz.dataset.temaMesa = temaDaMesa(campaign);
   }, [campaign?.id, campaign?.primary, campaign?.theme, campaign?.name, theme]);
   const baseAtm = ATMOSPHERES[atmosphere] || ATMOSPHERES.neutro;
@@ -220,22 +229,12 @@ export default function App(){
     setCampaign(chosen);
   },[]);
 
-  /*
-    A IDENTIDADE DO SISTEMA, aplicada como variáveis no <html>.
-
-    Isto NÃO muda a cara de nenhuma mesa que já roda, e é de propósito: o
-    pedido diz "sem alterar a experiência das campanhas existentes por
-    padrão". O que entra aqui é só o vocabulário — `--sis-fundo`,
-    `--sis-letra`, `--sis-canto` e o atributo `data-sistema`. Nenhuma tela
-    antiga lê essas variáveis, então nada muda de aparência hoje; as telas
-    novas leem, e por isso já nascem com a cara do sistema da mesa.
-
-    Trocar as telas antigas para lerem daqui é uma mudança VISÍVEL numa
-    mesa ao vivo. Fica para uma decisão sua, não para uma suposição minha.
-  */
-  useEffect(() => {
-    if (campaign) aplicarIdentidade(campaign.sistema || 'dinastia-e');
-  }, [campaign?.id, campaign?.sistema]);
+  /* A identidade visual da mesa é aplicada logo abaixo, junto com o tema:
+     `--accent`, `--fundo-mesa`, `--letra-mesa`, `--canto-mesa`. Houve aqui
+     um segundo conjunto de variáveis, `--sis-*`, por SISTEMA — duplicata
+     do tema, que é por MESA. Saiu: duas fontes pintando as mesmas telas
+     terminam com uma delas desatualizada, e `--accent` aparece em 59
+     lugares do CSS. Ver o cabeçalho de core/sistemas/identidade.mjs. */
 
   // Voltar para a lista de mesas: desloga da mesa atual e esquece a escolha.
   const leaveCampaign = useCallback(() => {
