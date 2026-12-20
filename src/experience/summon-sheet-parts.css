@@ -16,7 +16,7 @@
   box-shadow:0 0 5px color-mix(in srgb,var(--attr-color) 30%,transparent);
 }
 .summon-attr-dots button:hover{border-color:var(--attr-color)}
-.summon-attr-value{font-size:10px;color:rgba(255,255,255,.22);min-width:14px;text-align:right}
+.summon-attr-value{font-size:10px;color:rgba(255,255,255,.56);min-width:14px;text-align:right}
 .summon-attr-bonus{
   font:700 10px 'Cinzel',Georgia,serif;min-width:24px;text-align:center;border-radius:4px;padding:1px 3px;
   color:rgba(255,255,255,.12);border:1px solid transparent;

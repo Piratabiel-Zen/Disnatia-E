@@ -23,7 +23,7 @@
 @media(min-width:960px){.pecados-corpo{grid-template-columns:minmax(230px,300px) minmax(0,1fr);align-items:start}}
 
 .pecados-lista{list-style:none;margin:0;padding:0;display:grid;gap:5px}
-.pecados-vazio{padding:18px;font:italic 14px/1.6 'Crimson Text',Georgia,serif;color:rgba(255,255,255,.34)}
+.pecados-vazio{padding:18px;font:italic 14px/1.6 'Crimson Text',Georgia,serif;color:rgba(255,255,255,.56)}
 .pecados-item{
   position:relative;width:100%;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;
   padding:12px 13px 14px;border-radius:7px;overflow:hidden;
@@ -42,7 +42,7 @@
 }
 .pecados-item span{display:grid;gap:2px;min-width:0}
 .pecados-item b{font:500 14px/1.3 'Cinzel',serif;color:#DED3C0;overflow:hidden;text-overflow:ellipsis}
-.pecados-item em{font:400 10px/1.3 'IBM Plex Mono',monospace;font-style:normal;letter-spacing:.08em;color:rgba(255,255,255,.34)}
+.pecados-item em{font:400 10px/1.3 'IBM Plex Mono',monospace;font-style:normal;letter-spacing:.08em;color:rgba(255,255,255,.56)}
 /* Quanto da caçada foi descoberto. Só o Mestre vê. */
 .pecados-item>u{
   position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.05);
@@ -82,7 +82,7 @@
 
 .pecados-rotulo{
   font:600 9px/1 'Cinzel',serif;letter-spacing:.22em;text-transform:uppercase;
-  color:rgba(255,255,255,.32);
+  color:rgba(255,255,255,.56);
 }
 .pecados-campo{display:grid;gap:5px}
 .pecados-campo p{margin:0;font:400 15px/1.68 'Crimson Text',Georgia,serif;color:#D2C8B6;max-width:64ch;white-space:pre-wrap}
@@ -124,7 +124,7 @@
   border:1px solid rgba(196,65,79,.5);background:transparent;border-radius:3px;
 }
 .pecados-cortes button[data-cheio="sim"]{background:#8E1F2B;border-color:#C4414F}
-.pecados-nota{margin:0;font:400 12px/1.6 'Crimson Text',Georgia,serif;color:rgba(255,255,255,.38)}
+.pecados-nota{margin:0;font:400 12px/1.6 'Crimson Text',Georgia,serif;color:rgba(255,255,255,.56)}
 .pecados-talisma-tamanho{
   display:flex;align-items:center;gap:9px;
   font:600 9px/1 'Cinzel',serif;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.3);
@@ -169,7 +169,7 @@
 }
 .pecados-executar:hover{background:rgba(142,31,43,.5)}
 .pecados-remover{
-  background:none;border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.36);
+  background:none;border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.56);
   padding:7px 13px;border-radius:6px;cursor:pointer;
   font-family:'Cinzel',serif;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
 }
@@ -197,7 +197,7 @@
 .pecados-criatura img{width:100%;height:100%;object-fit:cover;display:block}
 .pecados-criatura>span{
   font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;
-  color:var(--tinta-fraca,#7E7466);
+  color:var(--tinta-fraca,#8C8171);
 }
 .pecados-criatura-acoes{
   position:absolute;right:7px;bottom:7px;display:flex;gap:6px;

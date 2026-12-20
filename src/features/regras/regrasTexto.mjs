@@ -107,9 +107,9 @@ export function regraCombina(regra, termo) {
 }
 
 export const CATEGORIAS = [
-  { id: 'todas', rotulo: 'Tudo', icone: '✦' },
-  { id: 'sistema', rotulo: 'Sistema', icone: '📜' },
-  { id: 'Combate', rotulo: 'Combate', icone: '⚔️' },
-  { id: 'Mecânicas', rotulo: 'Mecânicas', icone: '🎲' },
-  { id: 'Status', rotulo: 'Estados', icone: '❤️' },
+  { id: 'todas', rotulo: 'Tudo', icone: 'simbolo' },
+  { id: 'sistema', rotulo: 'Sistema', icone: 'pergaminho' },
+  { id: 'Combate', rotulo: 'Combate', icone: 'combate' },
+  { id: 'Mecânicas', rotulo: 'Mecânicas', icone: 'dado' },
+  { id: 'Status', rotulo: 'Estados', icone: 'vida' },
 ];

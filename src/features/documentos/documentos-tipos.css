@@ -141,7 +141,7 @@
 .doc-foto-moldura img{width:100%;display:block;background:#15120F}
 .doc-foto-vazia{
   display:grid;place-items:center;min-height:190px;padding:20px;text-align:center;
-  background:#1A1714;color:#7E7466;
+  background:#1A1714;color:#8C8171;
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;
   letter-spacing:.1em;border:1px dashed #3A332B;
 }
@@ -215,7 +215,7 @@ html[data-motion="reduced"] .doc-gravacao-carretel{animation:none}
 .doc-gravacao-aviso{
   margin:13px 0 9px;padding-bottom:7px;border-bottom:1px solid var(--borda-mesa);
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:8.5px;
-  letter-spacing:.26em;text-transform:uppercase;color:#7E7466;
+  letter-spacing:.26em;text-transform:uppercase;color:#8C8171;
 }
 .doc-gravacao-texto{
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12.5px;

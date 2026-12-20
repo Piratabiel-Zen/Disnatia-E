@@ -21,13 +21,13 @@
 //     da mesa acaba numa sessão.
 
 export const TIPOS_DE_CARTAO = Object.freeze([
-  { id: 'pista', nome: 'Pista', cor: '#A98045', icone: '◆' },
-  { id: 'suspeito', nome: 'Suspeito', cor: '#8E1F2B', icone: '✦' },
-  { id: 'local', nome: 'Local', cor: '#4E7B8E', icone: '◉' },
-  { id: 'documento', nome: 'Documento', cor: '#8A7A5E', icone: '▤' },
-  { id: 'evento', nome: 'Evento', cor: '#6F5B8E', icone: '◈' },
-  { id: 'teoria', nome: 'Teoria', cor: '#5E7F5E', icone: '✎' },
-  { id: 'fotografia', nome: 'Fotografia', cor: '#7E8CA8', icone: '▣' },
+  { id: 'pista', nome: 'Pista', cor: '#A98045', icone: 'pista' },
+  { id: 'suspeito', nome: 'Suspeito', cor: '#8E1F2B', icone: 'suspeito' },
+  { id: 'local', nome: 'Local', cor: '#4E7B8E', icone: 'local' },
+  { id: 'documento', nome: 'Documento', cor: '#8A7A5E', icone: 'pagina' },
+  { id: 'evento', nome: 'Evento', cor: '#6F5B8E', icone: 'evento' },
+  { id: 'teoria', nome: 'Teoria', cor: '#5E7F5E', icone: 'teoria' },
+  { id: 'fotografia', nome: 'Fotografia', cor: '#7E8CA8', icone: 'fotografia' },
 ]);
 
 /** Cartões que carregam imagem em vez de texto. */

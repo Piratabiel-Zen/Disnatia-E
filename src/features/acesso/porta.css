@@ -20,7 +20,7 @@
 .porta-abas button{
   background:none;border:0;cursor:pointer;padding:4px 9px;
   font:600 10px/1 'Cinzel',serif;letter-spacing:.12em;text-transform:uppercase;
-  color:rgba(255,255,255,.34);border-bottom:1px solid transparent;
+  color:rgba(255,255,255,.56);border-bottom:1px solid transparent;
 }
 .porta-abas button[data-ativa="true"]{color:#E8D9B8;border-bottom-color:#C9A96E}
 
@@ -32,7 +32,7 @@
 .porta-campo{display:grid;gap:4px}
 .porta-campo>span{
   font:600 9px/1 'Cinzel',serif;letter-spacing:.18em;text-transform:uppercase;
-  color:rgba(255,255,255,.34);
+  color:rgba(255,255,255,.56);
 }
 .porta-campo input{
   background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.1);
@@ -62,7 +62,7 @@
 .porta-ou i{flex:1;height:1px;background:rgba(255,255,255,.1)}
 .porta-ou span{
   font:600 9px/1 'Cinzel',serif;letter-spacing:.2em;text-transform:uppercase;
-  color:rgba(255,255,255,.26);
+  color:rgba(255,255,255,.56);
 }
 
 .porta-google{

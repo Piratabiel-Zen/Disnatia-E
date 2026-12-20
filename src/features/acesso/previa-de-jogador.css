@@ -32,7 +32,7 @@ body:has(.previa-barra) .adventure-shell{padding-top:46px;box-sizing:border-box}
 /* O botão que entra na prévia, na fileira de fichas. */
 .registro-espiar{
   margin-left:auto;padding:4px 9px;border-radius:3px;cursor:pointer;
-  background:transparent;border:1px solid var(--linha-forte,#4A3E31);color:var(--tinta-fraca,#7E7466);
+  background:transparent;border:1px solid var(--linha-forte,#4A3E31);color:var(--tinta-fraca,#8C8171);
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:8.5px;
   letter-spacing:.14em;text-transform:uppercase;
 }

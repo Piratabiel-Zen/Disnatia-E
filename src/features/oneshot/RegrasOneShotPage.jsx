@@ -4,6 +4,7 @@ import Emblema from './Emblema.jsx';
 import './paginas-one-shot.css';
 import './regras-one-shot.css';
 import { useBuscaAdiada } from '../../core/useBuscaAdiada';
+import Icone from '../../core/Icone.jsx';
 
 /**
  * O LIVRO DA NOITE
@@ -122,14 +123,14 @@ export default function RegrasOneShotPage() {
                   type="button" disabled={!anterior}
                   onClick={() => anterior && setAbertoId(anterior.id)}
                 >
-                  {anterior ? `← ${anterior.titulo}` : '← início'}
+                  <><Icone nome="antes" tamanho={14}/>{anterior ? ` ${anterior.titulo}` : ' início'}</>
                 </button>
                 <span className="osr-conta">{indice + 1} de {capitulos.length}</span>
                 <button
                   type="button" className="osr-adiante" disabled={!proximo}
                   onClick={() => proximo && setAbertoId(proximo.id)}
                 >
-                  {proximo ? `${proximo.titulo} →` : 'fim do livro'}
+                  <>{proximo ? `${proximo.titulo} ` : 'fim do livro'}{proximo && <Icone nome="depois" tamanho={14}/>}</>
                 </button>
               </footer>
             </article>

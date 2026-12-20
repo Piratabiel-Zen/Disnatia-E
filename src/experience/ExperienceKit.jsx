@@ -244,7 +244,7 @@ export function ExperienceProvider({ children, tab, masterMode, playerSheetId=''
     const next=mergeSessionContext(session,payload);
     writeSessionCache(next);setSession(next);
     await setDoc(docIn('config','session'),payload,{merge:true});
-    await addJournal('A sessão foi encerrada.','session',{icon:'◌',color:'#6A5A7A',memory:true});
+    await addJournal('A sessão foi encerrada.','session',{icon:'◌',color:'#867498',memory:true});
   },[session,addJournal]);
 
   const setAtmosphere=useCallback(async key=>{
@@ -322,7 +322,7 @@ export function ExperienceProvider({ children, tab, masterMode, playerSheetId=''
 
   const endCombat=useCallback(async()=>{
     const ts=Date.now();await Promise.all([setDoc(docIn('config','combat'),{active:false,endedAt:ts,updatedAt:ts,revision:ts},{merge:true}),setDoc(docIn('config','combat_state'),{turnIdx:0,round:1,updatedAt:ts,revision:ts},{merge:true})]);
-    await addJournal('Combate encerrado.','combat',{icon:'⚔',color:'#6A5A7A',memory:true});
+    await addJournal('Combate encerrado.','combat',{icon:'⚔',color:'#867498',memory:true});
   },[addJournal]);
 
   const addAtlasDiscovery=useCallback(async entry=>{

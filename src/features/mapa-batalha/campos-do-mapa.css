@@ -37,7 +37,7 @@
   outline:none;border-color:var(--contraste-mesa,#A855F7);
   box-shadow:0 0 0 2px color-mix(in srgb,var(--contraste-mesa,#A855F7) 22%,transparent);
 }
-.mapa-campo select:hover,.mapa-campo input:hover{border-color:rgba(255,255,255,.26)}
+.mapa-campo select:hover,.mapa-campo input:hover{border-color:rgba(255,255,255,.56)}
 /* As opções vêm do sistema: forçar a cor evita texto branco em fundo branco
    nos navegadores que herdam a cor do select. */
 .mapa-campo option,.mapa-campo optgroup{background:#0B0D17;color:#D8CEC0}

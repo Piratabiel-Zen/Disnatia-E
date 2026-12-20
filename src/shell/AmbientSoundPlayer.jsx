@@ -372,14 +372,14 @@ export default function AmbientSoundPlayer({ masterMode, immersive = false }) {
                 padding: '5px 10px', borderRadius: 16, fontFamily: 'Cinzel,serif', fontSize: 10.5, letterSpacing:'0.03em',
                 border: `1px solid ${activeCategory === c.id ? c.color + '77' : 'rgba(255,255,255,0.09)'}`,
                 background: activeCategory === c.id ? `${c.color}18` : 'rgba(255,255,255,0.02)',
-                color: activeCategory === c.id ? c.color : '#6A5A7A', cursor: 'pointer', transition:'all 0.15s',
+                color: activeCategory === c.id ? c.color : '#867498', cursor: 'pointer', transition:'all 0.15s',
               }}>{c.icon} {c.label}</button>
             ))}
           </div>
 
           <div style={{ overflowY: 'auto', flex:1, marginBottom: 10, display:'flex', flexDirection:'column', gap:9 }}>
             {visibleTracks.length === 0 && (
-              <div style={{ fontSize: 11, color: '#4A4050', fontFamily: 'Cinzel,serif', textAlign: 'center', padding: '14px 0', fontStyle:'italic' }}>Nenhuma música nesta categoria ainda.</div>
+              <div style={{ fontSize: 11, color: '#867590', fontFamily: 'Cinzel,serif', textAlign: 'center', padding: '14px 0', fontStyle:'italic' }}>Nenhuma música nesta categoria ainda.</div>
             )}
             {visibleTracks.map(track => {
               const isCurrent = current?.playing && (track.spotifyUri ? current?.spotifyUri === track.spotifyUri : current?.videoId === track.videoId);
@@ -408,7 +408,7 @@ export default function AmbientSoundPlayer({ masterMode, immersive = false }) {
             <button onClick={stopAll} style={{ marginTop: 10, width: '100%', padding: '7px', borderRadius: 8, border: '1px solid rgba(232,25,60,0.3)', background: 'rgba(232,25,60,0.08)', color: '#E8193C', cursor: 'pointer', fontFamily: 'Cinzel,serif', fontSize: 11, flexShrink:0 }}>⏹ Parar música para todos</button>
           )}
 
-          <div style={{ marginTop: 10, fontSize: 9, color: '#4A4050', fontFamily: 'Cinzel,serif', lineHeight: 1.6, flexShrink:0 }}>O YouTube sincroniza e toca para todos. No Spotify, cada jogador inicia a reprodução nos controles do player; a faixa selecionada é compartilhada.</div>
+          <div style={{ marginTop: 10, fontSize: 9, color: '#867590', fontFamily: 'Cinzel,serif', lineHeight: 1.6, flexShrink:0 }}>O YouTube sincroniza e toca para todos. No Spotify, cada jogador inicia a reprodução nos controles do player; a faixa selecionada é compartilhada.</div>
         </div>,
         document.body
       )}

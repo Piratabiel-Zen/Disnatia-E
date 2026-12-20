@@ -245,12 +245,12 @@ function DiceWidget({ access }) {
             {facesPossiveis.map(d => <button key={d} onClick={()=>{setDice(d);setResult(null);}} style={{padding:'6px 0', borderRadius:6, border:`1px solid ${dice===d?'rgba(168,85,247,0.6)':'rgba(255,255,255,0.1)'}`, background:dice===d?'rgba(168,85,247,0.2)':'rgba(255,255,255,0.03)', color:dice===d?'#fff':'#9A8A7A', fontFamily:'Cinzel,serif', fontSize:12, cursor:'pointer', transition:'all 0.2s'}}>D{d}</button>)}
           </div>
           {facesPossiveis.length === 1 && regrasDeDados.resumo && (
-            <p style={{margin:'-4px 0 12px', fontSize:10.5, lineHeight:1.5, color:'#7B6D8A', fontFamily:'Cinzel,serif'}}>
+            <p style={{margin:'-4px 0 12px', fontSize:10.5, lineHeight:1.5, color:'#837592', fontFamily:'Cinzel,serif'}}>
               {regrasDeDados.resumo}
             </p>
           )}
           <div style={{display:'flex', alignItems:'center', gap:10, marginBottom:10}}>
-            <label style={{fontSize:11, color:'#7B6D8A', fontFamily:'Cinzel,serif'}}>Quantidade</label>
+            <label style={{fontSize:11, color:'#837592', fontFamily:'Cinzel,serif'}}>Quantidade</label>
             <div style={{display:'flex', gap:5, marginLeft:'auto'}}>
               {quantidadesPossiveis.map(n => <button key={n} onClick={()=>{if(!physicalRolling){setCount(n);setResult(null);}}} style={{width:31,height:28,borderRadius:7,border:`1px solid ${count===n?'rgba(168,85,247,.65)':'rgba(255,255,255,.1)'}`,background:count===n?'rgba(168,85,247,.2)':'rgba(255,255,255,.03)',color:count===n?'#fff':'#8A7A92',fontFamily:'Cinzel,serif',cursor:'pointer'}}>{n}</button>)}
             </div>
@@ -289,7 +289,7 @@ function DiceWidget({ access }) {
             </div>
           ) : (
             <div style={{display:'flex', alignItems:'center', gap:10, marginBottom:16}}>
-              <label style={{fontSize:11, color:'#7B6D8A', fontFamily:'Cinzel,serif'}}>Bônus</label>
+              <label style={{fontSize:11, color:'#837592', fontFamily:'Cinzel,serif'}}>Bônus</label>
               <input type="number" value={bonus} onChange={e=>setBonus(Number(e.target.value))} style={{flex:1, textAlign:'center', padding:'4px', fontSize:14}} />
             </div>
           )}

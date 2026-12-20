@@ -20,7 +20,7 @@
   --bronze:var(--contraste-mesa,#A98045);
   --bronze-claro:var(--contraste-claro-mesa,#D4AC6E);
   --tinta:var(--ink-mesa,#CEC4B4);
-  --tinta-fraca:#7E7466;
+  --tinta-fraca:#8C8171;
   --mono:'IBM Plex Mono','SF Mono',ui-monospace,'Courier New',monospace;
   --titulo:'Cinzel',Georgia,serif;
 
@@ -147,7 +147,7 @@
 .registro-comando{margin:-4px 0 14px}
 .registro-comando>button{
   padding:5px 11px;border-radius:3px;cursor:pointer;background:transparent;
-  border:1px dashed var(--linha-forte,#4A3E31);color:var(--tinta-fraca,#7E7466);
+  border:1px dashed var(--linha-forte,#4A3E31);color:var(--tinta-fraca,#8C8171);
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9px;
   letter-spacing:.14em;text-transform:uppercase;
 }

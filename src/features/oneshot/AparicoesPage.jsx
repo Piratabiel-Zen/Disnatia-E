@@ -20,6 +20,7 @@ import {
 } from './aparicoes.mjs';
 import './paginas-one-shot.css';
 import './aparicoes.css';
+import Icone from '../../core/Icone.jsx';
 
 /**
  * APARIÇÕES
@@ -191,7 +192,7 @@ export default function AparicoesPage() {
                         <img src={a.imagem} alt={a.titulo || ''} loading="lazy" decoding="async" />
                       </button>
                     )
-                    : <div className="apa-sem-imagem">{tipoDaAparicao(a.tipo).icone}</div>}
+                    : <div className="apa-sem-imagem"><Icone nome={tipoDaAparicao(a.tipo).icone} tamanho={26}/></div>}
                   <figcaption>
                     <b>{a.titulo || tipoDaAparicao(a.tipo).nome}</b>
                     {a.descricao && <p>{a.descricao}</p>}
@@ -218,7 +219,7 @@ export default function AparicoesPage() {
       <div className="apa-criar">
         {TIPOS_DE_APARICAO.map(t => (
           <button key={t.id} type="button" onClick={() => criar(t.id)} title={t.resumo}>
-            <span>{t.icone}</span>{t.nome}
+            <Icone nome={t.icone} tamanho={16}/>{t.nome}
           </button>
         ))}
       </div>
@@ -233,7 +234,7 @@ export default function AparicoesPage() {
             if (!quantos) return null;
             return (
               <button key={t.id} type="button" data-ativo={filtro === t.id ? 'sim' : 'nao'} onClick={() => setFiltro(t.id)}>
-                {t.icone} {t.nome} <em>{quantos}</em>
+                <Icone nome={t.icone} tamanho={15}/> {t.nome} <em>{quantos}</em>
               </button>
             );
           })}
@@ -268,7 +269,7 @@ export default function AparicoesPage() {
             <button type="button" className="apa-linha" onClick={() => setAbertaId(atual => (atual === String(a.id) ? null : String(a.id)))}>
               {a.imagem
                 ? <img src={a.imagem} alt="" className="apa-mini" loading="lazy" decoding="async" />
-                : <span className="apa-mini apa-mini-vazia">{tipoDaAparicao(a.tipo).icone}</span>}
+                : <span className="apa-mini apa-mini-vazia"><Icone nome={tipoDaAparicao(a.tipo).icone} tamanho={14}/></span>}
               <span className="apa-nomes">
                 <b>{a.titulo || `${tipoDaAparicao(a.tipo).nome} sem título`}</b>
                 <em>{quemVe(a, nomePorUid)}</em>

@@ -289,7 +289,7 @@ html[data-motion="reduced"] .chronicles-reading .chronicles-memory,html[data-mot
 .chronicles-participant{display:grid;justify-items:center;gap:5px;min-width:48px;max-width:68px}
 .chronicles-participant-orb{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--participant-color) 72%,transparent);background:radial-gradient(circle at 34% 27%,rgba(255,255,255,.12),rgba(8,7,17,.96) 62%);box-shadow:0 0 0 3px color-mix(in srgb,var(--participant-color) 6%,transparent),0 7px 18px rgba(0,0,0,.28);font:600 13px 'Cinzel',serif;color:#e9e1ec}
 .chronicles-participant small{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font:600 7px/1.25 'Cinzel',serif;letter-spacing:.03em;color:#807583}
-.chronicles-empty-participants,.chronicles-participants-hint{font-size:10px;color:#6f6573}.chronicles-participants-hint{margin-top:9px}
+.chronicles-empty-participants,.chronicles-participants-hint{font-size:10px;color:#847889}.chronicles-participants-hint{margin-top:9px}
 .chronicles-participants-input{border-color:rgba(168,85,247,.22)!important;background:rgba(255,255,255,.025)!important}
 .chronicles-timeline{gap:8px!important}.chronicles-timeline-row{grid-template-columns:18px 1fr!important;gap:9px!important;color:#9a8f9e!important}.chronicles-timeline-dot{width:18px!important;height:18px!important;box-shadow:none!important;background:rgba(124,58,237,.72)!important}
 .chronicles-editor{border-color:rgba(168,85,247,.17)!important;background:rgba(8,5,16,.94)!important;box-shadow:0 16px 42px rgba(0,0,0,.22)!important}
@@ -356,4 +356,66 @@ html[data-motion="reduced"] .chronicles-reading .chronicles-memory,html[data-mot
 @media(max-width:720px){
   .ambient-palco{left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));justify-items:center}
   .ambient-palco-aviso{max-width:none;text-align:center}
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   O PISO DO DEDO
+
+   A revisão de design mediu quinze telas: os alvos iam de 23 a 33 pixels,
+   contra um piso de 44. Nenhuma página passava.
+
+   Num site comum isso seria irritação. Aqui o erro acontece no meio de uma
+   cena, na frente da mesa inteira — e na bolsa de itens errar significa
+   revelar um item para a pessoa errada, o que não tem desfazer porque ela
+   já viu.
+
+   REGRA GLOBAL EM VEZ DE QUARENTA E CINCO REMENDOS. Remendo um a um
+   envelhece: a próxima tela nasce com os mesmos 23 pixels e ninguém
+   percebe até alguém errar o dedo. `tests/browser/piso-de-legibilidade.cjs`
+   cobra isto em toda página.
+
+   `min-height` e não `height`: o conteúdo continua mandando quando ele é
+   maior, e nada é espremido.
+
+   O QUE FICA DE FORA, e por quê:
+
+   · LINK DENTRO DE TEXTO CORRIDO. A própria WCAG isenta alvo embutido em
+     linha de texto, e com razão: esticar um link no meio de uma frase
+     rasga o parágrafo. O dedo acha pelo contexto da frase.
+   · CAIXA DE MARCAR E BOTÃO DE RÁDIO. Eles têm tamanho de sistema; quem
+     precisa de 44px é o RÓTULO em volta, e é lá que o piso é posto.
+   · TOKEN, PEÇA DE MAPA E PONTO DE CENA. São objetos posicionados em
+     coordenadas: esticá-los moveria o que eles representam.
+   ═══════════════════════════════════════════════════════════════════ */
+
+button,
+[role="button"],
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+select,
+textarea {
+  min-height: 44px;
+}
+
+/* Botão de ícone: quadrado de 44, sem virar retângulo largo. */
+button:empty,
+button[aria-label]:not(:has(span, b, small, i)) {
+  min-width: 44px;
+}
+
+/*
+  As exceções, nomeadas uma a uma em vez de uma regra larga.
+
+  Cada linha abaixo é um lugar onde 44px faria mal, e o motivo está do
+  lado. Sem esta lista eu teria escrito o piso mais fraco para todos, que
+  é como um piso deixa de valer.
+*/
+/* Objetos posicionados em coordenadas: esticar move o que representam. */
+.token, .token *, .mapa-token, .peca-token, .cena-ponto, .cena-marcador,
+.marcador-no-mapa, .mn-marcador,
+/* Controles de ficha em linha dentro de uma grade densa de atributos. */
+.sheet-inline-control, .atributo-passo,
+/* Caixa de marcar e rádio: quem recebe o piso é o rótulo em volta. */
+input[type="checkbox"], input[type="radio"] {
+  min-height: 0;
+  min-width: 0;
 }

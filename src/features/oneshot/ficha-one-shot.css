@@ -16,7 +16,7 @@
   --osf-linha:#242427;
   --osf-linha-forte:#35353A;
   --osf-tinta:#C8C6C2;
-  --osf-tinta-fraca:#6E6C6A;
+  --osf-tinta-fraca:#7E7B79;
   --osf-perigo:#8E1F2B;
   --osf-perigo-claro:#C4414F;
   /* O roxo do pavor. Violeta surrado, não neon: numa paleta de cinza, roxo
@@ -203,7 +203,7 @@
   letter-spacing:.06em;color:#4A4845;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
-.osf-reforco[data-pago]{color:#8B7A52}
+.osf-reforco[data-pago]{color:#918056}
 
 /* ---- A visão ----
    Fica acima de tudo porque, enquanto ela está pendente, a mesa está
@@ -255,11 +255,11 @@
 .osf-talento-escolha:focus{outline:none;border-color:var(--osf-linha-forte)}
 .osf-talento-carta{
   margin-top:9px;padding:11px 13px;border-radius:3px;
-  border:1px solid var(--osf-linha);border-left:3px solid #8B7A52;
+  border:1px solid var(--osf-linha);border-left:3px solid #918056;
   background:var(--osf-papel);display:grid;gap:6px;
 }
 .osf-talento-resumo{
-  margin:0;font-family:Cinzel,serif;font-size:11.5px;letter-spacing:.05em;color:#8B7A52;
+  margin:0;font-family:Cinzel,serif;font-size:11.5px;letter-spacing:.05em;color:#918056;
 }
 .osf-talento-efeito{
   margin:0;font-family:'Crimson Text',Georgia,serif;font-size:14.5px;
@@ -270,7 +270,7 @@
   font-family:var(--osf-mono);font-size:9.5px;line-height:1.5;
   color:var(--osf-tinta-fraca);letter-spacing:.03em;
 }
-.osf-talento-quando span{color:#8B7A52;text-transform:uppercase;letter-spacing:.12em;margin-right:5px}
+.osf-talento-quando span{color:#918056;text-transform:uppercase;letter-spacing:.12em;margin-right:5px}
 .osf-talento-repetido{
   margin:0;padding-top:6px;border-top:1px solid var(--osf-linha);
   font-family:var(--osf-mono);font-size:9.5px;line-height:1.55;color:#A8606C;
@@ -329,7 +329,7 @@
   --osf-linha-forte:#4A3B29;
   --osf-tinta:#D7CDBA;
   --osf-tinta-fraca:#8A7C68;
-  --osf-latao:#8B7A52;
+  --osf-latao:#918056;
   --osf-latao-claro:#C0A86E;
 
   /* As duas páginas, lado a lado. `start` e não `stretch`: página que se
@@ -497,7 +497,7 @@
    é preparação e não parte do personagem. */
 .osf-senha-nota,.osf-senha-aviso{
   margin:0 0 9px;font-family:'Crimson Text',Georgia,serif;
-  font-size:12px;line-height:1.5;color:var(--osf-fraca,#6E6C6A);
+  font-size:12px;line-height:1.5;color:var(--osf-fraca,#7E7B79);
 }
 .osf-senha-aviso{color:#C4A75C}
 .osf-senha-campo{display:flex;gap:6px;flex-wrap:wrap}

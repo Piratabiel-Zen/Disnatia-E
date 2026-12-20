@@ -15,12 +15,12 @@
  */
 
 export const TIPOS_DE_APARICAO = Object.freeze([
-  { id: 'criatura', nome: 'Criatura', icone: '☾', resumo: 'O que está ali com eles.' },
-  { id: 'cenario', nome: 'Cenário', icone: '▣', resumo: 'O lugar, visto de dentro.' },
-  { id: 'item', nome: 'Item', icone: '◈', resumo: 'O objeto na mão de alguém.' },
-  { id: 'pagina', nome: 'Página', icone: '▤', resumo: 'Diário, carta, recorte, laudo.' },
-  { id: 'simbolo', nome: 'Símbolo', icone: '✧', resumo: 'A marca que se repete.' },
-  { id: 'vulto', nome: 'Vulto', icone: '◐', resumo: 'O que mal se vê — e é pior por isso.' },
+  { id: 'criatura', nome: 'Criatura', icone: 'criatura', resumo: 'O que está ali com eles.' },
+  { id: 'cenario', nome: 'Cenário', icone: 'cenario', resumo: 'O lugar, visto de dentro.' },
+  { id: 'item', nome: 'Item', icone: 'item', resumo: 'O objeto na mão de alguém.' },
+  { id: 'pagina', nome: 'Página', icone: 'pagina', resumo: 'Diário, carta, recorte, laudo.' },
+  { id: 'simbolo', nome: 'Símbolo', icone: 'simbolo', resumo: 'A marca que se repete.' },
+  { id: 'vulto', nome: 'Vulto', icone: 'vulto', resumo: 'O que mal se vê — e é pior por isso.' },
 ]);
 
 /* ═══════════════════════════════════════════════════════════════════════

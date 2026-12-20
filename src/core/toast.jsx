@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
 import { docIn } from '../core/campaign';
+import Icone from './Icone.jsx';
 const toastListeners=[];
 export function ToastContainer() {
   const [toasts, setToasts] = useState([]);
@@ -24,7 +25,7 @@ export function ToastContainer() {
       const d = snap.data();
       if (!d.msg || !d.ts) return;
       if (Date.now() - d.ts > 4000) return;
-      const t = { msg: d.msg, icon: d.icon || '✦', color: d.color || '#C8A8E8', id: d.ts + Math.random() };
+      const t = { msg: d.msg, icon: d.icon || 'marca', color: d.color || '#C8A8E8', id: d.ts + Math.random() };
       setToasts(prev => [...prev.slice(-3), { ...t, dying: false }]);
       setTimeout(() => {
         setToasts(prev => prev.map(x => x.id === t.id ? { ...x, dying: true } : x));
@@ -46,7 +47,7 @@ export function ToastContainer() {
           backdropFilter: 'blur(12px)', minWidth: 220, maxWidth: 340,
           transform: 'translateX(-50%)',
         }}>
-          <span style={{ fontSize: 18, flexShrink: 0 }}>{t.icon}</span>
+          <span style={{ fontSize: 18, flexShrink: 0 }}><Icone nome={t.icon} tamanho={15}/></span>
           <span style={{ fontFamily: 'Cinzel,serif', fontSize: 13, color: t.color, letterSpacing: '0.04em', lineHeight: 1.4 }}>{t.msg}</span>
         </div>
       ))}
@@ -54,7 +55,7 @@ export function ToastContainer() {
   );
 }
 
-export async function pushToast(msg, icon='✦', color='#C8A8E8') {
+export async function pushToast(msg, icon='marca', color='#C8A8E8') {
   try {
     await setDoc(docIn('config', 'lastToast'), { msg, icon, color, ts: Date.now() });
   } catch(e) { console.error(e); }

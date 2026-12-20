@@ -15,6 +15,7 @@ import { cartaoDeDocumento, jaNoMural } from './paraOMural.mjs';
 import './documentos.css';
 import './documentos-tipos.css';
 import { useBuscaAdiada } from '../../core/useBuscaAdiada';
+import Icone from '../../core/Icone.jsx';
 
 /**
  * O ARQUIVO
@@ -125,7 +126,7 @@ export default function DocumentosPage() {
                   const novo = documentoNovo({ tipo: t.id, autor: membro.uid, titulo: `${t.nome} sem título` });
                   salvar(novo); setAberto(novo.id);
                 }}
-              >{t.icone}</button>
+              ><Icone nome={t.icone} tamanho={20} titulo={t.nome}/></button>
             ))}
           </div>
         )}
@@ -155,7 +156,7 @@ export default function DocumentosPage() {
                   style={{ '--cor': guardado ? '#5A5048' : '#A98045' }}
                   onClick={() => setAberto(aberto === d.id ? null : d.id)}
                 >
-                  <i>{tipo.icone}</i>
+                  <i><Icone nome={tipo.icone} tamanho={18}/></i>
                   <span>
                     <b>{d.titulo || 'Sem título'}</b>
                     {mestre && <em>{resumoDaLiberacao(d, nomePorUid)}</em>}

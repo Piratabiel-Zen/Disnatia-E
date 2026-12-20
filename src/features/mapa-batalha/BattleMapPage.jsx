@@ -84,6 +84,7 @@ import { activeCampaign } from '../../core/campaign';
 import { colecaoDeFichas, sistemaDe } from '../../core/sistemas/index.mjs';
 import { caixasDoTalisma, resumoDoTalisma, talismaDoToken } from './talismaDeToken.mjs';
 import { storageSuffix } from '../../core/escopo.mjs';
+import Icone from '../../core/Icone.jsx';
 
 // Os caches do mapa também são por mesa. Sem isso, uma campanha nova abria com
 // os mapas e as fichas da Dinastia E guardados no navegador — dados de outra
@@ -2861,7 +2862,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                   <input value={formNome} onChange={e => setFormNome(e.target.value)} placeholder="Nome do token..." style={{ width: '100%', fontSize: 12, marginBottom: 6 }} />
                   <div style={{ display: 'flex', gap: 6 }}>
                     {Object.entries(TOKEN_TYPES).map(([key, t]) => (
-                      <button key={key} onClick={() => setFormTipo(key)} style={{ flex: 1, padding: '5px 0', borderRadius: 6, border: `1px solid ${formTipo === key ? t.color + '77' : 'rgba(255,255,255,0.1)'}`, background: formTipo === key ? `${t.color}18` : 'rgba(255,255,255,0.02)', color: formTipo === key ? t.color : '#6A5A7A', cursor: 'pointer', fontFamily: 'Cinzel,serif', fontSize: 10 }}>{t.label}</button>
+                      <button key={key} onClick={() => setFormTipo(key)} style={{ flex: 1, padding: '5px 0', borderRadius: 6, border: `1px solid ${formTipo === key ? t.color + '77' : 'rgba(255,255,255,0.1)'}`, background: formTipo === key ? `${t.color}18` : 'rgba(255,255,255,0.02)', color: formTipo === key ? t.color : '#867498', cursor: 'pointer', fontFamily: 'Cinzel,serif', fontSize: 10 }}>{t.label}</button>
                     ))}
                   </div>
                 </div>
@@ -2880,7 +2881,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
           {!currentMap && (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 40 }}>
               <div style={{ fontSize: 40, marginBottom: 14, opacity: 0.3 }}>🗺️</div>
-              <div style={{ fontFamily: 'Cinzel,serif', fontSize: 14, color: '#6A5A7A', marginBottom: 16 }}>
+              <div style={{ fontFamily: 'Cinzel,serif', fontSize: 14, color: '#867498', marginBottom: 16 }}>
                 {masterMode ? 'Crie um novo mapa para começar.' : 'O Mestre ainda não revelou nenhum mapa de batalha.'}
               </div>
               {masterMode && maps.length === 0 && <button onClick={addMap} style={{ padding: '10px 24px', borderRadius: 8, border: '1px solid rgba(232,25,60,0.4)', background: 'rgba(232,25,60,0.1)', color: '#E8193C', cursor: 'pointer', fontFamily: 'Cinzel,serif', fontSize: 13, letterSpacing: '0.08em' }}>+ Criar Primeiro Mapa</button>}
@@ -2890,7 +2891,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
           {currentMap && !currentMap.img && (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: 40 }}>
               <div style={{ fontSize: 40, marginBottom: 14, opacity: 0.3 }}>🖼️</div>
-              <div style={{ fontFamily: 'Cinzel,serif', fontSize: 14, color: '#6A5A7A', marginBottom: 16 }}>{masterMode ? 'Envie a imagem deste mapa.' : 'Este mapa ainda não possui uma imagem.'}</div>
+              <div style={{ fontFamily: 'Cinzel,serif', fontSize: 14, color: '#867498', marginBottom: 16 }}>{masterMode ? 'Envie a imagem deste mapa.' : 'Este mapa ainda não possui uma imagem.'}</div>
               {masterMode && <button onClick={() => fileRef.current?.click()} style={{ padding: '10px 24px', borderRadius: 8, border: '1px solid rgba(232,25,60,0.4)', background: 'rgba(232,25,60,0.1)', color: '#E8193C', cursor: 'pointer', fontFamily: 'Cinzel,serif', fontSize: 13, letterSpacing: '0.08em' }}>📁 Enviar Imagem</button>}
             </div>
           )}
@@ -3285,7 +3286,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
               || String(t.controllerSheetId || '') === fichaAtiva
             ));
             return tokenOculto
-              ? <button type="button" className="esc-entrar" onClick={sairDoEsconderijo}>↗ Sair do esconderijo</button>
+              ? <button type="button" className="esc-entrar" onClick={sairDoEsconderijo}><Icone nome="depois" tamanho={14}/> Sair do esconderijo</button>
               : <button type="button" className="esc-entrar" onClick={esconderMe}>⌂ Esconder</button>;
           })()}
 
@@ -3511,7 +3512,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
               <label className="mapa-campo" style={{marginBottom:10}}>Pessoa autorizada a mover<select value={selectedToken.controllerSheetId||selectedToken.ownerSheetId||selectedToken.sheetId||''} onChange={e=>updateToken(selectedToken.id,{controllerSheetId:e.target.value})}><option value=''>Somente o Mestre</option>{sheets.map(s=><option key={`controller_${s.id}`} value={s.id}>{s.nome||'Personagem'}</option>)}</select><span className="mapa-campo-nota">O jogador ou visitante dono desta ficha pode mover o token; o Mestre mantém controle total.</span></label>
               <div style={{ marginBottom: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-                  <span style={{ fontSize: 10, color: '#7B6D8A', fontFamily: 'Cinzel,serif' }}>Tamanho do token</span>
+                  <span style={{ fontSize: 10, color: '#837592', fontFamily: 'Cinzel,serif' }}>Tamanho do token</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                     <button onClick={() => updateToken(selectedToken.id, { size: Math.max(10, Math.round((selectedToken.size || 70) / 2)) })} title="Reduzir pela metade" style={{ padding: '3px 7px', borderRadius: 5, border: '1px solid rgba(255,255,255,.12)', background: 'rgba(255,255,255,.03)', color: '#9A8AA8', cursor: 'pointer', fontSize: 9 }}>½×</button>
                     <input type="number" min={10} max={400} step={5} value={selectedToken.size || 70} onChange={e => updateToken(selectedToken.id, { size: Math.max(10, Math.min(400, Number(e.target.value) || 10)) })} style={{ width: 58, textAlign: 'center', fontSize: 10, padding: '3px 4px' }} />
@@ -3530,12 +3531,12 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                 </div>
                 {masterMode&&lastHpChangeRef.current&&String(lastHpChangeRef.current.tokenId)===String(selectedToken.id)&&<button onClick={()=>undoTokenHp(selectedToken)} style={{width:'100%',margin:'0 0 7px',padding:'5px 8px',borderRadius:7,border:'1px solid rgba(232,160,32,.28)',background:'rgba(232,160,32,.08)',color:'#E8A020',cursor:'pointer',font:'700 8px Cinzel,serif'}}>↩ Desfazer última mudança de HP</button>}
                 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:7}}>
-                  <label style={{fontSize:9,color:'#7B6D8A',fontFamily:'Cinzel,serif'}}>HP<input type='number' value={vital.hp} onChange={e=>setTokenLinkedHp(selectedToken,Number(e.target.value))} style={{width:'100%',fontSize:11,marginTop:3}}/></label>
-                  <label style={{fontSize:9,color:'#7B6D8A',fontFamily:'Cinzel,serif'}}>HP Máx.<input type='number' value={vital.maxHp} disabled={linked} onChange={e=>updateToken(selectedToken.id,{maxHp:Math.max(0,Number(e.target.value)||0),...(hasIndividualHp(selectedToken)?{hp:Math.min(vital.hp,Math.max(0,Number(e.target.value)||0)),hpMode:'individual'}:{})})} style={{width:'100%',fontSize:11,marginTop:3,opacity:linked?.62:1}}/></label>
+                  <label style={{fontSize:9,color:'#837592',fontFamily:'Cinzel,serif'}}>HP<input type='number' value={vital.hp} onChange={e=>setTokenLinkedHp(selectedToken,Number(e.target.value))} style={{width:'100%',fontSize:11,marginTop:3}}/></label>
+                  <label style={{fontSize:9,color:'#837592',fontFamily:'Cinzel,serif'}}>HP Máx.<input type='number' value={vital.maxHp} disabled={linked} onChange={e=>updateToken(selectedToken.id,{maxHp:Math.max(0,Number(e.target.value)||0),...(hasIndividualHp(selectedToken)?{hp:Math.min(vital.hp,Math.max(0,Number(e.target.value)||0)),hpMode:'individual'}:{})})} style={{width:'100%',fontSize:11,marginTop:3,opacity:linked?.62:1}}/></label>
                 </div>
                 {vital.kind==='individual'&&<p style={{fontSize:9,color:'#b69dbe',margin:'5px 0 0'}}>Vida exclusiva deste inimigo.</p>}{linked&&<div style={{marginTop:5,fontSize:8,color:'#665A70',fontFamily:'Cinzel,serif'}}>HP máximo vem da ficha vinculada.</div>}
               </div>})()}
-              <label style={{display:'flex',alignItems:'center',gap:7,fontSize:9,color:'#7B6D8A',fontFamily:'Cinzel,serif',marginBottom:9}}>Área/alcance <input type='range' min='0' max='30' step='1' value={selectedToken.rangeMeters||0} onChange={e=>updateToken(selectedToken.id,{rangeMeters:Number(e.target.value)})} style={{flex:1}}/><b style={{color:'#58D9FF'}}>{selectedToken.rangeMeters||0}m</b></label>
+              <label style={{display:'flex',alignItems:'center',gap:7,fontSize:9,color:'#837592',fontFamily:'Cinzel,serif',marginBottom:9}}>Área/alcance <input type='range' min='0' max='30' step='1' value={selectedToken.rangeMeters||0} onChange={e=>updateToken(selectedToken.id,{rangeMeters:Number(e.target.value)})} style={{flex:1}}/><b style={{color:'#58D9FF'}}>{selectedToken.rangeMeters||0}m</b></label>
 
               <div style={{ display: 'flex', gap: 8 }}>
                 <button onClick={() => updateToken(selectedToken.id, { locked: !selectedToken.locked })} style={{ flex: 1, padding: '6px 10px', borderRadius: 6, border: `1px solid ${selectedToken.locked ? 'rgba(232,160,32,0.4)' : 'rgba(255,255,255,0.1)'}`, background: selectedToken.locked ? 'rgba(232,160,32,0.1)' : 'rgba(255,255,255,0.02)', color: selectedToken.locked ? '#E8A020' : '#8A7A6A', cursor: 'pointer', fontFamily: 'Cinzel,serif', fontSize: 11 }}>{selectedToken.locked ? '🔒 Travado' : '🔓 Livre'}</button>

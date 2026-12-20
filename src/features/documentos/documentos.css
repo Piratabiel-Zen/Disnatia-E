@@ -19,8 +19,12 @@
 }
 .arquivo-busca:focus{outline:none;border-color:var(--accent,#A98045)}
 .arquivo-novos{display:flex;gap:5px;margin-left:auto}
+/* 44 e não 32: são seis botões lado a lado, e o Mestre acerta um deles no
+   meio de uma cena. `height` virou `min-height` porque altura fixa briga
+   com o piso global — e perder essa briga era o que mantinha 32px aqui. */
 .arquivo-novos button{
-  width:32px;height:32px;cursor:pointer;
+  width:44px;min-height:44px;cursor:pointer;
+  display:grid;place-items:center;
   background:rgba(169,128,69,.1);border:1px solid rgba(169,128,69,.4);
   color:#C9A96E;font-size:14px;border-radius:5px;
 }
@@ -32,7 +36,7 @@
 .arquivo-lista{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .arquivo-vazio{
   padding:18px;font:italic 14px/1.6 'Crimson Text',Georgia,serif;
-  color:rgba(255,255,255,.34);
+  color:rgba(255,255,255,.56);
 }
 .arquivo-item{
   width:100%;display:flex;align-items:flex-start;gap:11px;text-align:left;cursor:pointer;
@@ -52,7 +56,7 @@
 }
 .arquivo-item em{
   font:400 10px/1.3 'IBM Plex Mono',monospace;font-style:normal;
-  letter-spacing:.08em;color:rgba(255,255,255,.34);
+  letter-spacing:.08em;color:rgba(255,255,255,.56);
 }
 
 .arquivo-folha{
@@ -78,7 +82,7 @@
 
 .arquivo-rotulo{
   font:600 9px/1 'Cinzel',serif;letter-spacing:.22em;text-transform:uppercase;
-  color:rgba(255,255,255,.32);
+  color:rgba(255,255,255,.56);
 }
 .arquivo-liberacao{display:grid;gap:8px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
 .arquivo-pessoas{display:flex;flex-wrap:wrap;gap:6px}
@@ -112,7 +116,7 @@
 
 .arquivo-remover{
   justify-self:start;background:none;border:1px solid rgba(255,255,255,.14);
-  color:rgba(255,255,255,.38);padding:6px 12px;border-radius:6px;cursor:pointer;
+  color:rgba(255,255,255,.56);padding:6px 12px;border-radius:6px;cursor:pointer;
   font-family:'Cinzel',serif;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
 }
 .arquivo-remover:hover{border-color:rgba(142,31,43,.6);color:#E8A8AE}

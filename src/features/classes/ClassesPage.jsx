@@ -11,6 +11,7 @@ import ClassForge from "./ClassForge";
 import { emptyClass } from "../../core/campaignModules.mjs";
 import "./classes.css";
 import { col, docIn } from '../../core/campaign';
+import Icone from '../../core/Icone.jsx';
 function ClassesSection({ masterMode }) {
   const { classes, loading, builtIn, saveClass, removeClass } = useCampaignClasses();
   const [activeId, setActiveId] = useState('');
@@ -147,7 +148,7 @@ function ClassesSection({ masterMode }) {
             )}
             {masterMode && (
               <button className="classe-hero-change" onClick={() => fileRef.current?.click()}>
-                {cover ? '🖼 Trocar arte' : '🖼 Enviar arte'}
+                <><Icone nome="foto" tamanho={14}/>{cover ? ' Trocar arte' : ' Enviar arte'}</>
               </button>
             )}
             {masterMode && <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} style={{ display: 'none' }}/>}
@@ -174,7 +175,7 @@ function ClassesSection({ masterMode }) {
 
           {cls.passive?.name && cls.passive.name !== '—' && (
             <section className="classe-passive">
-              <span className="classe-passive-mark" aria-hidden="true">✦</span>
+              <span className="classe-passive-mark" aria-hidden="true"><Icone nome="marca" tamanho={15}/></span>
               <div className="classe-passive-copy">
                 <small>Passiva da linhagem</small>
                 <b>{cls.passive.name}</b>

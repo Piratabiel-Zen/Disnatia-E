@@ -40,7 +40,7 @@ function PrologueSection({ masterMode }) {
   return (
     <div style={{maxWidth:1040,margin:'0 auto',padding:'40px 24px 80px'}}>
       <div style={{textAlign:'center',marginBottom:36}}>
-        <div style={{fontSize:11,letterSpacing:'0.4em',color:'#7B6D8A',fontFamily:'Cinzel,serif',marginBottom:14,textTransform:'uppercase'}}>O Começo de Tudo</div>
+        <div style={{fontSize:11,letterSpacing:'0.4em',color:'#837592',fontFamily:'Cinzel,serif',marginBottom:14,textTransform:'uppercase'}}>O Começo de Tudo</div>
         <h2 style={{fontFamily:'Cinzel Decorative,serif',fontSize:27,color:'#E8D8C0',fontWeight:700,margin:0,textShadow:'0 0 40px rgba(168,85,247,0.4)'}}>Prólogo</h2>
         <div style={{width:60,height:1,background:'linear-gradient(90deg,transparent,rgba(168,85,247,0.6),transparent)',margin:'18px auto 0'}}/>
       </div>

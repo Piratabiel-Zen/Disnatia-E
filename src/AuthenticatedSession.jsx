@@ -40,6 +40,7 @@ import { nomeEmDuasTintas } from './adventure/nomeEmDuasTintas.mjs';
    mesmo motivo: é uma só para o site inteiro, e cada tela que apaga alguma
    coisa a chama por `confirmarExclusao(nome)` em vez de montar a sua. */
 import Confirmacao from './core/confirmacao.jsx';
+import Icone from './core/Icone.jsx';
 
 
 function PageSkeleton(){
@@ -115,7 +116,7 @@ export default function AuthenticatedSession({access,playerSheetId,tab,masterMod
         <div className="immersive-stage">
           <header ref={headerRef} className="immersive-topbar">
             <div className="brand-line">
-              <span className="brand-mark">✦</span>
+              <span className="brand-mark"><Icone nome="marca" tamanho={16}/></span>
               <div>
                 <h1>{nomeEmDuasTintas(campaign?.name || 'Dinastia E')}</h1>
                 <small>{campaign?.world ? `${campaign.world} · ` : ''}{termo(campaign, tab, TAB_LABELS[tab] || 'Livro do Mundo')}</small>

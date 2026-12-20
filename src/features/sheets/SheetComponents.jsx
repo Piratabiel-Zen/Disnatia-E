@@ -13,6 +13,7 @@ import { familiaresDaFicha, limiteDeFamiliares } from "../../adventure/familiare
 import "./habilidades-vivas.css";
 import { SHEET_COLORS,SHEET_GLOWS,STATUS_LIST,CLASSES,ATTRS,getArtifactPowers,ArtifactGlyph,getClassBaseHp,getDurabilityHp,getSheetMaxHp } from "../../data/gameData";
 import { SummonAttrRows, SummonAbilityRow } from '../../experience/SummonSheetParts';
+import Icone from '../../core/Icone.jsx';
 const SHEET_TABS = [
   { id: 'geral',   label: 'Visão Geral',  icon: '🧙' },
   { id: 'combate', label: 'Combate',      icon: '⚔️' },
@@ -40,7 +41,7 @@ function PersonalityTags({ value, color, onChange }) {
     <div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8, minHeight: 26 }}>
         {tags.length === 0 && (
-          <span style={{ fontSize: 12, color: '#4A4050', fontStyle: 'italic', fontFamily: 'Cinzel,serif' }}>
+          <span style={{ fontSize: 12, color: '#867590', fontStyle: 'italic', fontFamily: 'Cinzel,serif' }}>
             Nenhum traço definido.
           </span>
         )}
@@ -51,7 +52,7 @@ function PersonalityTags({ value, color, onChange }) {
             fontFamily: 'Cinzel,serif', fontSize: 11, letterSpacing: '0.03em',
           }}>
             {t}
-            <button onClick={() => removeTag(i)} style={{ background: 'none', border: 'none', color: `${color}99`, cursor: 'pointer', fontSize: 11, padding: 0, lineHeight: 1 }}>✕</button>
+            <button onClick={() => removeTag(i)} style={{ background: 'none', border: 'none', color: `${color}99`, cursor: 'pointer', fontSize: 11, padding: 0, lineHeight: 1 }}><Icone nome="fechar" tamanho={15}/></button>
           </span>
         ))}
       </div>
@@ -104,7 +105,7 @@ function ObjetivosPessoais({ value, color, onChange, readOnly = false }) {
     <div>
       <ol style={{ listStyle: 'none', margin: '0 0 8px', padding: 0, display: 'grid', gap: 6 }}>
         {objetivos.length === 0 && (
-          <li style={{ fontSize: 12, color: '#4A4050', fontStyle: 'italic', fontFamily: 'Cinzel,serif' }}>
+          <li style={{ fontSize: 12, color: '#867590', fontStyle: 'italic', fontFamily: 'Cinzel,serif' }}>
             {readOnly ? 'Nenhum objetivo declarado.' : 'O que este personagem quer? Ainda não foi dito.'}
           </li>
         )}
@@ -115,7 +116,7 @@ function ObjetivosPessoais({ value, color, onChange, readOnly = false }) {
             border: `1px solid ${color}22`, borderLeft: `2px solid ${color}66`,
             background: `${color}0A`,
           }}>
-            <span aria-hidden="true" style={{ color: `${color}AA`, fontSize: 11, lineHeight: 1.6, flexShrink: 0 }}>◇</span>
+            <span aria-hidden="true" style={{ color: `${color}AA`, fontSize: 11, lineHeight: 1.6, flexShrink: 0 }}><Icone nome="losango" tamanho={15}/></span>
             <span style={{ flex: 1, fontSize: 13, lineHeight: 1.6, color: '#C8BAA8', fontFamily: "'Crimson Text',Georgia,serif" }}>
               {objetivo}
             </span>
@@ -125,7 +126,7 @@ function ObjetivosPessoais({ value, color, onChange, readOnly = false }) {
                 onClick={() => remover(i)}
                 title="Remover objetivo"
                 style={{ background: 'none', border: 'none', color: `${color}88`, cursor: 'pointer', fontSize: 11, padding: 0, lineHeight: 1.6, flexShrink: 0 }}
-              >✕</button>
+              ><Icone nome="fechar" tamanho={15}/></button>
             )}
           </li>
         ))}
@@ -497,7 +498,7 @@ function CooldownBadge({ abilityId, cooldownText, sheetCooldowns, onUpdate, abil
     else if (hasCooldown) onUpdate(abilityId, parsed);
     if (abilityName && characterName) {
       logAbilityUsed(characterName, abilityName, cost);
-      window.dispatchEvent(new CustomEvent('dinastia:ability-used',{detail:{id:`sheet_ability_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,actorId,actorName:characterName,abilityName,cost,color,abilityType,icon:'✦'}}));
+      window.dispatchEvent(new CustomEvent('dinastia:ability-used',{detail:{id:`sheet_ability_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,actorId,actorName:characterName,abilityName,cost,color,abilityType,icon:'marca'}}));
     }
   };
 
@@ -580,18 +581,18 @@ function HabilidadesPanel({cls, sheet, customAbilities, masterMode, onSaveCustom
       {(sheetCooldowns?.[abilityId]||0) > 0 && !isPassiva && <div style={{ position:'absolute',inset:0,borderRadius:8,pointerEvents:'none', background:'rgba(232,100,0,0.06)', border:'1px solid rgba(232,100,0,0.25)', zIndex:0 }}/>}
       <div style={{flex:1,position:'relative',zIndex:1}}>
         <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:3,flexWrap:'wrap'}}>
-          {(isSpecial||isCustom)&&<span style={{fontSize:10,color}}>✦</span>}
+          {(isSpecial||isCustom)&&<span style={{fontSize:10,color}}><Icone nome="marca" tamanho={15}/></span>}
           <span style={{fontFamily:'Cinzel,serif',fontSize:12,color:isCombined?'#FFF0B4':'#C8B8A0',fontWeight:700,textShadow:isCombined?'0 0 10px rgba(255,224,140,.8)':undefined}}>{String(a.name||a.nome||'')}</span>
           {locked&&<span style={{fontSize:9,color:'rgba(255,200,0,0.5)',fontFamily:'Cinzel,serif'}}>🔒 Nv {Number(a.req)||1}+</span>}
           <AbilityTypeBadge ability={a} fallback={isSpecial?'especial':'normal'}/>
-          {danoValue&&<span style={{fontSize:10,color:'rgba(255,200,80,0.85)',fontFamily:'Cinzel,serif',letterSpacing:'0.05em',background:'rgba(255,200,80,0.08)',border:'1px solid rgba(255,200,80,0.22)',borderRadius:4,padding:'1px 6px'}}>⚔ {danoValue}</span>}
+          {danoValue&&<span style={{fontSize:10,color:'rgba(255,200,80,0.85)',fontFamily:'Cinzel,serif',letterSpacing:'0.05em',background:'rgba(255,200,80,0.08)',border:'1px solid rgba(255,200,80,0.22)',borderRadius:4,padding:'1px 6px'}}><Icone nome="combate" tamanho={14}/> {danoValue}</span>}
         </div>
         <div style={{fontSize:13,color:'#7A6A5A',lineHeight:1.65}}>{String(a.desc||a.descricao||'')}</div>
-        {isCombined&&<div style={{marginTop:7,padding:'7px 9px',borderRadius:7,border:'1px solid rgba(255,225,125,.34)',background:'rgba(255,220,120,.07)',boxShadow:'0 0 12px rgba(168,85,247,.13)'}}><div style={{fontFamily:'Cinzel,serif',fontSize:9,letterSpacing:'.13em',fontWeight:800,color:'#FFE58A',textShadow:'0 0 8px rgba(255,225,125,.55)'}}>✧ HABILIDADE SUPREMA · COMBINADA</div>{a.aliadoRequerido&&<div style={{fontSize:11,color:'#E3D2FF',marginTop:4}}>Aliado necessário: {a.aliadoRequerido}</div>}{a.amplificacao&&<div style={{fontSize:11,color:'#FFE8AD',marginTop:3}}>Amplificação: {a.amplificacao}</div>}<div style={{fontSize:10,color:'rgba(235,220,255,.72)',marginTop:4}}>O aliado participante consome 1 VC para realizar a combinação.</div></div>}
+        {isCombined&&<div style={{marginTop:7,padding:'7px 9px',borderRadius:7,border:'1px solid rgba(255,225,125,.34)',background:'rgba(255,220,120,.07)',boxShadow:'0 0 12px rgba(168,85,247,.13)'}}><div style={{fontFamily:'Cinzel,serif',fontSize:9,letterSpacing:'.13em',fontWeight:800,color:'#FFE58A',textShadow:'0 0 8px rgba(255,225,125,.55)'}}><Icone nome="simbolo" tamanho={14}/> HABILIDADE SUPREMA · COMBINADA</div>{a.aliadoRequerido&&<div style={{fontSize:11,color:'#E3D2FF',marginTop:4}}>Aliado necessário: {a.aliadoRequerido}</div>}{a.amplificacao&&<div style={{fontSize:11,color:'#FFE8AD',marginTop:3}}>Amplificação: {a.amplificacao}</div>}<div style={{fontSize:10,color:'rgba(235,220,255,.72)',marginTop:4}}>O aliado participante consome 1 VC para realizar a combinação.</div></div>}
       </div>
       <div style={{flexShrink:0,textAlign:'right',display:'flex',flexDirection:'column',alignItems:'flex-end',gap:4,position:'relative',zIndex:1}}>
         <div style={{fontSize:11,color:`${color}BB`,fontFamily:'Cinzel,serif'}}>{Number(a.cost||a.custo||0)} VC</div>
-        <div style={{fontSize:10,color:'rgba(255,255,255,0.18)'}}>⏱ {cdText}</div>
+        <div style={{fontSize:10,color:'rgba(255,255,255,0.18)'}}><Icone nome="relogio" tamanho={14}/> {cdText}</div>
         {a.req&&!isCustom&&<div style={{fontSize:10,color:'rgba(255,255,255,0.16)'}}>Nív {Number(a.req)||1}+</div>}
         {!locked && !isPassiva && onUpdateCooldown && (
   <CooldownBadge
@@ -615,7 +616,7 @@ function HabilidadesPanel({cls, sheet, customAbilities, masterMode, onSaveCustom
     );
   };
 
-  const TipoBtn=({val,label:l})=>(<button onClick={()=>setForm(f=>({...f,tipoHab:val}))} style={{flex:1,padding:'5px 4px',borderRadius:5,border:`1px solid ${form.tipoHab===val?color+'66':'rgba(255,255,255,0.1)'}`,background:form.tipoHab===val?`${color}18`:'rgba(255,255,255,0.02)',color:form.tipoHab===val?color:'#6A5A7A',cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:10,letterSpacing:'0.06em',transition:'all 0.15s'}}>{l}</button>);
+  const TipoBtn=({val,label:l})=>(<button onClick={()=>setForm(f=>({...f,tipoHab:val}))} style={{flex:1,padding:'5px 4px',borderRadius:5,border:`1px solid ${form.tipoHab===val?color+'66':'rgba(255,255,255,0.1)'}`,background:form.tipoHab===val?`${color}18`:'rgba(255,255,255,0.02)',color:form.tipoHab===val?color:'#867498',cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:10,letterSpacing:'0.06em',transition:'all 0.15s'}}>{l}</button>);
 
   return(
     <div className="abilities-panel" style={{marginBottom:14,border:`1px solid ${open?color+'33':'rgba(255,255,255,0.07)'}`,borderRadius:10,overflow:'hidden',transition:'border-color 0.2s',flexShrink:0,minHeight:'max-content'}}>
@@ -675,7 +676,7 @@ function HabilidadesPanel({cls, sheet, customAbilities, masterMode, onSaveCustom
               <fieldset disabled={saving} style={{display:'flex',flexDirection:'column',gap:9,border:0,padding:0,margin:0,minWidth:0}}>
                 <div><label style={{fontSize:9,color:'rgba(255,255,255,0.3)',fontFamily:'Cinzel,serif',display:'block',marginBottom:3,textTransform:'uppercase',letterSpacing:'0.22em'}}>Nome da Habilidade</label><input aria-label="Nome da habilidade" value={form.nome} onChange={e=>setForm(f=>({...f,nome:e.target.value}))} placeholder="Ex: Golpe Cósmico" style={{width:'100%'}}/></div>
                 <div><label style={{fontSize:9,color:'rgba(255,255,255,0.3)',fontFamily:'Cinzel,serif',display:'block',marginBottom:5,textTransform:'uppercase',letterSpacing:'0.22em'}}>Tipo de Habilidade</label><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><TipoBtn val="normal" label="Normal"/><TipoBtn val="especial" label="Especial"/><TipoBtn val="passiva" label="Passiva"/><TipoBtn val="combinada" label="✧ Combinada"/></div></div>
-                {form.tipoHab==='combinada'&&<div style={{padding:10,borderRadius:8,border:'1px solid rgba(255,225,125,.34)',background:'linear-gradient(125deg,rgba(255,225,125,.08),rgba(168,85,247,.10))'}}><div style={{fontFamily:'Cinzel,serif',fontSize:9,color:'#FFE58A',letterSpacing:'.16em',marginBottom:8}}>✧ CONFIGURAÇÃO DA HABILIDADE SUPREMA</div><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}><div><label style={{fontSize:9,color:'#D9C4FF',fontFamily:'Cinzel,serif',display:'block',marginBottom:3}}>ALIADO / CONDIÇÃO NECESSÁRIA</label><input value={form.aliadoRequerido||''} onChange={e=>setForm(f=>({...f,aliadoRequerido:e.target.value}))} placeholder="Ex.: Assassino do Fogo Azul" style={{width:'100%'}}/></div><div><label style={{fontSize:9,color:'#FFE58A',fontFamily:'Cinzel,serif',display:'block',marginBottom:3}}>AMPLIFICAÇÃO</label><input value={form.amplificacao||''} onChange={e=>setForm(f=>({...f,amplificacao:e.target.value}))} placeholder="Ex.: dano dobrado ou +2 de dano" style={{width:'100%'}}/></div></div><div style={{fontSize:10,color:'rgba(235,220,255,.72)',marginTop:7}}>O aliado participante consome 1 VC. Descreva a amplificação acima.</div></div>}
+                {form.tipoHab==='combinada'&&<div style={{padding:10,borderRadius:8,border:'1px solid rgba(255,225,125,.34)',background:'linear-gradient(125deg,rgba(255,225,125,.08),rgba(168,85,247,.10))'}}><div style={{fontFamily:'Cinzel,serif',fontSize:9,color:'#FFE58A',letterSpacing:'.16em',marginBottom:8}}><Icone nome="simbolo" tamanho={14}/> CONFIGURAÇÃO DA HABILIDADE SUPREMA</div><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}><div><label style={{fontSize:9,color:'#D9C4FF',fontFamily:'Cinzel,serif',display:'block',marginBottom:3}}>ALIADO / CONDIÇÃO NECESSÁRIA</label><input value={form.aliadoRequerido||''} onChange={e=>setForm(f=>({...f,aliadoRequerido:e.target.value}))} placeholder="Ex.: Assassino do Fogo Azul" style={{width:'100%'}}/></div><div><label style={{fontSize:9,color:'#FFE58A',fontFamily:'Cinzel,serif',display:'block',marginBottom:3}}>AMPLIFICAÇÃO</label><input value={form.amplificacao||''} onChange={e=>setForm(f=>({...f,amplificacao:e.target.value}))} placeholder="Ex.: dano dobrado ou +2 de dano" style={{width:'100%'}}/></div></div><div style={{fontSize:10,color:'rgba(235,220,255,.72)',marginTop:7}}>O aliado participante consome 1 VC. Descreva a amplificação acima.</div></div>}
                 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
                   <div><label style={{fontSize:9,color:'rgba(255,200,80,0.5)',fontFamily:'Cinzel,serif',display:'block',marginBottom:3,textTransform:'uppercase',letterSpacing:'0.22em'}}>Dano / Efeito</label><input aria-label="Dano / Efeito" value={form.dano} onChange={e=>setForm(f=>({...f,dano:e.target.value}))} placeholder="Ex: 1D8, 3D4, +2 vida" style={{width:'100%'}}/></div>
                   <div><label style={{fontSize:9,color:'rgba(255,255,255,0.3)',fontFamily:'Cinzel,serif',display:'block',marginBottom:3,textTransform:'uppercase',letterSpacing:'0.22em'}}>Custo VC</label><input type="number" min={0} aria-label="Custo VC" value={form.custo} onChange={e=>setForm(f=>({...f,custo:+e.target.value}))} style={{width:'100%'}}/></div>
@@ -964,7 +965,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
               flex:1,padding:'6px 8px',borderRadius:7,cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:11,letterSpacing:'0.03em',
               border:sheetTab===t.id?`1px solid ${sheetColor}66`:'1px solid rgba(255,255,255,0.07)',
               background:sheetTab===t.id?`${sheetColor}16`:'rgba(255,255,255,0.02)',
-              color:sheetTab===t.id?sheetColor:'#6A5A7A',transition:'all 0.2s',
+              color:sheetTab===t.id?sheetColor:'#867498',transition:'all 0.2s',
             }}>{t.icon} {t.label}</button>
           ))}
         </div>
@@ -984,7 +985,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
         {sheetTab==='geral' && (<>
         {attrPoints > 0 && (
           <div style={{ marginBottom: SPACING, padding: '14px 18px', border: '1px solid rgba(168,85,247,0.5)', borderRadius: 12, background: 'rgba(168,85,247,0.08)', animation: 'bannerGlow 2s ease-in-out infinite', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{ fontSize: 22 }}>✨</span>
+            <span style={{ fontSize: 22 }}><Icone nome="marca" tamanho={15}/></span>
             <div style={{ flex: 1 }}>
               <div style={{ fontFamily: 'Cinzel,serif', fontSize: 13, color: '#C8A8E8', fontWeight: 700, marginBottom: 2 }}>{attrPoints} Ponto{attrPoints > 1 ? 's' : ''} de Atributo disponíve{attrPoints > 1 ? 'is' : 'l'}!</div>
               <div style={{ fontSize: 12, color: '#7A6A9A' }}>Clique na próxima bolinha de um atributo para gastar um ponto.</div>
@@ -998,7 +999,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
           <div><label style={{fontSize:10,letterSpacing:'0.3em',color:'#5A5070',fontFamily:'Cinzel,serif',display:'block',marginBottom:5,textTransform:'uppercase'}}>Classe</label>{masterMode
   ? <select value={sheet.classe} onChange={e=>{const classe=e.target.value;const next={...sheet,classe};onChange({...next,hp:Math.min(sheet.hp||0,getSheetMaxHp(next))});}}>{CLASSES.map(c=><option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}</select>
   : <div className="sheet-class-readonly" title="Classe definida pelo Mestre" style={{minHeight:34,display:'flex',alignItems:'center',gap:7,padding:'6px 10px',borderRadius:6,border:'1px solid rgba(168,85,247,.24)',background:'rgba(168,85,247,.055)',color:sheetColor,fontFamily:'Cinzel,serif',fontSize:12,fontWeight:600,whiteSpace:'nowrap'}}><span>{cls.icon}</span><span>{cls.name}</span><span aria-hidden="true" style={{fontSize:9,color:'rgba(255,255,255,.28)'}}>🔒</span></div>}</div>
-          {masterMode&&<button onClick={()=>onChange(null)} style={{background:'rgba(232,25,60,0.12)',border:'1px solid rgba(232,25,60,0.35)',color:'#E8193C',borderRadius:6,cursor:'pointer',padding:'6px 11px',fontSize:12}}>✕ Excluir</button>}
+          {masterMode&&<button onClick={()=>onChange(null)} style={{background:'rgba(232,25,60,0.12)',border:'1px solid rgba(232,25,60,0.35)',color:'#E8193C',borderRadius:6,cursor:'pointer',padding:'6px 11px',fontSize:12}}><Icone nome="fechar" tamanho={14}/> Excluir</button>}
         </div>
 
         <div className="sheet-stats-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(138px,1fr))',gap:8,marginBottom:SPACING}}>
@@ -1060,7 +1061,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
               </div>
             )}
             <div style={{fontSize:9,color:'#7A6A5A',marginTop:3,fontFamily:'Cinzel,serif'}}>{label(sheet.nivel)}</div>
-            {masterMode && attrPoints > 0 && <div style={{marginTop:6,fontSize:10,color:'#A855F7',fontFamily:'Cinzel,serif'}}>✨ +{attrPoints} pts pendentes</div>}
+            {masterMode && attrPoints > 0 && <div style={{marginTop:6,fontSize:10,color:'#A855F7',fontFamily:'Cinzel,serif'}}><Icone nome="marca" tamanho={14}/> +{attrPoints} pts pendentes</div>}
           </div>
         </div>
           
@@ -1102,8 +1103,8 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
             <div style={{fontSize:9,letterSpacing:'0.25em',color:sheetColor,fontFamily:'Cinzel,serif',marginBottom:6,textTransform:'uppercase'}}>Vigor Cósmico</div>
             <VigosWithLocked value={sheet.vigos||0} nivel={sheet.nivel||1} color={sheetColor} onChange={v=>f('vigos',v)}/>
             <div style={{fontSize:9,color:'rgba(255,255,255,0.18)',marginTop:4}}>+2 por turno</div>
-            {sheet.nivel>=8&&sheet.nivel<18&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}>✦ +1 VC (Nv 8)</div>}
-            {sheet.nivel>=18&&sheet.nivel<23&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}>✦ +2 VC (Nv 8 e 18)</div>}
+            {sheet.nivel>=8&&sheet.nivel<18&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}><Icone nome="marca" tamanho={14}/> +1 VC (Nv 8)</div>}
+            {sheet.nivel>=18&&sheet.nivel<23&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}><Icone nome="marca" tamanho={14}/> +2 VC (Nv 8 e 18)</div>}
               {sheet.nivel>=23&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}>{'\u2726'} +3 VC (Nv 8, 18 e 23)</div>}
           </div>
         </div>
@@ -1120,7 +1121,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
           <div className="sheet-specials-row" style={{display:'flex',alignItems:'center',gap:12,marginBottom:9,flexWrap:'wrap'}}>
             {cls.id !== 'personalizado' && (
               <div style={{display:'flex',gap:9,flexWrap:'wrap',flex:1}}>
-                {cls.specials.map((sp,i)=>{const key=i===0?'especial1':'especial2';const unlocked=sheet[key];const canUnlock=i===0?sheet.nivel>=3:sheet.nivel>=7;return(<button key={i} onClick={()=>f(key,!unlocked)} style={{display:'flex',alignItems:'center',gap:7,padding:'6px 12px',borderRadius:7,border:`1px solid ${unlocked?sheetColor+'55':'rgba(255,255,255,0.09)'}`,background:unlocked?`${sheetColor}14`:'rgba(255,255,255,0.02)',cursor:canUnlock?'pointer':'not-allowed',opacity:canUnlock?1:0.5,transition:'all 0.2s'}}><span style={{fontSize:12}}>{unlocked?'✦':'○'}</span><div style={{textAlign:'left'}}><div style={{fontSize:11,color:unlocked?sheetColor:'#6A5A6A',fontFamily:'Cinzel,serif'}}>{sp.name}</div><div style={{fontSize:10,color:'rgba(255,255,255,0.18)'}}>Nível {sp.req}+{!canUnlock&&` (Atual: ${sheet.nivel})`}</div></div></button>);})}
+                {cls.specials.map((sp,i)=>{const key=i===0?'especial1':'especial2';const unlocked=sheet[key];const canUnlock=i===0?sheet.nivel>=3:sheet.nivel>=7;return(<button key={i} onClick={()=>f(key,!unlocked)} style={{display:'flex',alignItems:'center',gap:7,padding:'6px 12px',borderRadius:7,border:`1px solid ${unlocked?sheetColor+'55':'rgba(255,255,255,0.09)'}`,background:unlocked?`${sheetColor}14`:'rgba(255,255,255,0.02)',cursor:canUnlock?'pointer':'not-allowed',opacity:canUnlock?1:0.5,transition:'all 0.2s'}}><Icone nome={unlocked?"marca":"losango"} tamanho={12}/><div style={{textAlign:'left'}}><div style={{fontSize:11,color:unlocked?sheetColor:'#6A5A6A',fontFamily:'Cinzel,serif'}}>{sp.name}</div><div style={{fontSize:10,color:'rgba(255,255,255,0.18)'}}>Nível {sp.req}+{!canUnlock&&` (Atual: ${sheet.nivel})`}</div></div></button>);})}
               </div>
             )}
             <div style={{flexShrink:0,padding:'8px 14px',borderRadius:8,border:`1px solid ${sheetColor}33`,background:`${sheetColor}0A`,textAlign:'center'}}>
@@ -1148,7 +1149,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
         </CollapsibleSection>
 
         
-        <CollapsibleSection icon="🐦‍⬛" label="Familiares" color={sheetColor}>
+        <CollapsibleSection icon="criatura" label="Familiares" color={sheetColor}>
           <FamiliaresPanel sheet={sheet} onChange={onChange} masterMode={masterMode} color={sheetColor}/>
         </CollapsibleSection>
         <CollapsibleSection icon="◆" label="Artefato Portado" color="#E8A020">
@@ -1173,7 +1174,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
         </CollapsibleSection>
 
         <CollapsibleSection
-          icon="✦"
+          icon="marca"
           label="Lore do Personagem"
           color={sheetColor}
           badge={!masterMode && sheet.lore_personagem ? <span style={{fontSize:9,color:sheetColor+'66',letterSpacing:'0.1em'}}>SOMENTE LEITURA</span> : null}
@@ -1183,7 +1184,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
           ) : sheet.lore_personagem ? (
             <div style={{fontSize:14,color:'#B8A898',lineHeight:1.95,whiteSpace:'pre-wrap',fontFamily:"'Crimson Text',Georgia,serif",padding:'14px 16px',background:`${sheetColor}06`,borderRadius:10,border:`1px solid ${sheetColor}22`,borderLeft:`3px solid ${sheetColor}55`}}>{sheet.lore_personagem}</div>
           ) : (
-            <div style={{fontSize:12,color:'#4A4050',fontStyle:'italic',fontFamily:'Cinzel,serif',textAlign:'center',padding:'20px 0'}}>A história deste personagem ainda não foi escrita pelo Mestre.</div>
+            <div style={{fontSize:12,color:'#867590',fontStyle:'italic',fontFamily:'Cinzel,serif',textAlign:'center',padding:'20px 0'}}>A história deste personagem ainda não foi escrita pelo Mestre.</div>
           )}
         </CollapsibleSection>
 
@@ -1196,7 +1197,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
 
         {sheetTab==='lore' && (<>
         
-        <CollapsibleSection icon="🐦‍⬛" label="Familiares" color={sheetColor}>
+        <CollapsibleSection icon="criatura" label="Familiares" color={sheetColor}>
           <FamiliaresPanel sheet={sheet} onChange={onChange} masterMode={masterMode} color={sheetColor}/>
         </CollapsibleSection>
         <CollapsibleSection icon="◆" label="Artefato Portado" color="#E8A020">
@@ -1215,7 +1216,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
         </CollapsibleSection>
 
         <CollapsibleSection
-          icon="✦"
+          icon="marca"
           label="Lore do Personagem"
           color={sheetColor}
           badge={!masterMode && sheet.lore_personagem ? <span style={{fontSize:9,color:sheetColor+'66',letterSpacing:'0.1em'}}>SOMENTE LEITURA</span> : null}
@@ -1242,7 +1243,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
             </div>
           ) : (
             <div style={{
-              fontSize:13, color:'#4A4050', fontStyle:'italic',
+              fontSize:13, color:'#867590', fontStyle:'italic',
               fontFamily:'Cinzel,serif', textAlign:'center',
               padding:'24px 0', border:'1px dashed rgba(255,255,255,0.05)',
               borderRadius:10,
@@ -1260,10 +1261,10 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
                 <input type="password" value={sheet.senha||''} onChange={e=>f('senha',e.target.value)} placeholder="Definir senha do jogador..." style={{flex:1,fontSize:13}}/>
                 {sheet.senha && <button onClick={()=>f('senha','')} style={{padding:'4px 10px',borderRadius:6,border:'1px solid rgba(232,25,60,0.3)',background:'rgba(232,25,60,0.08)',color:'#E8193C',cursor:'pointer',fontSize:11}}>Resetar</button>}
               </div>
-              <div style={{fontSize:10,color:'#4A4050',marginTop:5,fontFamily:'Cinzel,serif'}}>O Mestre pode resetar a senha. Jogadores precisam dela para abrir a ficha.</div>
+              <div style={{fontSize:10,color:'#867590',marginTop:5,fontFamily:'Cinzel,serif'}}>O Mestre pode resetar a senha. Jogadores precisam dela para abrir a ficha.</div>
             </div>
           ) : (
-            sheet.senha ? <div style={{fontSize:11,color:'#4A4050',fontFamily:'Cinzel,serif',textAlign:'center'}}>🔒 Ficha protegida por senha.</div> : null
+            sheet.senha ? <div style={{fontSize:11,color:'#867590',fontFamily:'Cinzel,serif',textAlign:'center'}}>🔒 Ficha protegida por senha.</div> : null
           )}
         </div>
         </>)}
@@ -1356,7 +1357,7 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
         <div style={{display:'flex',alignItems:'center',gap:8,flexShrink:0}}>
           <div style={{fontSize:13,fontFamily:'Cinzel,serif',fontWeight:700,color:hpColor(hp,maxHp||1)}}>{hp}<span style={{fontSize:9,color:'rgba(255,255,255,0.25)',fontWeight:400}}>/{maxHp} HP</span></div>
           {attrPoints>0&&<span title={`${attrPoints} ponto(s) pendente(s)`} style={{width:8,height:8,borderRadius:'50%',background:'#A855F7',boxShadow:'0 0 6px #A855F7',animation:'pulse 1.5s ease-in-out infinite'}}/>}
-          {masterMode&&<button onClick={()=>onChange(null)} style={{background:'rgba(232,25,60,0.12)',border:'1px solid rgba(232,25,60,0.35)',color:'#E8193C',borderRadius:6,cursor:'pointer',padding:'4px 10px',fontSize:11}}>✕</button>}
+          {masterMode&&<button onClick={()=>onChange(null)} style={{background:'rgba(232,25,60,0.12)',border:'1px solid rgba(232,25,60,0.35)',color:'#E8193C',borderRadius:6,cursor:'pointer',padding:'4px 10px',fontSize:11}}><Icone nome="fechar" tamanho={15}/></button>}
         </div>
       </div>
 
@@ -1380,7 +1381,7 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
 
           {attrPoints>0&&(
             <div style={{marginBottom:SPACING,padding:'10px 12px',border:'1px solid rgba(168,85,247,0.5)',borderRadius:10,background:'rgba(168,85,247,0.08)',animation:'bannerGlow 2s ease-in-out infinite',display:'flex',alignItems:'center',gap:8}}>
-              <span style={{fontSize:16}}>✨</span>
+              <span style={{fontSize:16}}><Icone nome="marca" tamanho={15}/></span>
               <div style={{flex:1}}>
                 <div style={{fontFamily:'Cinzel,serif',fontSize:11,color:'#C8A8E8',fontWeight:700}}>{attrPoints} Ponto{attrPoints>1?'s':''} disponíve{attrPoints>1?'is':'l'}!</div>
                 <div style={{fontSize:10,color:'#7A6A9A'}}>Clique na próxima bolinha.</div>
@@ -1490,8 +1491,8 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
               <div style={{fontSize:9,letterSpacing:'0.25em',color:sheetColor,fontFamily:'Cinzel,serif',marginBottom:6,textTransform:'uppercase'}}>Vigor Cósmico</div>
               <VigosWithLocked value={sheet.vigos||0} nivel={sheet.nivel||1} color={sheetColor} onChange={v=>f('vigos',v)}/>
               <div style={{fontSize:9,color:'rgba(255,255,255,0.18)',marginTop:4}}>+2 por turno</div>
-              {sheet.nivel>=8&&sheet.nivel<18&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}>✦ +1 VC (Nv 8)</div>}
-              {sheet.nivel>=18&&sheet.nivel<23&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}>✦ +2 VC (Nv 8 e 18)</div>}
+              {sheet.nivel>=8&&sheet.nivel<18&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}><Icone nome="marca" tamanho={14}/> +1 VC (Nv 8)</div>}
+              {sheet.nivel>=18&&sheet.nivel<23&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}><Icone nome="marca" tamanho={14}/> +2 VC (Nv 8 e 18)</div>}
               {sheet.nivel>=23&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}>{'\u2726'} +3 VC (Nv 8, 18 e 23)</div>}
             </div>
           </div>
@@ -1511,7 +1512,7 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
                   const unlocked=sheet[key];
                   const canUnlock=i===0?sheet.nivel>=3:sheet.nivel>=7;
                   return(<button key={i} onClick={()=>f(key,!unlocked)} style={{display:'flex',alignItems:'center',gap:7,padding:'6px 10px',borderRadius:7,border:`1px solid ${unlocked?sheetColor+'55':'rgba(255,255,255,0.09)'}`,background:unlocked?`${sheetColor}14`:'rgba(255,255,255,0.02)',cursor:canUnlock?'pointer':'not-allowed',opacity:canUnlock?1:0.5,transition:'all 0.2s'}}>
-                    <span style={{fontSize:11}}>{unlocked?'✦':'○'}</span>
+                    <Icone nome={unlocked?"marca":"losango"} tamanho={11}/>
                     <div style={{textAlign:'left'}}>
                       <div style={{fontSize:10.5,color:unlocked?sheetColor:'#6A5A6A',fontFamily:'Cinzel,serif'}}>{sp.name}</div>
                       <div style={{fontSize:9,color:'rgba(255,255,255,0.18)'}}>Nível {sp.req}+</div>
@@ -1573,7 +1574,7 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
 </CollapsibleSection>
 
 <CollapsibleSection
-  icon="✦" label="Lore do Personagem" color={sheetColor}
+  icon="marca" label="Lore do Personagem" color={sheetColor}
   badge={!masterMode&&sheet.lore_personagem?<span style={{fontSize:9,color:sheetColor+'66',letterSpacing:'0.1em'}}>SOMENTE LEITURA</span>:null}
 >
   {masterMode?(
@@ -1583,7 +1584,7 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
       {sheet.lore_personagem}
     </div>
   ):(
-    <div style={{fontSize:12,color:'#4A4050',fontStyle:'italic',fontFamily:'Cinzel,serif',textAlign:'center',padding:'20px 0',border:'1px dashed rgba(255,255,255,0.05)',borderRadius:10}}>
+    <div style={{fontSize:12,color:'#867590',fontStyle:'italic',fontFamily:'Cinzel,serif',textAlign:'center',padding:'20px 0',border:'1px dashed rgba(255,255,255,0.05)',borderRadius:10}}>
       A história deste personagem ainda não foi escrita pelo Mestre.
     </div>
   )}
@@ -1603,10 +1604,10 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
         <input type="password" value={sheet.senha||''} onChange={e=>f('senha',e.target.value)} placeholder="Definir senha..." style={{flex:1,fontSize:12}}/>
         {sheet.senha&&<button onClick={()=>f('senha','')} style={{padding:'4px 8px',borderRadius:5,border:'1px solid rgba(232,25,60,0.3)',background:'rgba(232,25,60,0.08)',color:'#E8193C',cursor:'pointer',fontSize:10}}>Resetar</button>}
       </div>
-      <div style={{fontSize:9,color:'#4A4050',marginTop:4,fontFamily:'Cinzel,serif'}}>O Mestre pode resetar a senha.</div>
+      <div style={{fontSize:9,color:'#867590',marginTop:4,fontFamily:'Cinzel,serif'}}>O Mestre pode resetar a senha.</div>
     </div>
   ):(
-    sheet.senha?<div style={{fontSize:11,color:'#4A4050',fontFamily:'Cinzel,serif',textAlign:'center'}}>🔒 Ficha protegida por senha.</div>:null
+    sheet.senha?<div style={{fontSize:11,color:'#867590',fontFamily:'Cinzel,serif',textAlign:'center'}}>🔒 Ficha protegida por senha.</div>:null
   )}
 </div>
          </div>
@@ -1657,7 +1658,7 @@ function FamiliaresPanel({ sheet, onChange, masterMode, color }) {
           <span style={{ fontSize:21, filter:'drop-shadow(0 0 5px rgba(192,132,252,.55))' }}>{kind.icon}</span>
           {masterMode ? <select value={kind.id} aria-label="Tipo de familiar" onChange={e=>update(f.id,{tipo:e.target.value})} style={{maxWidth:145}}>{FAMILIAR_TYPES.map(t=><option key={t.id} value={t.id}>{t.icon} {t.label}</option>)}</select> : <span style={{color:'#D8C6EA',fontSize:11}}>{kind.label}</span>}
           {masterMode?<input value={f.nome||''} onChange={e=>update(f.id,{nome:e.target.value})} placeholder="Nome do familiar" aria-label="Nome do familiar" style={{flex:1,minWidth:100}}/>:<strong style={{flex:1,color:color,fontFamily:'Cinzel,serif'}}>{f.nome||kind.label}</strong>}
-          {masterMode&&saved.length>0&&<button onClick={()=>remove(f.id)} title="Excluir familiar" aria-label="Excluir familiar" style={{border:'1px solid rgba(232,25,60,.28)',background:'rgba(232,25,60,.1)',color:'#E8193C',borderRadius:5,cursor:'pointer',padding:'3px 7px'}}>✕</button>}
+          {masterMode&&saved.length>0&&<button onClick={()=>remove(f.id)} title="Excluir familiar" aria-label="Excluir familiar" style={{border:'1px solid rgba(232,25,60,.28)',background:'rgba(232,25,60,.1)',color:'#E8193C',borderRadius:5,cursor:'pointer',padding:'3px 7px'}}><Icone nome="fechar" tamanho={15}/></button>}
         </div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:8,alignItems:'end',marginBottom:10}}>
           <label style={{fontSize:9,color:'#8E7AA8',fontFamily:'Cinzel,serif'}}>PONTOS DE VIDA{masterMode?<input type="number" min="0" value={hp} onChange={e=>update(f.id,{hp:Math.min(hpMax,Math.max(0,Number(e.target.value)||0))})} style={{width:'100%',marginTop:4}}/>:<div style={{color:'#E8D8C0',fontSize:14,marginTop:4}}>{hp} / {hpMax} HP</div>}</label>
@@ -1667,8 +1668,8 @@ function FamiliaresPanel({ sheet, onChange, masterMode, color }) {
         <div style={{fontSize:9,letterSpacing:'.2em',color:'#8E7AA8',fontFamily:'Cinzel,serif',marginBottom:6,textTransform:'uppercase'}}>Habilidades opcionais</div>
         {!skills.length&&<div style={{fontSize:11,color:'#62566E',fontStyle:'italic',marginBottom:masterMode?8:0}}>Nenhuma habilidade cadastrada.</div>}
         {skills.map(a=><div key={a.id} style={{borderTop:'1px solid rgba(255,255,255,.06)',padding:'7px 0',display:'grid',gridTemplateColumns:'1fr auto',gap:6,alignItems:'start'}}>
-          {masterMode?<div style={{display:'grid',gap:5}}><input value={a.nome||''} onChange={e=>updateAbility(f,a.id,{nome:e.target.value})} placeholder="Nome da habilidade"/><input value={a.efeito||''} onChange={e=>updateAbility(f,a.id,{efeito:e.target.value})} placeholder="Dano ou efeito (opcional)"/><textarea value={a.descricao||''} onChange={e=>updateAbility(f,a.id,{descricao:e.target.value})} placeholder="Descrição (opcional)" rows={2} style={{resize:'vertical'}}/><label style={{fontSize:9,color:'#8E7AA8'}}>CUSTO EM VC (MÁX. 2)<input type="number" min="0" max="2" value={Math.min(2,Number(a.custo)||0)} onChange={e=>updateAbility(f,a.id,{custo:Math.min(2,Math.max(0,Number(e.target.value)||0))})}/></label></div>:<div><strong style={{color:'#D8C6EA',fontSize:11}}>{a.nome||'Habilidade'}</strong>{a.efeito&&<span style={{color:'#FFE08A',fontSize:10,marginLeft:6}}>⚔ {a.efeito}</span>}{a.descricao&&<div style={{color:'#A89BAF',fontSize:11,lineHeight:1.5,marginTop:3}}>{a.descricao}</div>}<div style={{display:'flex',alignItems:'center',gap:8,marginTop:5}}><span style={{fontSize:9,color:'#C8A8E8'}}>{Math.min(2,Number(a.custo)||0)} VC</span><button disabled={vigor<Math.min(2,Number(a.custo)||0)} onClick={()=>spend(a)} style={{fontSize:9,padding:'3px 7px',cursor:vigor>=Math.min(2,Number(a.custo)||0)?'pointer':'not-allowed'}}>Usar</button></div></div>}
-          {masterMode&&<button onClick={()=>removeAbility(f,a.id)} title="Remover habilidade" aria-label="Remover habilidade" style={{border:'1px solid rgba(232,25,60,.25)',background:'rgba(232,25,60,.08)',color:'#E8193C',borderRadius:5,cursor:'pointer',padding:'3px 6px'}}>✕</button>}
+          {masterMode?<div style={{display:'grid',gap:5}}><input value={a.nome||''} onChange={e=>updateAbility(f,a.id,{nome:e.target.value})} placeholder="Nome da habilidade"/><input value={a.efeito||''} onChange={e=>updateAbility(f,a.id,{efeito:e.target.value})} placeholder="Dano ou efeito (opcional)"/><textarea value={a.descricao||''} onChange={e=>updateAbility(f,a.id,{descricao:e.target.value})} placeholder="Descrição (opcional)" rows={2} style={{resize:'vertical'}}/><label style={{fontSize:9,color:'#8E7AA8'}}>CUSTO EM VC (MÁX. 2)<input type="number" min="0" max="2" value={Math.min(2,Number(a.custo)||0)} onChange={e=>updateAbility(f,a.id,{custo:Math.min(2,Math.max(0,Number(e.target.value)||0))})}/></label></div>:<div><strong style={{color:'#D8C6EA',fontSize:11}}>{a.nome||'Habilidade'}</strong>{a.efeito&&<span style={{color:'#FFE08A',fontSize:10,marginLeft:6}}><Icone nome="combate" tamanho={14}/> {a.efeito}</span>}{a.descricao&&<div style={{color:'#A89BAF',fontSize:11,lineHeight:1.5,marginTop:3}}>{a.descricao}</div>}<div style={{display:'flex',alignItems:'center',gap:8,marginTop:5}}><span style={{fontSize:9,color:'#C8A8E8'}}>{Math.min(2,Number(a.custo)||0)} VC</span><button disabled={vigor<Math.min(2,Number(a.custo)||0)} onClick={()=>spend(a)} style={{fontSize:9,padding:'3px 7px',cursor:vigor>=Math.min(2,Number(a.custo)||0)?'pointer':'not-allowed'}}>Usar</button></div></div>}
+          {masterMode&&<button onClick={()=>removeAbility(f,a.id)} title="Remover habilidade" aria-label="Remover habilidade" style={{border:'1px solid rgba(232,25,60,.25)',background:'rgba(232,25,60,.08)',color:'#E8193C',borderRadius:5,cursor:'pointer',padding:'3px 6px'}}><Icone nome="fechar" tamanho={15}/></button>}
         </div>)}
         {masterMode&&<button onClick={()=>addAbility(f)} style={{width:'100%',border:'1px dashed rgba(168,85,247,.45)',borderRadius:6,background:'rgba(168,85,247,.1)',color:'#D8B4FE',padding:6,cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:10,boxShadow:'0 0 10px rgba(168,85,247,.12)'}}>＋ Adicionar habilidade (opcional)</button>}
       </article>;

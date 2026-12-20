@@ -9,6 +9,7 @@ import {
 import { comprimirParaDocumento } from '../../core/media';
 import './mural.css';
 import { useBuscaAdiada } from '../../core/useBuscaAdiada';
+import Icone from '../../core/Icone.jsx';
 
 /* O barbante com folga.
    Uma reta entre dois pontos é um diagrama. Um fio que cede no meio é um
@@ -127,7 +128,7 @@ function Cartao({
       />
 
       <header className="mural-aba">
-        <i>{tipo.icone}</i>{tipo.nome}
+        <i><Icone nome={tipo.icone} tamanho={15}/></i>{tipo.nome}
         {mestre && (
           <button
             type="button" className="mural-quem-ve"
@@ -383,7 +384,7 @@ export default function MuralInvestigacao({
                 onClick={() => setTiposLigados(ligado
                   ? tiposLigados.filter(x => x !== t.id)
                   : [...tiposLigados, t.id])}
-              >{t.icone} {t.nome} <b>{contagem[t.id]}</b></button>
+              ><Icone nome={t.icone} tamanho={14}/> {t.nome} <b>{contagem[t.id]}</b></button>
             );
           })}
         </div>
@@ -400,7 +401,7 @@ export default function MuralInvestigacao({
                   <button
                     key={t.id} type="button" role="menuitem" style={{ '--cor': t.cor }}
                     onClick={() => { criar(t.id); setAbrindoNovo(false); }}
-                  ><i>{t.icone}</i>{t.nome}</button>
+                  ><i><Icone nome={t.icone} tamanho={15}/></i>{t.nome}</button>
                 ))}
               </div>
             )}

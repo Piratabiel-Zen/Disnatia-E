@@ -10,12 +10,12 @@
 // forma, tipo e ordenação.
 
 export const TIPOS_DE_DOCUMENTO = Object.freeze([
-  { id: 'carta', nome: 'Carta', icone: '✉', resumo: 'Manuscrita, assinada ou não.' },
-  { id: 'foto', nome: 'Fotografia', icone: '▣', resumo: 'Revelada, tremida, antiga.' },
-  { id: 'jornal', nome: 'Jornal', icone: '▤', resumo: 'Recorte, manchete, nota de rodapé.' },
-  { id: 'relatorio', nome: 'Relatório', icone: '▦', resumo: 'Oficial, carimbado, com partes riscadas.' },
-  { id: 'gravacao', nome: 'Gravação', icone: '◉', resumo: 'Fita, cilindro, transcrição.' },
-  { id: 'objeto', nome: 'Objeto', icone: '◈', resumo: 'O que não é papel mas foi recolhido.' },
+  { id: 'carta', nome: 'Carta', icone: 'carta', resumo: 'Manuscrita, assinada ou não.' },
+  { id: 'foto', nome: 'Fotografia', icone: 'foto', resumo: 'Revelada, tremida, antiga.' },
+  { id: 'jornal', nome: 'Jornal', icone: 'jornal', resumo: 'Recorte, manchete, nota de rodapé.' },
+  { id: 'relatorio', nome: 'Relatório', icone: 'relatorio', resumo: 'Oficial, carimbado, com partes riscadas.' },
+  { id: 'gravacao', nome: 'Gravação', icone: 'gravacao', resumo: 'Fita, cilindro, transcrição.' },
+  { id: 'objeto', nome: 'Objeto', icone: 'objeto', resumo: 'O que não é papel mas foi recolhido.' },
 ]);
 
 export const tipoDoDocumento = doc =>

@@ -10,7 +10,7 @@
   font-family:Cinzel,Georgia,serif;font-size:14px;letter-spacing:.1em;font-weight:400;
 }
 .snf header p{
-  margin:0 0 14px;color:#7B7873;
+  margin:0 0 14px;color:#85827D;
   font-family:'Crimson Text',Georgia,serif;font-size:13px;line-height:1.5;
 }
 
@@ -27,7 +27,7 @@
   color:var(--ink-mesa,#C8C6C2);font-family:Cinzel,Georgia,serif;
   font-size:13px;font-weight:400;letter-spacing:.04em;
 }
-.snf-quem em{font-style:normal;font-size:11px;color:#6E6C6A;line-height:1.4}
+.snf-quem em{font-style:normal;font-size:11px;color:#7E7B79;line-height:1.4}
 .snf li[data-estado="antiga"] .snf-quem em{color:#C4A75C}
 .snf li[data-estado="protegida"] .snf-quem em{color:#6A8A6E}
 
@@ -57,9 +57,9 @@ html[data-motion="reduced"] .snf-feito{animation:none;opacity:1}
 .snf-vazio,.snf-erro,.snf-limite{
   font-family:'Crimson Text',Georgia,serif;font-size:12px;line-height:1.5;
 }
-.snf-vazio{color:#5A5856;font-style:italic;margin:0}
+.snf-vazio{color:#84817E;font-style:italic;margin:0}
 .snf-erro{color:#C08A8A;margin:10px 0 0}
 .snf-limite{
   margin:14px 0 0;padding-top:10px;border-top:1px solid #1E1E21;
-  color:#5A5856;font-size:11px;
+  color:#84817E;font-size:11px;
 }

@@ -32,9 +32,9 @@
   background:transparent;border:1px solid #3A2E22;color:#D7CDBA;
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11px;
 }
-.insp-botoes button:hover:not(:disabled){border-color:#8B7A52;color:#C0A86E}
+.insp-botoes button:hover:not(:disabled){border-color:#918056;color:#C0A86E}
 .insp-botoes button:disabled{opacity:.3;cursor:default}
-.insp-botoes button[data-virado]{border-color:#8B7A52;color:#C0A86E}
+.insp-botoes button[data-virado]{border-color:#918056;color:#C0A86E}
 .insp-zoom{
   min-width:44px;text-align:center;
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;color:#8A7C68;
@@ -65,14 +65,14 @@
 
 .insp-sem-imagem{
   margin:0;padding:30px;text-align:center;
-  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;color:#6E6C6A;
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;color:#7E7B79;
 }
 
 /* O verso só de texto: papel claro, letra manuscrita, por cima do palco. */
 .insp-verso-texto{
   position:absolute;inset:14%;display:grid;place-items:center;padding:18px;
   background:linear-gradient(170deg,#D9CFB6,#B5A98C);
-  border:1px solid #8B7A52;box-shadow:0 14px 34px rgba(0,0,0,.6);
+  border:1px solid #918056;box-shadow:0 14px 34px rgba(0,0,0,.6);
   transform:rotate(-.6deg);
 }
 .insp-verso-texto p{

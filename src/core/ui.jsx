@@ -56,4 +56,4 @@ export function RestrictedAccess({ title, text }) {
 }
 
 
-export function btnStyle(color){return{padding:'7px 14px',borderRadius:8,border:`1px solid ${color}55`,background:`${color}18`,color:color.startsWith('rgba')?'#6A5A7A':color,cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:11,letterSpacing:'0.06em',transition:'all 0.2s'}}
+export function btnStyle(color){return{padding:'7px 14px',borderRadius:8,border:`1px solid ${color}55`,background:`${color}18`,color:color.startsWith('rgba')?'#867498':color,cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:11,letterSpacing:'0.06em',transition:'all 0.2s'}}

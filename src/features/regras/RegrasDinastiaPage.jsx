@@ -3,6 +3,7 @@ import { RULES_DATA } from '../../data/gameData';
 import { CATEGORIAS, parseRuleBody, regraCombina, resumoDaRegra } from './regrasTexto.mjs';
 import './regras.css';
 import { useBuscaAdiada } from '../../core/useBuscaAdiada';
+import Icone from '../../core/Icone.jsx';
 
 // MANUAL DE REGRAS
 //
@@ -35,7 +36,7 @@ function BlocoVerbetes({ itens }) {
     <div className="regra-verbetes">
       {itens.map((item, i) => (
         <article key={i}>
-          <span className="regra-verbete-icone" aria-hidden="true">{item.icone}</span>
+          <span className="regra-verbete-icone"><Icone nome={item.icone} tamanho={17}/></span>
           <div>
             <b>{item.nome}</b>
             <p>{item.texto}</p>
@@ -121,7 +122,7 @@ export default function RulesSection() {
               aria-pressed={categoria === cat.id}
               onClick={() => setCategoria(cat.id)}
             >
-              <span aria-hidden="true">{cat.icone}</span>{cat.rotulo}<i>{total}</i>
+              <Icone nome={cat.icone} tamanho={15}/>{cat.rotulo}<i>{total}</i>
             </button>
           );
         })}

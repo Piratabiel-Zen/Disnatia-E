@@ -9,6 +9,7 @@ import { visibleSheets } from '../../adventure/visitorAccess.mjs';
 import { col, docIn } from '../../core/campaign';
 import SenhasDasFichas from './SenhasDasFichas.jsx';
 import { conferirSenha, temSenha } from './senhaDaFicha.mjs';
+import Icone from '../../core/Icone.jsx';
 class SheetRenderBoundary extends Component {
   constructor(props){super(props);this.state={error:null};}
   static getDerivedStateFromError(error){return {error};}
@@ -73,9 +74,9 @@ function SheetsSection({masterMode,playerSheetId,access,visitorId=''}){
   return(
     <div style={{'--class-color':SHEET_COLORS[activeSheet?.classe]||CLASSES.find(c=>c.id===activeSheet?.classe)?.color||'#a855f7',maxWidth:1360,margin:'0 auto',padding:'20px 14px 80px'}}>
       <div style={{textAlign:'center',marginBottom:20}}>
-        <div style={{fontSize:11,letterSpacing:'0.4em',color:'#7B6D8A',fontFamily:'Cinzel,serif',marginBottom:10,textTransform:'uppercase'}}>Os Portadores do Destino</div>
+        <div style={{fontSize:11,letterSpacing:'0.4em',color:'#837592',fontFamily:'Cinzel,serif',marginBottom:10,textTransform:'uppercase'}}>Os Portadores do Destino</div>
         <h2 style={{fontFamily:'Cinzel Decorative,serif',fontSize:22,color:'#E8D8C0',fontWeight:700,margin:0}}>{visitorId||access?.role==='visitor'?'Personagens do visitante':'Fichas dos Personagens'}</h2>
-        <div style={{fontSize:11,color:'#4A4050',marginTop:6,fontFamily:'Cinzel,serif'}}>✦ Selecione uma ficha · Sincronizado em tempo real</div>
+        <div style={{fontSize:11,color:'#867590',marginTop:6,fontFamily:'Cinzel,serif'}}><Icone nome="marca" tamanho={12}/> Selecione uma ficha · Sincronizado em tempo real</div>
         <div style={{width:60,height:1,background:'linear-gradient(90deg,transparent,rgba(30,200,255,0.6),transparent)',margin:'12px auto 0'}}/>
       </div>
       {!loaded&&<div style={{textAlign:'center',color:'#5A5070',fontFamily:'Cinzel,serif',fontSize:13,padding:40}}>Conectando ao cosmos...</div>}
@@ -153,7 +154,7 @@ function SheetsSection({masterMode,playerSheetId,access,visitorId=''}){
               revealedArtefatos={revealedArtefatos}
               artefatosHabs={artefatosHabsState}
             /></SheetRenderBoundary>
-          :<div style={{textAlign:'center',padding:44,border:'1px dashed rgba(255,255,255,0.06)',borderRadius:14}}><div style={{fontSize:32,marginBottom:10,opacity:0.2}}>📋</div><div style={{fontFamily:'Cinzel,serif',fontSize:13,color:'#6A5A7A'}}>Selecione um personagem acima para ver sua ficha.</div></div>
+          :<div style={{textAlign:'center',padding:44,border:'1px dashed rgba(255,255,255,0.06)',borderRadius:14}}><div style={{fontSize:32,marginBottom:10,opacity:0.2}}>📋</div><div style={{fontFamily:'Cinzel,serif',fontSize:13,color:'#867498'}}>Selecione um personagem acima para ver sua ficha.</div></div>
         }
       </>)}
     </div>

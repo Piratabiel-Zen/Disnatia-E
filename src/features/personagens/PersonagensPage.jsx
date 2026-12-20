@@ -79,17 +79,17 @@ function PersonagensSection({ masterMode }) {
   return (
     <div style={{maxWidth:1100,margin:'0 auto',padding:'40px 24px 80px'}}>
       <div style={{textAlign:'center',marginBottom:26}}>
-        <div style={{fontSize:11,letterSpacing:'0.4em',color:'#8655AA',fontFamily:'Cinzel,serif',marginBottom:13,textTransform:'uppercase'}}>Os Habitantes de Cosmum</div>
+        <div style={{fontSize:11,letterSpacing:'0.4em',color:'#9B6AC4',fontFamily:'Cinzel,serif',marginBottom:13,textTransform:'uppercase'}}>Os Habitantes de Cosmum</div>
         <h2 style={{fontFamily:'Cinzel Decorative,serif',fontSize:23,color:'#E8D8F0',fontWeight:700,margin:0}}>Personagens</h2>
         <div style={{width:60,height:1,background:'linear-gradient(90deg,transparent,rgba(168,85,247,0.6),transparent)',margin:'14px auto 0'}}/>
       </div>
 
       {!loaded&&<div style={{textAlign:'center',color:'#5A5070',fontFamily:'Cinzel,serif',fontSize:13,padding:40}}>Conectando ao cosmos...</div>}
-      {loaded&&npcs.length===0&&<div style={{textAlign:'center',padding:42,border:'1px dashed rgba(168,85,247,0.16)',borderRadius:14,color:'#6A5A7A',fontFamily:'Cinzel,serif',fontSize:13}}>Nenhum personagem registrado.</div>}
+      {loaded&&npcs.length===0&&<div style={{textAlign:'center',padding:42,border:'1px dashed rgba(168,85,247,0.16)',borderRadius:14,color:'#867498',fontFamily:'Cinzel,serif',fontSize:13}}>Nenhum personagem registrado.</div>}
 
       <div className="codex-grid">
         {npcs.map(npc=><NPCGridCard key={npc.id} npc={npc} onClick={()=>setExpandedId(String(npc.id))}/>)}
-        {loaded&&masterMode&&<button onClick={add} style={{minHeight:220,borderRadius:14,border:'1px dashed rgba(168,85,247,0.28)',background:'rgba(255,255,255,0.01)',color:'#875DA3',cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:13,letterSpacing:'0.06em',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:8}}><span style={{fontSize:28}}>+</span>Adicionar Personagem</button>}
+        {loaded&&masterMode&&<button onClick={add} style={{minHeight:220,borderRadius:14,border:'1px dashed rgba(168,85,247,0.28)',background:'rgba(255,255,255,0.01)',color:'#A77BC6',cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:13,letterSpacing:'0.06em',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:8}}><span style={{fontSize:28}}>+</span>Adicionar Personagem</button>}
       </div>
 
       {expandedNpc&&createPortal(

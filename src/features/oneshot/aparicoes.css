@@ -10,7 +10,7 @@
   margin:0;font-family:Cinzel,serif;font-size:19px;font-weight:600;
   letter-spacing:.18em;text-transform:uppercase;color:#9A9793;
 }
-.apa-barra p{margin:4px 0 0;font-size:13px;color:#6E6C6A;max-width:62ch}
+.apa-barra p{margin:4px 0 0;font-size:13px;color:#7E7B79;max-width:62ch}
 
 .apa-criar{display:flex;flex-wrap:wrap;gap:6px}
 .apa-criar button{
@@ -25,7 +25,7 @@
 .apa-filtros{display:flex;flex-wrap:wrap;gap:5px}
 .apa-filtros button{
   padding:4px 9px;border-radius:2px;cursor:pointer;background:transparent;
-  border:1px solid #242427;color:#6E6C6A;
+  border:1px solid #242427;color:#7E7B79;
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9.5px;letter-spacing:.1em;
 }
 .apa-filtros button[data-ativo="sim"]{border-color:#8A8784;color:#C8C6C2}
@@ -51,7 +51,7 @@
   width:34px;height:34px;flex:0 0 auto;border-radius:2px;object-fit:cover;
   background:#0C0C0D;border:1px solid #242427;
 }
-.apa-mini-vazia{display:grid;place-items:center;font-size:15px;color:#585654}
+.apa-mini-vazia{display:grid;place-items:center;font-size:15px;color:#84817E}
 .apa-nomes{display:grid;gap:1px;min-width:0}
 .apa-nomes b{
   font-family:Cinzel,serif;font-size:11.5px;font-weight:600;
@@ -59,7 +59,7 @@
 }
 .apa-nomes em{
   font-style:normal;font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9px;
-  color:#6E6C6A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#7E7B79;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .apa-lista li[data-revelada="sim"] .apa-nomes em{color:#C4414F}
 
@@ -73,7 +73,7 @@
 }
 .apa-alcance button{
   padding:5px 9px;cursor:pointer;
-  background:transparent;border:0;border-left:1px solid #242427;color:#6E6C6A;
+  background:transparent;border:0;border-left:1px solid #242427;color:#7E7B79;
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:8.5px;
   letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;
   transition:color .15s ease,background .15s ease;
@@ -95,7 +95,7 @@
 .apa-detalhe label,.apa-descricao,.apa-plateia{display:grid;gap:4px;min-width:0}
 .apa-detalhe span,.apa-plateia>span{
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:8.5px;
-  letter-spacing:.2em;text-transform:uppercase;color:#6E6C6A;
+  letter-spacing:.2em;text-transform:uppercase;color:#7E7B79;
 }
 .apa-detalhe input,.apa-detalhe textarea,.apa-detalhe select{
   width:100%;box-sizing:border-box;padding:7px 9px;border-radius:3px;
@@ -130,11 +130,11 @@
 .apa-plateia>div{display:flex;flex-wrap:wrap;gap:6px}
 .apa-plateia button{
   padding:5px 10px;border-radius:2px;cursor:pointer;background:transparent;
-  border:1px solid #242427;color:#6E6C6A;
+  border:1px solid #242427;color:#7E7B79;
   font-family:Cinzel,serif;font-size:10.5px;letter-spacing:.06em;
 }
 .apa-plateia button[data-ligado="sim"]{border-color:#C4414F;color:#C4414F}
-.apa-plateia em{font-style:normal;font-size:10.5px;color:#585654}
+.apa-plateia em{font-style:normal;font-size:10.5px;color:#84817E}
 
 /* A plateia escolhida que ainda não está valendo. Sem este aviso o Mestre
    marca um primo, vê o nome aceso e acha que revelou. */
@@ -181,7 +181,7 @@ html[data-motion="reduced"] .apa-plateia[data-chamando="sim"]{animation:none}
 }
 
 .apa-vazio{
-  margin:0;padding:24px;text-align:center;color:#585654;font-size:12.5px;
+  margin:0;padding:24px;text-align:center;color:#84817E;font-size:12.5px;
   border:1px dashed #242427;border-radius:3px;
 }
 
@@ -195,11 +195,11 @@ html[data-motion="reduced"] .apa-plateia[data-chamando="sim"]{animation:none}
    com uma aparição no meio de uma cena. */
 .apa-pregar{
   flex:0 0 auto;padding:5px 10px;border-radius:2px;cursor:pointer;
-  background:transparent;border:1px solid #2E2E33;color:#6E6C6A;
+  background:transparent;border:1px solid #2E2E33;color:#7E7B79;
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9px;
   letter-spacing:.12em;text-transform:uppercase;
 }
-.apa-pregar:hover{border-color:#8B7A52;color:#8B7A52}
+.apa-pregar:hover{border-color:#918056;color:#918056}
 .apa-no-mural{
   flex:0 0 auto;padding:5px 10px;
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:9px;
@@ -215,7 +215,7 @@ html[data-motion="reduced"] .apa-plateia[data-chamando="sim"]{animation:none}
 }
 .apa-examinar img{display:block;width:100%;transition:filter .2s ease}
 .apa-examinar:hover img{filter:brightness(1.1)}
-.apa-examinar:focus-visible{outline:1px solid #8B7A52;outline-offset:2px}
+.apa-examinar:focus-visible{outline:1px solid #918056;outline-offset:2px}
 
 /* ---- O que o Mestre esconde ---- */
 .apa-escondido{
@@ -224,12 +224,12 @@ html[data-motion="reduced"] .apa-plateia[data-chamando="sim"]{animation:none}
 }
 .apa-escondido legend{
   padding:0 6px;font-family:'IBM Plex Mono',ui-monospace,monospace;
-  font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:#8B7A52;
+  font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:#918056;
 }
 .apa-escondido label{display:grid;gap:4px}
 .apa-escondido span{
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:8.5px;
-  letter-spacing:.18em;text-transform:uppercase;color:#6E6C6A;
+  letter-spacing:.18em;text-transform:uppercase;color:#7E7B79;
 }
 .apa-escondido textarea{
   width:100%;box-sizing:border-box;padding:7px 9px;border-radius:3px;
@@ -254,14 +254,42 @@ html[data-motion="reduced"] .apa-plateia[data-chamando="sim"]{animation:none}
 .apa-tom label{display:grid;gap:4px;min-width:0}
 .apa-tom span{
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:8.5px;
-  letter-spacing:.18em;text-transform:uppercase;color:#8B7A52;
+  letter-spacing:.18em;text-transform:uppercase;color:#918056;
 }
+/*
+  O MENU, COM CARA DE SITE E NÃO DE FORMULÁRIO DE PREFEITURA.
+
+  Estes dois eram os únicos controles nativos sem estilo do site inteiro:
+  a caixa cinza do sistema, com a setinha do sistema, numa tela de madeira
+  e latão. Eram o sinal mais forte de "não terminaram esta tela", e a
+  revisão de design os apontou pelo nome.
+
+  `appearance:none` tira a aparência do sistema, inclusive a seta — e é por
+  isso que a seta precisa ser desenhada aqui, como imagem de fundo. Em SVG
+  embutido, não em glifo: glifo depende de a fonte ter o caractere, e as
+  deste projeto não têm.
+
+  O recuo à direita abre o lugar da seta. Sem ele o texto passa por baixo
+  dela quando a opção é comprida, que é o caso destas duas.
+*/
 .apa-tom select{
-  width:100%;box-sizing:border-box;padding:6px 8px;border-radius:3px;
-  background:#0C0C0D;border:1px solid #242427;color:#C8C6C2;font-size:11.5px;
+  width:100%;box-sizing:border-box;min-height:44px;
+  padding:9px 34px 9px 11px;border-radius:3px;
+  background-color:#0C0C0D;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23918056' stroke-width='1.6'><path d='M1 1.5L6 6.5l5-5'/></svg>");
+  background-repeat:no-repeat;
+  background-position:right 12px center;
+  border:1px solid #3A3A3F;color:#D4D2CE;font-size:12.5px;
+  font-family:'IM Fell English',Georgia,serif;
+  appearance:none;-webkit-appearance:none;
   cursor:pointer;
 }
-.apa-tom select:focus{outline:none;border-color:#35353A}
+.apa-tom select:hover{border-color:#5A5A62}
+.apa-tom select:focus-visible{outline:2px solid #58D9FF;outline-offset:2px;border-color:#918056}
+/* A lista aberta é desenhada pelo sistema e não aceita estilo: o que dá
+   para fazer é garantir que ela nasça legível, e não branca sobre branco
+   num sistema em tema claro. */
+.apa-tom select option{background:#141416;color:#D4D2CE}
 
 /* Assombrar é a mais pesada das três ações e tem cor própria: revelar põe à
    vista, pregar deixa no mural, assombrar escurece a tela de todo mundo. */

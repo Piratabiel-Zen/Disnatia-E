@@ -274,7 +274,7 @@ function MasterPagesBook({masterMode}){
       </div>
       {masterMode&&<div style={{display:'flex',justifyContent:'flex-end',marginBottom:16}}><button onClick={add} style={{padding:'8px 20px',borderRadius:8,border:'1px solid rgba(168,85,247,0.4)',background:'rgba(168,85,247,0.1)',color:'#C8A8E8',cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:12,letterSpacing:'0.08em'}}>+ Nova Página</button></div>}
       {!loaded&&<div style={{textAlign:'center',color:'#5A5070',fontFamily:'Cinzel,serif',fontSize:13,padding:30}}>Conectando ao cosmos...</div>}
-      {loaded&&pages.length===0&&<div style={{textAlign:'center',padding:38,border:'1px dashed rgba(168,85,247,0.18)',borderRadius:12}}><div style={{fontSize:30,marginBottom:10}}>📖</div><div style={{fontFamily:'Cinzel,serif',fontSize:13,color:'#6A5A7A'}}>Nenhuma página adicionada ainda.</div><div style={{fontSize:12,marginTop:5,color:'#4A4050'}}>{masterMode?'Clique em "+ Nova Página" para começar.':'Aguarde o Mestre registrar novas descobertas.'}</div></div>}
+      {loaded&&pages.length===0&&<div style={{textAlign:'center',padding:38,border:'1px dashed rgba(168,85,247,0.18)',borderRadius:12}}><div style={{fontSize:30,marginBottom:10}}>📖</div><div style={{fontFamily:'Cinzel,serif',fontSize:13,color:'#867498'}}>Nenhuma página adicionada ainda.</div><div style={{fontSize:12,marginTop:5,color:'#867590'}}>{masterMode?'Clique em "+ Nova Página" para começar.':'Aguarde o Mestre registrar novas descobertas.'}</div></div>}
       {pages.map(page=>(
         <div key={page.id} style={{border:'1px solid rgba(168,85,247,0.15)',borderRadius:11,marginBottom:11,overflow:'hidden',background:'rgba(8,10,22,0.85)'}}>
           <div onClick={()=>setOpen(open===page.id?null:page.id)} style={{padding:'13px 17px',display:'flex',alignItems:'center',gap:12,cursor:'pointer',userSelect:'none'}}>
@@ -297,9 +297,9 @@ function MasterPagesBook({masterMode}){
                   <div><label style={{fontSize:10,letterSpacing:'0.3em',color:'#5A5070',fontFamily:'Cinzel,serif',display:'block',marginBottom:5,textTransform:'uppercase'}}>Data</label><input value={page.dataAquisicao||''} onChange={e=>upd(page.id,{...page,dataAquisicao:e.target.value})} style={{width:'100%'}}/></div>
                 </div>
                 <div><label style={{fontSize:10,letterSpacing:'0.3em',color:'#5A5070',fontFamily:'Cinzel,serif',display:'block',marginBottom:5,textTransform:'uppercase'}}>Descritivo</label><textarea value={page.descricao||''} onChange={e=>upd(page.id,{...page,descricao:e.target.value})} rows={6} style={{width:'100%',resize:'vertical',lineHeight:1.85}}/></div>
-                <div style={{marginTop:7,fontSize:11,color:'#4A4050',textAlign:'right',fontFamily:'Cinzel,serif'}}>salvo automaticamente</div>
+                <div style={{marginTop:7,fontSize:11,color:'#867590',textAlign:'right',fontFamily:'Cinzel,serif'}}>salvo automaticamente</div>
               </>):(
-                <div style={{fontSize:14,color:'#9A8A7A',lineHeight:1.85,fontStyle:'italic',whiteSpace:'pre-line'}}>{page.descricao||<span style={{color:'#4A4050'}}>Esta página ainda não foi escrita.</span>}</div>
+                <div style={{fontSize:14,color:'#9A8A7A',lineHeight:1.85,fontStyle:'italic',whiteSpace:'pre-line'}}>{page.descricao||<span style={{color:'#867590'}}>Esta página ainda não foi escrita.</span>}</div>
               )}
               <LivroImageGallery scope={`master-page:${page.id}`} masterMode={masterMode} compact/>
             </div>
