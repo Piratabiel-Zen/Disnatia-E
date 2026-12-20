@@ -101,6 +101,20 @@ function merge(left,right){const next={...left};for(const [key,value] of Object.
     · o `uid` gravado tem de ser o de quem grava (`window.__comoUid`);
     · o mestre apaga (devolver o item), e apagar é liberado.
 
+  E a CHAVE DAS CONTAS da Dinastia E, pelo mesmo motivo exato: o pedido diz
+  que "o sistema precisa autorizar e registrar a ação, não só esconder o
+  botão". Um dublê que aceita tudo provaria apenas que a tela esconde o
+  botão — e chamaria isso de governança. Então o dublê modela:
+
+    · com a chave desligada (`governanca/dinastia-e` ausente ou
+      `contas: false`), tudo passa: é o estado de hoje;
+    · com ela ligada, escrever em coleção da Dinastia E exige que
+      `window.__comoUid` esteja em `window.__membros`; visitante leva
+      `permission-denied`, inclusive escrevendo por fora da tela;
+    · no degrau fechado, LER também exige membro;
+    · girar a chave exige ser Mestre cadastrado — a trava contra se trancar
+      do lado de fora, conferida aqui como o servidor a confere.
+
   O QUE ISTO NÃO PROVA, e o relatório precisa dizer: que o texto da regra
   publicada está certo. Isso só o emulador do Firestore prova, e ele não
   está disponível nesta bancada. O que é provado aqui é o lado do cliente
@@ -108,7 +122,43 @@ function merge(left,right){const next={...left};for(const [key,value] of Object.
   metade que costuma estar errada.
 */
 const ehColeta=key=>/(^|__)cena_coleta\//.test(key);
+
+/* ── A CHAVE DAS CONTAS ────────────────────────────────────────────────
+   `window.__membros` é a lista de quem está cadastrado, e `window.__comoUid`
+   quem está agindo. Sem a chave, nada disto é consultado. */
+const COL_GOVERNANCA='governanca/dinastia-e';
+const daDinastia=key=>{const c=String(key).split('/')[0];
+ return !/^c__/.test(c)&&c!=='campaigns'&&c!=='users'&&c!=='governanca';};
+const chaveLigada=()=>{const d=rows.get(COL_GOVERNANCA);return !!d&&d.contas===true;};
+const visitantesEntram=()=>{const d=rows.get(COL_GOVERNANCA);return !d||d.visitantes!==false;};
+const souMembro=()=>{const uid=window.__comoUid;if(!uid)return false;
+ return (window.__membros||[]).some(m=>String(m?.uid)===String(uid));};
+const souMestreCadastrado=()=>{const uid=window.__comoUid;if(!uid)return false;
+ return (window.__membros||[]).some(m=>String(m?.uid)===String(uid)&&String(m?.papel)==='mestre');};
+const negado=motivo=>{const e=new Error(motivo);e.code='permission-denied';return e;};
+
+/** A regra de escrita da Dinastia E, do jeito que o servidor a aplica. */
+function conferirChaveNaEscrita(key){
+ if(key===COL_GOVERNANCA){
+  /* Girar exige ser Mestre CADASTRADO. É a trava: sem isto, qualquer um
+     liga a chave e tranca o dono fora da própria campanha — e a tela que
+     desfaria isso fica trancada junto. */
+  if(!souMestreCadastrado())throw negado('só o Mestre cadastrado gira a chave');
+  return;
+ }
+ if(!daDinastia(key))return;
+ if(!chaveLigada())return;              // desligada: o de hoje
+ if(!souMembro())throw negado('visitante não escreve com a chave ligada');
+}
+
+/** A regra de leitura: só o degrau fechado exige membro. */
+export function podeLerPelaChave(key){
+ if(!daDinastia(key))return true;
+ if(!chaveLigada())return true;
+ return souMembro()||visitantesEntram();
+}
 export async function setDoc(key,data,options){if(key==='config/customAbilities'&&window.__failNextCustomWrite){window.__failNextCustomWrite=false;throw new Error('Falha simulada de conexão');}
+ conferirChaveNaEscrita(key);
  /* A conferência vai DENTRO da trava, como no servidor. Fora dela, dois
     cliques no mesmo instante passariam os dois pelo `rows.has` antes de
     qualquer um gravar — e o teste de disputa daria um falso positivo
@@ -134,7 +184,11 @@ export async function setDoc(key,data,options){if(key==='config/customAbilities'
    if(window.__quedaDeRede){const erro=new Error('Rede');erro.code='unavailable';throw erro;}
   }
   rows.set(key,options?.merge?merge(rows.get(key)||{},data):data);window.__writes=(window.__writes||[]).concat(key);publish(key);});}
-export async function deleteDoc(key){return navigator.locks.request('dinastia-fixture-write',()=>{restore();rows.delete(key);publish(key);});}
+export async function deleteDoc(key){
+ /* Apagar a chave é DESLIGÁ-LA, e só o Mestre desliga — senão apagar vira
+    o atalho para reabrir a mesa por fora. A regra publicada diz o mesmo. */
+ if(key===COL_GOVERNANCA&&!souMestreCadastrado())throw negado('só o Mestre desliga a chave');
+ return navigator.locks.request('dinastia-fixture-write',()=>{restore();rows.delete(key);publish(key);});}
 export function writeBatch(){const changes=[];return {set:(key,data)=>changes.push([key,data]),commit:async()=>{for(const [key,data] of changes)await setDoc(key,data);}};}
 window.__testStore={set:(key,value)=>{rows.set(key,value);publish(key)},get:key=>rows.get(key),
  /* Apagar por prefixo. A bancada guarda as linhas no localStorage, entao
@@ -143,6 +197,12 @@ window.__testStore={set:(key,value)=>{rows.set(key,value);publish(key)},get:key=
     parede. Sem isto, o caso 4 abria com o amuleto ja coletado no caso 1 e
     falhava acusando a tela. */
  limpar:prefixo=>{for(const key of [...rows.keys()])if(key.startsWith(prefixo)){rows.delete(key);publish(key);}}};
+
+/* A porta por onde o teste da chave escreve POR FORA DA TELA.
+   É exatamente o ponto do teste: distinguir "o sistema autoriza" de "a tela
+   esconde o botão" exige escrever sem passar por clique nenhum, como faria
+   alguém com o console aberto. */
+window.__firestore={setDoc,deleteDoc,podeLerPelaChave};
 /* Três peças que o app passou a usar e a dublagem não acompanhou. Faltando
    qualquer uma, o módulo falso não satisfaz o import e a tela nasce em
    branco: o teste acusa a interface quando o defeito é aqui. */

@@ -90,23 +90,33 @@ export default function Confirmacao() {
 
   if (!pergunta) return null;
 
-  const extras = oQueMaisVaiSumir(pergunta.tambem);
+  /* `detalhes` é a lista escrita à mão; `tambem` continua sendo a lista do
+     que some junto, com a frase de sempre. Uma ação que não apaga nada usa
+     a primeira. */
+  const extras = pergunta.detalhes?.length
+    ? pergunta.detalhes
+    : oQueMaisVaiSumir(pergunta.tambem);
 
   return (
     <div className="confirmacao-fundo" onPointerDown={e => e.target === e.currentTarget && responder(false)}>
       <div className="confirmacao" role="alertdialog" aria-modal="true" aria-labelledby="confirmacao-pergunta">
         <p className="confirmacao-pergunta" id="confirmacao-pergunta">
-          {perguntaDeExclusao(pergunta.nome, pergunta.generico)}
+          {/* Pergunta escrita à mão quando a ação NÃO é exclusão. Nem toda
+              confirmação apaga coisa: girar a chave das contas não apaga
+              nada, e a mesma tela diz isso com todas as letras — "Sim,
+              excluir" ali embaixo seria a tela contradizendo o próprio
+              aviso. Sem `pergunta`, o texto é o de sempre. */}
+          {pergunta.pergunta || perguntaDeExclusao(pergunta.nome, pergunta.generico)}
         </p>
         {extras && <p className="confirmacao-extras">{extras}</p>}
         <div className="confirmacao-botoes">
           {/* "Não" vem primeiro na ordem do DOM e do foco. A ordem visual
               põe o perigoso à direita, onde o dedo não chega por acidente. */}
           <button type="button" ref={refDoNao} className="confirmacao-nao" onClick={() => responder(false)}>
-            {NAO}
+            {pergunta.nao || NAO}
           </button>
           <button type="button" className="confirmacao-sim" onClick={() => responder(true)}>
-            {SIM}
+            {pergunta.sim || SIM}
           </button>
         </div>
       </div>

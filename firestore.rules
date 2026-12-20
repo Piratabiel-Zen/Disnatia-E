@@ -573,10 +573,91 @@ service cloud.firestore {
     // É dívida conhecida, não descuido: migrar é mover as coleções para
     // c__dinastia-e__* e apagar este bloco, de preferência entre uma sessão
     // e outra.
-    match /{colecao}/{documento=**} {
-      allow read, write: if !colecao.matches('c__.*')
+    // ───────────────────────────────────────────────────────────────
+    // A CHAVE DAS CONTAS
+    // ───────────────────────────────────────────────────────────────
+    //
+    // A dívida acima tem agora um interruptor, e ele mora no banco em vez
+    // de numa variável de build: `config/governanca`, com `contas` e
+    // `visitantes`.
+    //
+    // DESLIGADO É O PADRÃO, E É O ESTADO DE HOJE, BYTE POR BYTE. Documento
+    // ausente, campo ausente, projeto novo: tudo cai no que está escrito
+    // acima. Não existe estado em que subir estas regras aperte a Dinastia E
+    // sem alguém ter girado a chave de propósito.
+    //
+    // O `exists()` antes do `get()` não é zelo: ler documento que não
+    // existe não devolve vazio, DERRUBA a avaliação inteira da regra. Sem
+    // ele, "ainda não criei o documento" viraria "a mesa não abre".
+    function chaveDasContas() {
+      return exists(/databases/$(database)/documents/governanca/dinastia-e)
+        && get(/databases/$(database)/documents/governanca/dinastia-e).data.get('contas', false) == true;
+    }
+
+    function visitantesEntram() {
+      return !exists(/databases/$(database)/documents/governanca/dinastia-e)
+        || get(/databases/$(database)/documents/governanca/dinastia-e).data.get('visitantes', true) != false;
+    }
+
+    // A chave tem COLEÇÃO PRÓPRIA, e não um documento dentro de `config`.
+    //
+    // Pelo mesmo motivo que a pressão da cena ganhou coleção própria, dez
+    // seções acima: `config` cai no bloco aberto da Dinastia E, as regras se
+    // SOMAM, e uma regra estreita ao lado de uma larga não restringe nada.
+    // A chave dentro de `config` seria uma chave que qualquer um gira —
+    // inclusive para trancar o dono do lado de fora. Excluída por nome, do
+    // mesmo jeito que `campaigns` e `users`, ela sai do alcance do bloco
+    // aberto de verdade e não só na aparência.
+    function daDinastia(colecao) {
+      return !colecao.matches('c__.*')
         && colecao != 'campaigns'
-        && colecao != 'users';
+        && colecao != 'users'
+        && colecao != 'governanca';
+    }
+
+    // A CHAVE É LEGÍVEL EM QUALQUER DEGRAU.
+    //
+    // Sem isto a tela precisaria estar logada para descobrir que precisa
+    // estar logada — não teria como saber se deve pedir login. O documento
+    // não guarda conteúdo da mesa: guarda dois booleanos.
+    //
+    // GIRAR EXIGE JÁ SER MESTRE CADASTRADO, e esta é a trava contra o único
+    // erro que estragaria a mesa de uma vez: girar sem que exista registro
+    // de Mestre tranca o dono fora da própria campanha, e a tela que
+    // desfaria isso fica trancada junto. A ordem dos passos — primeiro
+    // cadastrar, depois girar — vira CONDIÇÃO aqui, para não depender de a
+    // tela ter sido escrita direito.
+    //
+    // `{mesa}` em vez de um id fixo porque a chave é POR MESA, como o
+    // pedido manda: `mestre(mesa)` confere na lista de membros daquela
+    // campanha, e uma mesa nova nasce com a própria chave desligada.
+    match /governanca/{mesa} {
+      allow read: if true;
+      allow create, update: if mestre(mesa) && tamanhoRazoavel()
+        && request.resource.data.keys().hasOnly(['contas', 'visitantes']);
+      // Apagar a chave é o mesmo que desligá-la, e desligar é sempre
+      // permitido ao Mestre — mas não a mais ninguém, senão apagar vira o
+      // atalho para reabrir a mesa.
+      allow delete: if mestre(mesa);
+    }
+
+    // O CADASTRO DA MESA PRIMÁRIA sai do bloco aberto por um motivo
+    // simples: se a lista de membros estivesse sob a regra aberta, qualquer
+    // pessoa se cadastraria como Mestre e a chave não valeria nada. Ela já
+    // mora em `campaigns/`, que o bloco aberto exclui — este comentário
+    // está aqui para que ninguém "conserte" aquela exclusão achando que é
+    // sobra.
+
+    match /{colecao}/{documento=**} {
+      // Ler: com a chave desligada, qualquer um — o de hoje. Ligada, membro
+      // sempre; visitante só no degrau do convidado.
+      allow read: if daDinastia(colecao)
+        && (!chaveDasContas() || membro('dinastia-e') || visitantesEntram());
+
+      // Escrever: com a chave ligada, só membro. Visitante NUNCA escreve —
+      // é exatamente o que o modo convidado quer dizer.
+      allow write: if daDinastia(colecao)
+        && (!chaveDasContas() || membro('dinastia-e'));
     }
   }
 }

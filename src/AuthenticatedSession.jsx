@@ -9,6 +9,7 @@ import LiveStatus from './shell/LiveStatus';
 import AmbientSoundPlayer from './shell/AmbientSoundPlayer';
 import BarraDePrevia from './features/acesso/BarraDePrevia.jsx';
 import ChaveDaNoite from './features/oneshot/ChaveDaNoite.jsx';
+const ChaveDasContas = lazy(() => import('./features/acesso/ChaveDasContas.jsx'));
 import Assombracao from './features/oneshot/Assombracao.jsx';
 // A pele do grimório. Presa a html[data-tema-mesa="mortalha"], então carregar
 // aqui não toca na Dinastia E nem no CAIN.
@@ -17,6 +18,7 @@ import { sistemaDe, termo } from './core/sistemas/index.mjs';
 import AvisoDaCacada from './features/oneshot/AvisoDaCacada.jsx';
 import { useCacadaDaMesa } from './features/oneshot/useCacadaDaMesa.js';
 import { useMembro } from './features/acesso/useMembro';
+import { isPrimaryCampaign } from './core/campaign';
 import DiceWidget from './shell/DiceWidget';
 import CosmicLivingBackground from './experience/CosmicLivingBackground';
 import CenarioDaMesa from './experience/CenarioDaMesa';
@@ -52,7 +54,7 @@ export default function AuthenticatedSession({access,playerSheetId,tab,masterMod
   // A prévia de jogador vale para a mesa inteira, então o aviso dela mora
   // aqui e não numa aba: quem esquece que está em prévia conclui que o site
   // escondeu dele um documento que ele mesmo criou.
-  const { previa } = useMembro();
+  const { previa, membroReal } = useMembro();
   // O som da noite é do One Shot Terror. Montá-lo em toda mesa penduraria
   // uma alavanca de ambiente em campanhas que não a pediram.
   //
@@ -133,7 +135,25 @@ export default function AuthenticatedSession({access,playerSheetId,tab,masterMod
           <main className={`immersive-content ${lockPageScroll ? 'main-locked' : ''}`}>
             <div key={tab} className={`page-stage page-stage-${tab}`} style={lockPageScroll?{animation:'pageTurn 0.12s cubic-bezier(0.2,0.8,0.2,1)',flex:1,minHeight:0,display:'flex',flexDirection:'column'}:{animation:'pageTurn 0.12s cubic-bezier(0.2,0.8,0.2,1)'}}>
               {tab==='session' ? (
-                <AdventureSession onNavigate={navigate} masterMode={masterMode} access={access}/>
+                <>
+                  <AdventureSession onNavigate={navigate} masterMode={masterMode} access={access}/>
+                  {/* A CHAVE DAS CONTAS mora na página da sessão porque é onde
+                      o Gabriel começa, e porque ela é decisão de dono de mesa,
+                      não configuração de uso diário.
+
+                      Só na Dinastia E: as outras mesas já exigem conta desde
+                      que nasceram, e lá a chave não teria o que girar.
+
+                      Atrás do modo Mestre, mas isso é só o que a TELA oferece.
+                      Quem decide é o servidor: girar exige ser Mestre
+                      cadastrado nas regras do Firestore, e esconder o botão
+                      nunca foi proteção. */}
+                  {isPrimaryCampaign() && access.role === 'master' && masterMode && (
+                    <Suspense fallback={null}>
+                      <ChaveDasContas membroReal={membroReal}/>
+                    </Suspense>
+                  )}
+                </>
               ) : (
                 <Suspense fallback={<PageSkeleton/>}>
                   <ActivePage masterMode={masterMode} playerSheetId={playerSheetId} access={access} onNavigate={navigate}/>

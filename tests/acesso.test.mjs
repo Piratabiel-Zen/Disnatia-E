@@ -137,14 +137,40 @@ test('as regras não trancam a Dinastia E no meio da campanha', () => {
 
   // A primeira versão listava as coleções à mão e esquecia 26 das 32 que o
   // site usa — o mapa de batalha, a névoa, o bestiário, os dados públicos.
-  // A regra agora é invertida: aberto é tudo o que não é de uma campanha
-  // nova. Lista escrita à mão é um erro esperando a próxima coleção.
-  assert.match(
-    regras,
-    /allow read, write: if !colecao\.matches\('c__\.\*'\)[\s\S]{0,120}colecao != 'campaigns'[\s\S]{0,60}colecao != 'users'/,
-    'voltou a liberar a mesa antiga por lista, em vez de por exclusão',
-  );
+  // A regra é invertida: aberto é tudo o que não é de uma campanha nova.
+  // Lista escrita à mão é um erro esperando a próxima coleção.
+  //
+  // ESTE TESTE COBRAVA A LINHA, E A LINHA MUDOU POR UM BOM MOTIVO.
+  //
+  // Ele exigia `allow read, write:` literalmente, numa linha só. Quando a
+  // chave das contas entrou, leitura e escrita passaram a ter condições
+  // diferentes — visitante lê e não escreve — e o teste reprovou uma
+  // mudança correta. É a terceira vez neste trabalho que um teste cobra a
+  // forma do código em vez da garantia, e as três vezes custaram a mesma
+  // meia hora. Agora ele cobra A GARANTIA: por exclusão e não por lista, e
+  // nada aperta a mesa enquanto a chave não for girada.
+  assert.match(regras, /!colecao\.matches\('c__\.\*'\)/,
+    'voltou a liberar a mesa antiga por lista, em vez de por exclusão');
+  assert.match(regras, /colecao != 'campaigns'/);
+  assert.match(regras, /colecao != 'users'/);
+  assert.ok(!/allow read, write: if colecao in \[/.test(regras),
+    'voltou a lista escrita à mão');
   assert.match(regras, /dívida conhecida/i, 'a dívida deixou de estar declarada no arquivo');
+
+  // E a parte nova da mesma garantia: com a chave desligada — o padrão — o
+  // acesso continua o de hoje. Se este par de condições sumir, subir as
+  // regras tranca a mesa no meio da campanha, que é o que o teste existe
+  // para impedir.
+  assert.match(regras, /!chaveDasContas\(\)/,
+    'o acesso de hoje depende de a chave desligada continuar liberando tudo');
+  assert.match(regras, /\.data\.get\('contas', false\)/,
+    'o padrão da chave tem de ser DESLIGADO');
+  /* O `[^)]*` da primeira versão disto não funcionava: o caminho contém
+     `$(database)`, e o `)` dele cortava a classe. Erro do teste, não das
+     regras — e um que só aparece porque o teste roda. */
+  const chave = regras.slice(regras.indexOf('function chaveDasContas()'));
+  assert.match(chave.slice(0, 300), /exists\([\s\S]{0,120}?governanca[\s\S]{0,80}?\)[\s\S]{0,60}?get\(/,
+    'exists() antes de get(): documento ausente não pode derrubar a regra inteira');
 });
 
 test('toda coleção que o site usa hoje continua alcançável', () => {

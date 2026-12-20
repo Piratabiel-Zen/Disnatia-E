@@ -87,3 +87,29 @@ test('nada de blur nem animação de entrada no diálogo', () => {
   assert.ok(!/animation:/.test(semComentario),
     'um diálogo que o dedo está esperando não pode chegar depois do dedo');
 });
+
+/* ═══════════ CONFIRMAÇÃO QUE NÃO APAGA NADA ═══════════ */
+
+test('a pergunta e os botões aceitam texto próprio', () => {
+  /*
+    NEM TODA CONFIRMAÇÃO APAGA COISA.
+
+    Girar a chave das contas não apaga nada — a própria tela diz isso com
+    todas as letras, na lista do que muda. Um botão "Sim, excluir" ali
+    embaixo seria a tela contradizendo o próprio aviso, e a pessoa pararia
+    para decidir em qual das duas acreditar bem no momento em que ela
+    precisa decidir outra coisa.
+
+    O padrão continua sendo o de exclusão: nenhum chamador antigo muda.
+  */
+  const fonte = readFileSync(new URL('../src/core/confirmacao.jsx', import.meta.url), 'utf8');
+  assert.match(fonte, /\{pergunta\.pergunta \|\| perguntaDeExclusao\(/,
+    'sem `pergunta`, o texto tem de ser o de sempre');
+  assert.match(fonte, /\{pergunta\.sim \|\| SIM\}/, 'o "sim" cai no padrão');
+  assert.match(fonte, /\{pergunta\.nao \|\| NAO\}/, 'o "não" cai no padrão');
+  assert.match(fonte, /pergunta\.detalhes\?\.length/,
+    'a lista escrita à mão não pode passar pela frase de "vai sumir junto"');
+  /* O foco continua nascendo no "Não", seja qual for o rótulo: é o que faz
+     do Enter a tecla segura, e isso não muda com o texto do botão. */
+  assert.match(fonte, /refDoNao\.current\?\.focus\(\)/);
+});

@@ -1,0 +1,131 @@
+/*
+  A CHAVE DAS CONTAS
+
+  Lê as variáveis da mesa (`--accent`, `--linha-mesa`) com reserva, porque
+  a Dinastia E não recebe tema e para ela a reserva é o estado permanente.
+
+  Alvos de toque com 44px de altura mínima: é o piso que o resto deste
+  trabalho usa, e esta tela decide quem entra na mesa — errar o botão aqui
+  custa mais que errar em qualquer outra.
+*/
+
+.chv { display: flex; flex-direction: column; gap: 18px; }
+
+.chv-carregando { color: #9a9088; font-style: italic; }
+
+/* ── EM QUE PÉ A MESA ESTÁ ── */
+.chv-agora {
+  border: 1px solid var(--linha-mesa, #2a2420);
+  border-left-width: 4px;
+  border-radius: var(--canto-mesa, 4px);
+  padding: 14px 16px;
+  background: rgba(0, 0, 0, .25);
+}
+/* A cor diz o degrau, mas não sozinha: cada degrau também tem a espessura
+   da borda esquerda e o seu próprio texto. Cor é a primeira coisa que some
+   num monitor ruim. */
+.chv-agora[data-degrau="aberta"]    { border-left-color: #c2763f; border-left-width: 4px; }
+.chv-agora[data-degrau="convidado"] { border-left-color: #8a9a6b; border-left-width: 7px; }
+.chv-agora[data-degrau="fechada"]   { border-left-color: #6b7f9a; border-left-width: 10px; }
+
+.chv-rotulo {
+  display: block; font-size: .78rem; letter-spacing: .04em;
+  color: #9a9088; margin-bottom: 2px;
+}
+.chv-agora strong {
+  display: block; font-size: 1.3rem;
+  font-family: var(--letra-mesa, 'Cinzel', Georgia, serif);
+  color: var(--ink-mesa, #e6ddc4);
+}
+.chv-agora p { margin: 6px 0 0; color: #c3b9a8; line-height: 1.5; }
+.chv-aviso { color: #9a9088 !important; font-size: .9rem; }
+
+/* ── A TRAVA, EXPLICADA ── */
+.chv-trava {
+  border: 1px dashed #c2763f;
+  border-radius: var(--canto-mesa, 4px);
+  padding: 14px 16px;
+}
+.chv-trava strong { display: block; color: #e0b088; margin-bottom: 6px; }
+.chv-trava p { margin: 0 0 12px; color: #c3b9a8; line-height: 1.5; }
+.chv-virar-mestre {
+  min-height: 44px; padding: 0 18px;
+  background: #c2763f; color: #130f0c; border: 0;
+  border-radius: var(--canto-mesa, 4px);
+  font-weight: 600; cursor: pointer;
+}
+
+/* ── OS TRÊS DEGRAUS ── */
+.chv-degraus {
+  display: grid; gap: var(--regua-mesa, 12px);
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+.chv-degrau {
+  border: 1px solid var(--linha-mesa, #2a2420);
+  border-radius: var(--canto-mesa, 4px);
+  padding: 14px; display: flex; flex-direction: column; gap: 8px;
+}
+/* O degrau atual se marca por FUNDO e por borda, não só por cor da linha. */
+.chv-degrau[data-atual] {
+  background: rgba(255, 255, 255, .05);
+  border-color: var(--accent, #c9a961);
+}
+.chv-degrau h4 {
+  margin: 0; font-family: var(--letra-mesa, 'Cinzel', Georgia, serif);
+  color: var(--ink-mesa, #e6ddc4);
+}
+.chv-degrau p { margin: 0; color: #c3b9a8; font-size: .92rem; line-height: 1.45; }
+.chv-nota { color: #9a9088 !important; font-size: .85rem !important; }
+.chv-degrau button {
+  margin-top: auto; min-height: 44px;
+  background: transparent; color: var(--ink-mesa, #e6ddc4);
+  border: 1px solid var(--linha-mesa, #3a322c);
+  border-radius: var(--canto-mesa, 4px);
+  cursor: pointer; font-size: .95rem;
+}
+.chv-degrau button:disabled { opacity: .45; cursor: default; }
+.chv-degrau button:not(:disabled):hover { border-color: var(--accent, #c9a961); }
+
+/* ── O RECADO ── */
+.chv-recado {
+  margin: 0; padding: 10px 14px;
+  border-radius: var(--canto-mesa, 4px);
+  border-left: 4px solid;
+}
+.chv-ok   { border-left-color: #8a9a6b; color: #c6d0b0; background: rgba(138, 154, 107, .1); }
+.chv-erro { border-left-color: #c2763f; color: #e0b088; background: rgba(194, 118, 63, .1); }
+
+/* ── QUEM ESTÁ CADASTRADO ── */
+.chv-membros h4 {
+  margin: 0 0 10px; font-family: var(--letra-mesa, 'Cinzel', Georgia, serif);
+  color: var(--ink-mesa, #e6ddc4);
+}
+.chv-membros ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.chv-membros li {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  border: 1px solid var(--linha-mesa, #2a2420);
+  border-radius: var(--canto-mesa, 4px);
+  padding: 8px 12px; min-height: 44px;
+}
+.chv-nome { color: var(--ink-mesa, #e6ddc4); font-weight: 500; }
+.chv-papel {
+  font-size: .78rem; letter-spacing: .04em;
+  padding: 2px 8px; border: 1px solid currentColor;
+  border-radius: 999px; color: #9a9088;
+}
+/* O Mestre se distingue pela ESPESSURA da borda também, não só pela cor. */
+.chv-papel[data-papel="mestre"] { color: #c9a961; border-width: 2px; }
+.chv-ficha { color: #9a9088; font-size: .85rem; font-style: italic; }
+.chv-membros li button {
+  margin-left: auto; min-height: 44px; padding: 0 14px;
+  background: transparent; color: #9a9088;
+  border: 1px solid var(--linha-mesa, #3a322c);
+  border-radius: var(--canto-mesa, 4px); cursor: pointer;
+}
+.chv-membros li button:hover { color: #e0b088; border-color: #c2763f; }
+.chv-onde { color: #9a9088; font-size: .85rem; margin: 10px 0 0; }
+.chv-onde code { color: #c3b9a8; }
+
+@media (max-width: 640px) {
+  .chv-degraus { grid-template-columns: 1fr; }
+}
