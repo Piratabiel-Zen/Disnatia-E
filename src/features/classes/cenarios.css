@@ -35,7 +35,17 @@
   -webkit-mask-composite:source-in;mask-composite:intersect;
 }
 /* As línguas de fogo são enormes; na frente elas viram só um calor difuso. */
-.classe-scene-front.scene-fogo i:not(:nth-child(3n)){opacity:.3;filter:blur(26px)}
+/* A CAMADA DA FRENTE: chamas fora de foco, passando na frente da cena.
+   Tinha `filter: blur(26px)` — o dobro do raio da camada de trás, e pelo
+   mesmo preço de sempre: filtro em elemento que anima. Era a metade do
+   custo que sobrava depois de consertar a de trás, e eu quase a perdi,
+   porque ela está declarada longe, lá em cima no arquivo.
+   Agora o desfoque vem de serem maiores e mais apagadas, que é como uma
+   coisa fora de foco se parece de qualquer jeito. */
+.classe-scene-front.scene-fogo i:not(:nth-child(3n)){
+  opacity:.22;
+  scale:1.45 1.12;
+}
 /* O brilho e o clarão pertencem ao fundo; a frente leva só as partículas. */
 .classe-scene-front .classe-scene-glow,.classe-scene-front .classe-scene-flash{display:none}
 @keyframes sceneArrive{from{opacity:0}to{opacity:1}}
@@ -68,12 +78,45 @@
   animation:fogoFlicker 2.6s ease-in-out infinite;
 }
 @keyframes fogoFlicker{0%,100%{opacity:.82}22%{opacity:1}40%{opacity:.7}63%{opacity:.95}81%{opacity:.76}}
+/*
+  A MACIEZ VEM DO DEGRADÊ, NÃO DE UM FILTRO.
+
+  Esta chama tinha `filter: blur(13px)`, e era a coisa mais cara da página
+  inteira: 200ms por quadro, contra 16–33ms de todas as outras linhagens.
+
+  O que a medição mostrou, e que é o contrário do que parece: o RAIO do
+  blur quase não importa. blur(2px) custava 166ms e blur(13px) 183ms — mas
+  SEM filtro nenhum custa 66ms. O caro não é a convolução; é existir um
+  filtro num elemento que anima. Com filtro, o elemento sai do caminho
+  composto e é rasterizado e refiltrado a cada quadro, qualquer que seja o
+  raio. Não existe meio-termo barato: ou tem filtro, ou não tem.
+
+  Então a maciez voltou para onde ela já estava quase toda — o degradê.
+  Borrar um degradê radial é borrar o que já é borrado. As paradas agora
+  chegam a transparente ANTES da borda da forma, com uma cauda longa que
+  faz o papel do halo que o blur dava, e o arredondamento ficou mais
+  aberto embaixo para a silhueta não aparecer.
+
+  Medido na mesma bancada, somando o conserto desta camada e o da camada
+  da frente (lá em cima, `.classe-scene-front.scene-fogo i`): a mediana
+  caiu de 183–216ms para 50–66,7ms, e o p95 de 350–433ms para 100–116,6ms.
+  Os intervalos são o ruído de cinco execuções; a bancada varia um quadro
+  para cima e para baixo. É de três a quatro vezes mais leve.
+
+  E uma ressalva sobre esta bancada: ela roda com vídeo por software, que
+  castiga camadas translúcidas grandes muito mais que uma placa de
+  verdade. O que vale aqui é a COMPARAÇÃO antes/depois, e a parte que o
+  desktop do Gabriel também sente é o filtro — essa some em qualquer
+  máquina.
+*/
 .scene-fogo i{
   left:var(--x);bottom:-9%;margin-left:-60px;
   width:calc(150px * var(--sz));height:calc(620px * var(--sz));
-  background:radial-gradient(ellipse 50% 58% at 50% 100%,#F2FDFF 0,#7FE9FF 16%,#1EC8FF 36%,rgba(30,110,255,.55) 56%,transparent 74%);
-  border-radius:50% 50% 30% 30% / 78% 78% 22% 22%;
-  filter:blur(13px);transform-origin:50% 100%;
+  background:radial-gradient(ellipse 52% 60% at 50% 100%,
+    #F2FDFF 0,#A8F0FF 11%,#7FE9FF 21%,#35CDFF 34%,#1EA0FF 45%,
+    rgba(30,140,255,.36) 57%,rgba(30,110,255,.15) 69%,rgba(30,110,255,.05) 81%,transparent 91%);
+  border-radius:50% 50% 38% 38% / 70% 70% 30% 30%;
+  transform-origin:50% 100%;
   animation:fogoLingua calc(var(--d) * .22) ease-in-out var(--dl) infinite alternate;
 }
 @keyframes fogoLingua{
@@ -82,6 +125,10 @@
   100%{transform:scale(.84,1.28) skewX(10deg);opacity:.72}
 }
 /* Uma em cada três vira fagulha: sobe até sumir. */
+/* A fagulha é um ponto, não uma língua: ela redefine a forma inteira. O
+   `filter:none` daqui perdeu a razão de existir quando o blur saiu da
+   regra de cima, mas fica — é o que protege a fagulha de herdar qualquer
+   filtro que alguém volte a pôr lá. */
 .scene-fogo i:nth-child(3n){
   bottom:-2%;margin:0;width:calc(5px * var(--sz));height:calc(5px * var(--sz));border-radius:50%;filter:none;
   background:#DDFAFF;box-shadow:0 0 8px #5FE1FF,0 0 18px #1E90FF;
@@ -94,25 +141,40 @@
 }
 
 /* ============ CAVALEIROS ESCARLATE · rochas suspensas ============ */
+/* O brilho vermelho que cada rocha tinha em volta de si virou brilho do
+   CENÁRIO: mais forte e com mais alcance que antes, para a atmosfera não
+   perder peso quando os `drop-shadow` saíram das rochas. Degradê de fundo
+   é pintado uma vez; drop-shadow numa rocha que flutua é refeito a cada
+   quadro. */
 .scene-escarlate .classe-scene-glow{
   background:
-    radial-gradient(ellipse 80% 40% at 50% 112%,rgba(232,25,60,.42),transparent 70%),
-    radial-gradient(ellipse 50% 60% at 88% 20%,rgba(140,10,30,.3),transparent 70%),
-    radial-gradient(ellipse 46% 50% at 8% 46%,rgba(170,14,42,.22),transparent 70%);
+    radial-gradient(ellipse 84% 44% at 50% 112%,rgba(232,25,60,.54),transparent 72%),
+    radial-gradient(ellipse 54% 64% at 88% 20%,rgba(190,16,44,.38),transparent 72%),
+    radial-gradient(ellipse 50% 54% at 8% 46%,rgba(200,18,50,.3),transparent 72%);
 }
 .scene-escarlate i{
   left:var(--x);top:var(--y);
   width:calc(80px * var(--sz));height:calc(98px * var(--sz));
   /* Faces duras, como pedra lascada: cada faixa é um plano pegando luz diferente. */
-  background:linear-gradient(152deg,#FF7A90 0 9%,#E0213F 9% 30%,#8E0C22 30% 55%,#3D050E 55% 79%,#170205 79%);
+  background:linear-gradient(152deg,#FF8A9E 0 9%,#E8294A 9% 28%,#8E0C22 28% 52%,#30040B 52% 74%,#0D0103 74%);
   clip-path:polygon(38% 0,78% 9%,100% 42%,84% 86%,46% 100%,8% 78%,0 34%);
-  filter:drop-shadow(0 0 16px rgba(232,25,60,.6)) drop-shadow(0 18px 12px rgba(0,0,0,.6));
+  /* Sem filtro: eram dois `drop-shadow` empilhados numa pedra que flutua,
+     refeitos a cada quadro — 83ms contra 33ms das outras linhagens. Um só,
+     de raio curto, ainda custava 50ms: como no fogo, o preço é ter
+     filtro, não o tamanho dele.
+     O volume que a sombra escura dava está agora na própria pedra, que
+     escurece mais rápido nas faces de baixo. Medido: 83,3ms → 33,3ms de
+     mediana e 150ms → 33,4ms de p95, que é o mesmo patamar de todas as
+     outras linhagens. */
   animation:escarlateFlutua var(--d) ease-in-out var(--dl) infinite alternate;
 }
 .scene-escarlate i:nth-child(3n){clip-path:polygon(50% 0,100% 28%,88% 74%,52% 100%,10% 82%,0 30%)}
 .scene-escarlate i:nth-child(3n+1){clip-path:polygon(22% 4%,70% 0,100% 36%,92% 82%,40% 100%,0 62%)}
 /* As de trás: menores, embaçadas, mais lentas. Dão a profundidade. */
-.scene-escarlate i:nth-child(4n){filter:blur(3px) drop-shadow(0 0 12px rgba(232,25,60,.4));opacity:.5;animation-duration:calc(var(--d) * 1.7)}
+/* As de trás: a profundidade vinha de um blur, que é filtro e portanto
+   caro pelo mesmo motivo. Agora vem de ficarem mais apagadas e mais
+   lentas — que é como a distância se lê de qualquer forma. */
+.scene-escarlate i:nth-child(4n){opacity:.32;animation-duration:calc(var(--d) * 1.7)}
 @keyframes escarlateFlutua{
   from{transform:translate3d(0,18px,0) rotate(var(--r))}
   to{transform:translate3d(calc(var(--sw) * .12),-24px,0) rotate(calc(var(--r) + 13deg))}
@@ -290,11 +352,17 @@
 }
 
 /* ---------- Onde o cenário cede ---------- */
-/* Celular: metade das partículas e nada de desfoque pesado. */
+/* Celular: metade das partículas e nada de desfoque pesado.
+
+   Esta regra reduzia o blur das chamas de 13px para 9px, no espírito de
+   "no celular, menos desfoque". A medição mostrou que isso não ajudava
+   quase nada: o raio quase não importa, o que pesa é existir filtro num
+   elemento que anima. Então no celular, como no desktop, não tem nenhum —
+   e a conta do celular melhorou mais com essa linha saindo do que com ela
+   baixando de 13 para 9. */
 @media(max-width:900px){
   .classe-scene-front{display:none}
   .classe-scene i:nth-child(n+13){display:none}
-  .scene-fogo i{filter:blur(9px)}
 }
 /* Modo Leve: o brilho de fundo fica, o enxame de partículas diminui. */
 html[data-quality="light"] .classe-scene-front{display:none}
