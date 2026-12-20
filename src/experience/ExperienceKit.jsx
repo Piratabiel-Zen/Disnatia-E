@@ -1005,7 +1005,10 @@ function CombatActionPulse(){
     <div className="combat-action-pulse-core">
       <div className="combat-action-actor">
         <span className="combat-action-portrait">
-          {actor?.foto?<img src={actor.foto} alt="" loading="lazy" decoding="async" />:<span className="combat-action-class-icon">{event.icon||'✦'}</span>}
+          {/* `eager`: este rosto É o momento. O pulso dura de 1,9s a 3,5s, e
+              uma imagem adiada pode chegar depois de ele acabar — a mesa
+              ouve o nome da habilidade e vê um quadrado vazio. */}
+          {actor?.foto?<img src={actor.foto} alt="" loading="eager" decoding="async" />:<span className="combat-action-class-icon">{event.icon||'✦'}</span>}
         </span>
         <small>{event.actorName||'Personagem'}</small>
       </div>

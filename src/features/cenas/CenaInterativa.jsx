@@ -109,9 +109,31 @@ function movimentoReduzido() {
 export default function CenaInterativa({
   cena, membro, mestre, registro, liberadas = [],
   aoColetar, aoDevolver, aoFechar, aoTrocarMapa,
-  npcs = [], presencas = [],
+  npcs = [], presencas = [], pessoas = [],
 }) {
-  const uid = String(membro?.uid || '');
+  /*
+    A PRÉVIA DO JOGADOR.
+
+    O mestre olha a cena com os olhos de alguém. É a fase 2 do pedido, e é
+    o que responde à pergunta que ele faz toda vez antes de publicar: "o
+    Haru consegue ver a fresta?".
+
+    Como funciona: a prévia NÃO é uma segunda tela nem uma simulação. Ela
+    passa pelas MESMAS funções que decidem o que o jogador vê —
+    `areasVisiveis` com `mestre: false` e o uid de quem ele escolheu. Uma
+    prévia que reimplementasse a conta mostraria o que o programador
+    achou, não o que o servidor entrega; e a conta que importa é a do
+    servidor.
+
+    O limite honesto: ela mostra o que a TELA faria com os documentos que
+    ESTE cliente tem. O mestre recebe todos os segredos, então a prévia
+    acerta o que ele vê de menos, não o que o jogador receberia de menos
+    por permissão do banco. Para a cena, as duas contas são a mesma — a
+    peneira da tela usa o mesmo público que gera os documentos.
+  */
+  const [prevendo, setPrevendo] = useState('');
+  const ehMestreAgora = mestre && !prevendo;
+  const uid = prevendo || String(membro?.uid || '');
   const refDoQuadro = useRef(null);
   const refDaSaida = useRef(null);
   const { arte, carregando } = useArteDaCena(cena?.id);
@@ -142,9 +164,9 @@ export default function CenaInterativa({
        depois O QUE responde nesta fase (urgência). A ordem importa —
        inverter deixaria a fase decidir sobre áreas que a pessoa nem
        deveria receber. */
-    const minhas = areasVisiveis(cena, uid, mestre, liberadas);
+    const minhas = areasVisiveis(cena, uid, ehMestreAgora, liberadas);
     return areasAtivas({ areas: minhas }, pressao);
-  }, [cena, uid, mestre, liberadas, pressao]);
+  }, [cena, uid, ehMestreAgora, liberadas, pressao]);
 
   /* O foco nasce na saída. Quem abriu a cena com o teclado precisa saber
      como sair dela antes de saber o que tem dentro — e quem abriu com o
@@ -263,7 +285,7 @@ export default function CenaInterativa({
           const canto = pontoNoQuadro({ x: area.x, y: area.y }, moldura);
           const pego = jaColetado(registro, area.id);
           const dono = quemColetou(registro, area.id);
-          const direito = podeColetar({ area, registro, uid, ehMestre: mestre, liberadas });
+          const direito = podeColetar({ area, registro, uid, ehMestre: ehMestreAgora, liberadas });
           const presa = !areaLiberada(area, liberadas);
           const profundidade = area.relevo || 0;
 
@@ -295,7 +317,7 @@ export default function CenaInterativa({
                     ? `${area.nome} — o mestre ainda não liberou`
                     : area.nome
               }
-              title={mestre && presa ? `${area.nome} (presa: só você vê)` : undefined}
+              title={ehMestreAgora && presa ? `${area.nome} (presa: só você vê)` : undefined}
             >
               {area.acao === ACOES.PEGAR && !pego && (
                 <span className="cena-brilho" aria-hidden="true" />
@@ -303,7 +325,7 @@ export default function CenaInterativa({
               <span className="cena-rotulo">
                 {area.nome}
                 {pego && <small> · com {dono === uid ? 'você' : 'alguém'}</small>}
-                {!pego && !direito.pode && direito.motivo === 'sem-permissao' && mestre
+                {!pego && !direito.pode && direito.motivo === 'sem-permissao' && ehMestreAgora
                   && <small> · restrito</small>}
               </span>
             </button>
@@ -319,7 +341,7 @@ export default function CenaInterativa({
 
       {/* O olhar de perto. Um painel, não uma segunda camada: duas camadas
           empilhadas tiram do jogador a noção de onde ele está. */}
-      {aberta && resultadoVisivel(aberta, uid, mestre) && (
+      {aberta && resultadoVisivel(aberta, uid, ehMestreAgora) && (
         <div className="cena-perto">
           <h3>{aberta.nome}</h3>
           {aberta.texto && <p>{aberta.texto}</p>}
@@ -362,8 +384,27 @@ export default function CenaInterativa({
 
       {/* A fileira do mestre. Só o que ele usa no meio da cena; o resto
           mora no editor. */}
+      {/* A FILEIRA DO MESTRE. Continua aparecendo durante a prévia, e tem
+          de continuar: é por ela que ele sai da prévia. Uma prévia sem
+          saída seria o mesmo defeito do armário que prendia. */}
       {mestre && (
         <div className="cena-mestre">
+          <label className="cena-prevendo">
+            Ver como
+            <select value={prevendo} onChange={e => setPrevendo(e.target.value)}>
+              <option value="">mestre (vejo tudo)</option>
+              {pessoas.map(pessoa => (
+                <option key={pessoa.uid || pessoa.id} value={String(pessoa.uid || pessoa.id)}>
+                  {pessoa.nome || pessoa.uid || pessoa.id}
+                </option>
+              ))}
+            </select>
+          </label>
+          {prevendo && (
+            <span className="cena-aviso-previa" role="status">
+              Prévia: você está vendo o que essa pessoa vê.
+            </span>
+          )}
           {areas.filter(a => a.acao === ACOES.PEGAR && jaColetado(registro, a.id)).map(a => (
             <button
               key={a.id} type="button" className="cena-devolver"

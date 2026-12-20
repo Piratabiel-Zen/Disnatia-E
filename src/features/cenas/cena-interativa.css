@@ -264,6 +264,40 @@ html[data-motion='reduced'] .cena-ponto[data-acao][data-pego] .cena-brilho {
   background: #080a12;
 }
 
+/* ── A PRÉVIA DO JOGADOR ────────────────────────────────────────────
+   O seletor fica na fileira do mestre, junto do resto da condução, e o
+   aviso ao lado dele — não por cima da cena. Um aviso de prévia sobre a
+   arte taparia justamente o que a prévia existe para mostrar. */
+.cena-prevendo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(207, 239, 255, 0.78);
+  font-size: 0.74rem;
+}
+
+.cena-prevendo select {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid rgba(88, 217, 255, 0.4);
+  border-radius: 2px;
+  background: #05070d;
+  color: #cfefff;
+  font-size: 0.78rem;
+}
+
+.cena-prevendo select:focus-visible { outline: 2px solid #58d9ff; outline-offset: 2px; }
+
+/* Em azul, a mesma cor que marca "presa ao mestre" e "restrito" no site
+   inteiro: uma cor, um significado. */
+.cena-aviso-previa {
+  padding: 4px 8px;
+  border: 1px dashed rgba(88, 217, 255, 0.45);
+  border-radius: 2px;
+  color: #cfefff;
+  font-size: 0.72rem;
+}
+
 .cena-devolver {
   min-height: 40px;
   padding: 0 12px;

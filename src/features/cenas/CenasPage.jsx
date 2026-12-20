@@ -149,6 +149,8 @@ export default function CenasPage({ membro, mesaId, mapas = [], pessoas = [] }) 
         /* Os NPCs do modelo. Quando a biblioteca da fase 2 ganhar NPCs
            próprios do mestre, eles entram por aqui sem a cena mudar. */
         npcs={[vizinhoDoPorao()]}
+        /* Quem o mestre pode escolher na prévia. */
+        pessoas={pessoas}
         aoFechar={() => setAberta(null)}
       />
     );
