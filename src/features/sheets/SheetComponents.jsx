@@ -13,7 +13,7 @@ import { familiaresDaFicha, limiteDeFamiliares } from "../../adventure/familiare
 import "./habilidades-vivas.css";
 import { SHEET_COLORS,SHEET_GLOWS,STATUS_LIST,CLASSES,ATTRS,getArtifactPowers,ArtifactGlyph,getClassBaseHp,getDurabilityHp,getSheetMaxHp } from "../../data/gameData";
 import { SummonAttrRows, SummonAbilityRow } from '../../experience/SummonSheetParts';
-import Icone from '../../core/Icone.jsx';
+import Icone, { NOMES_DE_ICONE } from '../../core/Icone.jsx';
 const SHEET_TABS = [
   { id: 'geral',   label: 'Visão Geral',  icon: '🧙' },
   { id: 'combate', label: 'Combate',      icon: '⚔️' },
@@ -445,7 +445,14 @@ function CollapsibleSection({ icon, label, color = '#A855F7', badge, defaultOpen
   return (
     <div style={{ marginBottom: SPACING, border: `1px solid ${open ? color + '33' : 'rgba(255,255,255,0.07)'}`, borderRadius: 10, overflow: 'visible', transition: 'border-color 0.2s', flexShrink: 0 }}>
       <button onClick={() => setOpen(o => !o)} style={{ width: '100%', padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 10, background: open ? `${color}08` : 'rgba(255,255,255,0.02)', border: 'none', borderRadius: open ? '10px 10px 0 0' : 10, cursor: 'pointer', textAlign: 'left' }}>
-        <span style={{ fontSize: 15, color }}>{icon}</span>
+        {/* `icon` aceita as duas coisas: o NOME de um desenho do projeto
+            ("marca", "criatura") ou um caractere solto, que é o que as
+            seções antigas ainda passam. Eu troquei três nomes aqui sem
+            olhar como este componente desenhava, e o resultado foi a
+            palavra "marca" aparecendo escrita na ficha do Jansen. */}
+        <span style={{ fontSize: 15, color, display: 'inline-flex', alignItems: 'center' }}>
+          {NOMES_DE_ICONE.includes(icon) ? <Icone nome={icon} tamanho={15}/> : icon}
+        </span>
         <span style={{ fontFamily: 'Cinzel,serif', fontSize: 13, color: '#C8B8A0', fontWeight: 600, flex: 1 }}>{label}</span>
         {badge}
         <span style={{ color: `${color}88`, fontSize: 11, transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 0.3s' }}>▶</span>
@@ -460,8 +467,8 @@ function EquipamentoPanel({sheet, onChange, sheetColor}){
   return(
     <div className="equip-panel">
       <div className="equip-hands-grid">
-        <CompactEquipSlot label="Mão Esquerda" color={sheetColor} data={sheet.equip_mao_esq} onChange={v=>f('equip_mao_esq',v)} placeholder="Espada / Arma" icon="⚔️"/>
-        <CompactEquipSlot label="Mão Direita" color={sheetColor} data={sheet.equip_mao_dir} onChange={v=>f('equip_mao_dir',v)} placeholder="Escudo / Arma" icon="🛡️"/>
+        <CompactEquipSlot label="Mão Esquerda" color={sheetColor} data={sheet.equip_mao_esq} onChange={v=>f('equip_mao_esq',v)} placeholder="Espada / Arma" icon="combate"/>
+        <CompactEquipSlot label="Mão Direita" color={sheetColor} data={sheet.equip_mao_dir} onChange={v=>f('equip_mao_dir',v)} placeholder="Escudo / Arma" icon="alvo"/>
       </div>
       <div className="equip-character-guide" style={{background:`linear-gradient(90deg,transparent,${sheetColor}08,transparent)`,borderTop:`1px solid ${sheetColor}12`,borderBottom:`1px solid ${sheetColor}12`}}>
         <CharSilhouette color={sheetColor}/>
@@ -470,7 +477,7 @@ function EquipamentoPanel({sheet, onChange, sheetColor}){
           <div style={{fontSize:12,color:'rgba(200,184,160,0.42)',lineHeight:1.4}}>Defina separadamente os itens das mãos e a proteção utilizada pelo personagem.</div>
         </div>
       </div>
-      <CompactEquipSlot label="Corpo e Proteção" color={sheetColor} data={sheet.equip_corpo} onChange={v=>f('equip_corpo',v)} placeholder="Armadura / Roupa" icon="🛡️"/>
+      <CompactEquipSlot label="Corpo e Proteção" color={sheetColor} data={sheet.equip_corpo} onChange={v=>f('equip_corpo',v)} placeholder="Armadura / Roupa" icon="alvo"/>
     </div>
   );
 }
@@ -1144,7 +1151,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
           characterName={sheet.nome || 'Personagem'}
         />
 
-        <CollapsibleSection icon="⚔" label="Equipamentos" color={sheetColor}>
+        <CollapsibleSection icon="combate" label="Equipamentos" color={sheetColor}>
           <EquipamentoPanel sheet={sheet} onChange={onChange} sheetColor={sheetColor}/>
         </CollapsibleSection>
 
@@ -1152,7 +1159,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
         <CollapsibleSection icon="criatura" label="Familiares" color={sheetColor}>
           <FamiliaresPanel sheet={sheet} onChange={onChange} masterMode={masterMode} color={sheetColor}/>
         </CollapsibleSection>
-        <CollapsibleSection icon="◆" label="Artefato Portado" color="#E8A020">
+        <CollapsibleSection icon="losango" label="Artefato Portado" color="#E8A020">
           <ArtefatoFichaPanel
             sheet={sheet}
             onChange={onChange}
@@ -1163,7 +1170,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
           />
         </CollapsibleSection>
 
-        <CollapsibleSection icon="🎒" label="Itens & Inventário" color={sheetColor}>
+        <CollapsibleSection icon="objeto" label="Itens & Inventário" color={sheetColor}>
           <textarea
             value={sheet.notas || ''}
             onChange={e => f('notas', e.target.value)}
@@ -1189,7 +1196,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
         </CollapsibleSection>
 
         {cls.id === 'necromante' && (
-          <CollapsibleSection icon="💀" label="Invocações" color={sheetColor}>
+          <CollapsibleSection icon="criatura" label="Invocações" color={sheetColor}>
             <InvocacoesPanel sheet={sheet} onChange={onChange} sheetColor={sheetColor} masterMode={masterMode}/>
           </CollapsibleSection>
         )}
@@ -1200,7 +1207,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
         <CollapsibleSection icon="criatura" label="Familiares" color={sheetColor}>
           <FamiliaresPanel sheet={sheet} onChange={onChange} masterMode={masterMode} color={sheetColor}/>
         </CollapsibleSection>
-        <CollapsibleSection icon="◆" label="Artefato Portado" color="#E8A020">
+        <CollapsibleSection icon="losango" label="Artefato Portado" color="#E8A020">
           <ArtefatoFichaPanel
             sheet={sheet}
             onChange={onChange}
@@ -1211,7 +1218,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
           />
         </CollapsibleSection>
 
-        <CollapsibleSection icon="🎒" label="Itens & Inventário" color={sheetColor}>
+        <CollapsibleSection icon="objeto" label="Itens & Inventário" color={sheetColor}>
           <textarea value={sheet.notas||''} onChange={e=>f('notas',e.target.value)} placeholder="Liste outros itens carregados pelo personagem..." rows={3} style={{width:'100%',resize:'vertical'}}/>
         </CollapsibleSection>
 
@@ -1546,15 +1553,15 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
 />
 
 {/* Equipamentos — movidos da col 2 */}
-<CollapsibleSection icon="⚔" label="Equipamentos" color={sheetColor}>
+<CollapsibleSection icon="combate" label="Equipamentos" color={sheetColor}>
   <EquipamentoPanel sheet={sheet} onChange={onChange} sheetColor={sheetColor}/>
 </CollapsibleSection>
-<CollapsibleSection icon="🐾" label="Familiares" color={sheetColor}>
+<CollapsibleSection icon="criatura" label="Familiares" color={sheetColor}>
   <FamiliaresPanel sheet={sheet} onChange={onChange} masterMode={masterMode} color={sheetColor}/>
 </CollapsibleSection>
 
 {/* Artefato */}
-<CollapsibleSection icon="◆" label="Artefato Portado" color="#E8A020">
+<CollapsibleSection icon="losango" label="Artefato Portado" color="#E8A020">
   <ArtefatoFichaPanel
     sheet={sheet} onChange={onChange} sheetColor={sheetColor}
     revealedArtefatos={revealedArtefatos||[]}
@@ -1563,7 +1570,7 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
 </CollapsibleSection>
 
 {/* Itens — textarea maior */}
-<CollapsibleSection icon="🎒" label="Itens & Inventário" color={sheetColor}>
+<CollapsibleSection icon="objeto" label="Itens & Inventário" color={sheetColor}>
   <textarea
     value={sheet.notas||''}
     onChange={e=>f('notas',e.target.value)}
@@ -1591,7 +1598,7 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
 </CollapsibleSection>
 
 {cls.id==='necromante'&&(
-  <CollapsibleSection icon="💀" label="Invocações" color={sheetColor}>
+  <CollapsibleSection icon="criatura" label="Invocações" color={sheetColor}>
     <InvocacoesPanel sheet={sheet} onChange={onChange} sheetColor={sheetColor} masterMode={masterMode}/>
   </CollapsibleSection>
 )}

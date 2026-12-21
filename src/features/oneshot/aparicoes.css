@@ -273,8 +273,11 @@ html[data-motion="reduced"] .apa-plateia[data-chamando="sim"]{animation:none}
   dela quando a opção é comprida, que é o caso destas duas.
 */
 .apa-tom select{
-  width:100%;box-sizing:border-box;min-height:44px;
-  padding:9px 34px 9px 11px;border-radius:3px;
+  /* 34px e não 44: o menu continua com cara de site, mas na densidade do
+     resto. O piso de 44 que eu tinha posto aqui veio junto com a regra
+     global que inflou a interface inteira, e ela saiu. */
+  width:100%;box-sizing:border-box;min-height:34px;
+  padding:7px 32px 7px 10px;border-radius:3px;
   background-color:#0C0C0D;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23918056' stroke-width='1.6'><path d='M1 1.5L6 6.5l5-5'/></svg>");
   background-repeat:no-repeat;

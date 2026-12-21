@@ -359,63 +359,28 @@ html[data-motion="reduced"] .chronicles-reading .chronicles-memory,html[data-mot
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   O PISO DO DEDO
+   O PISO DO DEDO — RETIRADO, E O MOTIVO FICA ESCRITO
 
-   A revisão de design mediu quinze telas: os alvos iam de 23 a 33 pixels,
-   contra um piso de 44. Nenhuma página passava.
+   Houve aqui uma regra global pondo `min-height:44px` em todo `button`,
+   `input`, `select` e `textarea` do site.
 
-   Num site comum isso seria irritação. Aqui o erro acontece no meio de uma
-   cena, na frente da mesa inteira — e na bolsa de itens errar significa
-   revelar um item para a pessoa errada, o que não tem desfazer porque ela
-   já viu.
+   ELA ESTAVA ERRADA, e o erro foi meu: eu a escrevi para consertar alvos
+   pequenos medidos em telas ESPARSAS — a aba de Aparições, o mural — e
+   conferi exatamente nelas. Nunca abri a ficha de personagem depois, que é
+   a tela mais densa do site inteiro.
 
-   REGRA GLOBAL EM VEZ DE QUARENTA E CINCO REMENDOS. Remendo um a um
-   envelhece: a próxima tela nasce com os mesmos 23 pixels e ninguém
-   percebe até alguém errar o dedo. `tests/browser/piso-de-legibilidade.cjs`
-   cobra isto em toda página.
+   O resultado: os botões de estado (Envenenado, Sangrando, Atordoado), as
+   caixas de atributo, o mais e o menos dos pontos de vida — tudo o que era
+   compacto de propósito virou enorme e achatado. A ficha perdeu a cara
+   organizada que ela tinha, e isso vale para as três mesas.
 
-   `min-height` e não `height`: o conteúdo continua mandando quando ele é
-   maior, e nada é espremido.
+   A lição, escrita para quem vier depois: 44 pixels é o piso certo para um
+   CONTROLE DE DECISÃO solto numa tela — revelar um item, girar uma chave,
+   sair do esconderijo. Não é piso para controle dentro de uma grade densa,
+   onde a precisão vem da grade e do contexto, e onde esticar cada célula
+   destrói justamente o que torna a grade legível.
 
-   O QUE FICA DE FORA, e por quê:
-
-   · LINK DENTRO DE TEXTO CORRIDO. A própria WCAG isenta alvo embutido em
-     linha de texto, e com razão: esticar um link no meio de uma frase
-     rasga o parágrafo. O dedo acha pelo contexto da frase.
-   · CAIXA DE MARCAR E BOTÃO DE RÁDIO. Eles têm tamanho de sistema; quem
-     precisa de 44px é o RÓTULO em volta, e é lá que o piso é posto.
-   · TOKEN, PEÇA DE MAPA E PONTO DE CENA. São objetos posicionados em
-     coordenadas: esticá-los moveria o que eles representam.
+   Onde o piso de 44px vale, ele está escrito na própria tela: na bolsa de
+   itens, no esconderijo, na chave das contas. Lá foi medido e olhado.
    ═══════════════════════════════════════════════════════════════════ */
 
-button,
-[role="button"],
-input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
-select,
-textarea {
-  min-height: 44px;
-}
-
-/* Botão de ícone: quadrado de 44, sem virar retângulo largo. */
-button:empty,
-button[aria-label]:not(:has(span, b, small, i)) {
-  min-width: 44px;
-}
-
-/*
-  As exceções, nomeadas uma a uma em vez de uma regra larga.
-
-  Cada linha abaixo é um lugar onde 44px faria mal, e o motivo está do
-  lado. Sem esta lista eu teria escrito o piso mais fraco para todos, que
-  é como um piso deixa de valer.
-*/
-/* Objetos posicionados em coordenadas: esticar move o que representam. */
-.token, .token *, .mapa-token, .peca-token, .cena-ponto, .cena-marcador,
-.marcador-no-mapa, .mn-marcador,
-/* Controles de ficha em linha dentro de uma grade densa de atributos. */
-.sheet-inline-control, .atributo-passo,
-/* Caixa de marcar e rádio: quem recebe o piso é o rótulo em volta. */
-input[type="checkbox"], input[type="radio"] {
-  min-height: 0;
-  min-width: 0;
-}

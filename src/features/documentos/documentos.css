@@ -19,11 +19,12 @@
 }
 .arquivo-busca:focus{outline:none;border-color:var(--accent,#A98045)}
 .arquivo-novos{display:flex;gap:5px;margin-left:auto}
-/* 44 e não 32: são seis botões lado a lado, e o Mestre acerta um deles no
-   meio de uma cena. `height` virou `min-height` porque altura fixa briga
-   com o piso global — e perder essa briga era o que mantinha 32px aqui. */
+/* 32px, como sempre foi. Eu tinha subido para 44 junto com o piso global,
+   e o piso global estava errado: ele inflou toda a interface densa do
+   site. Aqui são seis botões numa fileira de barra de ferramentas, e
+   barra de ferramentas é compacta por natureza. */
 .arquivo-novos button{
-  width:44px;min-height:44px;cursor:pointer;
+  width:32px;height:32px;cursor:pointer;
   display:grid;place-items:center;
   background:rgba(169,128,69,.1);border:1px solid rgba(169,128,69,.4);
   color:#C9A96E;font-size:14px;border-radius:5px;
