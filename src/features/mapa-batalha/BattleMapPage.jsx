@@ -85,6 +85,7 @@ import { colecaoDeFichas, sistemaDe } from '../../core/sistemas/index.mjs';
 import { caixasDoTalisma, resumoDoTalisma, talismaDoToken } from './talismaDeToken.mjs';
 import { storageSuffix } from '../../core/escopo.mjs';
 import Icone from '../../core/Icone.jsx';
+import { lembrarAlvo } from '../../experience/alvoDoGolpe.mjs';
 
 // Os caches do mapa também são por mesa. Sem isso, uma campanha nova abria com
 // os mapas e as fichas da Dinastia E guardados no navegador — dados de outra
@@ -2275,6 +2276,12 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
   }, [draggingId, currentMap?.id]);
 
   const selectedToken = (currentMap?.tokens || []).find(t => t.id === selectedId);
+
+  /* O golpe precisa saber em quem bater, e quem sabe isso é esta tela.
+     `lembrarAlvo` guarda em memória de aba — não vai para o banco nem
+     atravessa a rede; a sincronização continua sendo a que já existe. */
+  useEffect(() => { lembrarAlvo(selectedToken || null); },
+    [selectedToken?.id, selectedToken?.x, selectedToken?.y]);
 
   /* E O MESTRE VÊ A MESMA FICHA, pelo token.
      Ele estava caindo no painel de token da Dinastia E — mão esquerda, mão
