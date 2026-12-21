@@ -157,7 +157,7 @@ header p{margin:6px 0 0;color:var(--cinza);font-size:13px;line-height:1.5;max-wi
 @keyframes bater{
   0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}
   60%{opacity:.9}
-  100%{opacity:0;transform:translate(-50%,-50%) scale(4.2)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(var(--tamanho-do-anel,4.2))}
 }
 /* As fagulhas. Oito, e elas saem NA DIREÇÃO do golpe, não em círculo:
    é o que diz de onde a coisa veio. */
@@ -203,6 +203,58 @@ header p{margin:6px 0 0;color:var(--cinza);font-size:13px;line-height:1.5;max-wi
   100%{opacity:0;transform:translate(-50%,-50%) translateY(-66px)}
 }
 
+/* ═══════════ O VINTE ═══════════
+
+   O 20 não é "o 19 um pouco mais". É outro acontecimento, e precisa de
+   coisas que os outros não têm.
+
+   O QUE ELE NÃO TEM, de propósito: flash de tela inteira. O pedido pede
+   para evitar, e com razão — num quarto escuro, de madrugada, uma tela
+   que pisca branca é agressão, não drama. O drama aqui mora no mapa.
+
+   A ONDA DE CHOQUE é um anel que atravessa o mapa a partir do impacto.
+   Ela é fina e some rápido: o que impressiona é o alcance, não a opacidade.
+
+   A PAUSA DE IMPACTO são 90 milissegundos em que tudo fica parado logo
+   depois do contato. O pedido chama de "pausa de poucos quadros", e é o
+   truque mais antigo que existe para dar peso: o olho lê a imagem parada
+   como mais forte que a mesma imagem em movimento. */
+.onda{
+  position:absolute;width:40px;height:40px;border-radius:50%;
+  transform:translate(-50%,-50%);pointer-events:none;opacity:0;
+  border:2px solid rgba(168,216,255,.9);
+}
+.onda[data-abrindo]{animation:abrirOnda .85s cubic-bezier(.1,.75,.25,1) both}
+@keyframes abrirOnda{
+  0%{opacity:.95;transform:translate(-50%,-50%) scale(.3)}
+  70%{opacity:.35}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(26)}
+}
+/* A segunda onda sai um pouco depois e mais devagar: duas ondas dizem
+   "isto reverberou", uma só diz "isto bateu". */
+.onda.onda-b[data-abrindo]{animation-duration:1.15s;animation-delay:.09s;border-color:rgba(79,168,255,.55)}
+
+/* A palavra. Ela aparece UMA vez, no 20, e some: é a diferença entre
+   marcar o momento e virar enfeite que aparece sempre. */
+.vinte{
+  position:absolute;transform:translate(-50%,-50%);pointer-events:none;opacity:0;
+  font-family:'Cinzel',Georgia,serif;font-size:13px;letter-spacing:.42em;
+  color:var(--azul-claro);text-shadow:0 0 18px rgba(79,168,255,.9),0 2px 10px #000;
+  white-space:nowrap;
+}
+.vinte[data-marcando]{animation:marcarVinte 1.3s cubic-bezier(.16,1,.3,1) both}
+@keyframes marcarVinte{
+  0%{opacity:0;transform:translate(-50%,-50%) translateY(10px) scale(.85);letter-spacing:.1em}
+  14%{opacity:1;transform:translate(-50%,-50%) translateY(0) scale(1);letter-spacing:.42em}
+  74%{opacity:1}
+  100%{opacity:0;transform:translate(-50%,-50%) translateY(-8px)}
+}
+
+/* A pausa de impacto: o mapa inteiro segura 90ms. Só uma classe no palco,
+   e ela não mexe em layout — `animation-play-state` congela o que já está
+   rodando sem recalcular nada. */
+.palco[data-congelado] *{animation-play-state:paused !important}
+
 /* ───── A ULTIMATE: o retrato, que já existe hoje ───── */
 .retrato{
   position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
@@ -246,6 +298,11 @@ header p{margin:6px 0 0;color:var(--cinza);font-size:13px;line-height:1.5;max-wi
   font-size:9px;letter-spacing:.14em;color:var(--cinza);white-space:nowrap;font-family:Georgia,serif}
 .dado[data-resultado="acerto"]{border-color:rgba(120,200,140,.65);color:#A9DCB4}
 .dado[data-resultado="erro"]{border-color:rgba(190,110,90,.6);color:#D9A090}
+.dado[data-resultado="vinte"]{
+  border-color:var(--azul);color:#FFFFFF;
+  box-shadow:0 0 26px rgba(79,168,255,.75),inset 0 0 20px rgba(79,168,255,.3);
+}
+.dd-vinte{border-color:rgba(79,168,255,.55)}
 
 /* ───── OS CONTROLES ───── */
 footer{padding:14px 22px 20px;border-top:1px solid var(--linha);display:grid;gap:13px}
@@ -292,6 +349,10 @@ button[aria-pressed="true"]{background:rgba(79,168,255,.17);border-color:var(--a
   <div class="errou" id="errou">PASSOU</div>
   <div class="dado" id="dado">14<small>D20 · DINASTIA E</small></div>
 
+  <div class="onda" id="ondaA"></div>
+  <div class="onda onda-b" id="ondaB"></div>
+  <div class="vinte" id="vinte">V I N T E</div>
+
   <div class="retrato" id="retrato">
     <div class="retrato-foto">I</div>
     <div><small>Ultimate</small><b>Pira do Juízo</b></div>
@@ -301,19 +362,30 @@ button[aria-pressed="true"]{background:rgba(79,168,255,.17);border-color:var(--a
 <footer>
   <div class="fila">
     <span class="rotulo">Tempo</span>
-    <button id="tA" aria-pressed="true">A · bate na hora</button>
-    <button id="tB" aria-pressed="false">B · espera o dado</button>
+    <button id="tA" aria-pressed="false">A · bate na hora</button>
+    <button id="tB" aria-pressed="true">B · espera o dado</button>
   </div>
   <div class="fila">
-    <span class="rotulo">Ver</span>
-    <button data-ver="acerto">Ataque comum — acerto</button>
-    <button data-ver="erro">Ataque comum — erro</button>
-    <button data-ver="ultimate">Ultimate</button>
-    <button data-ver="reduzido" id="bReduzido" aria-pressed="false">Movimento reduzido</button>
+    <span class="rotulo">Habilidade</span>
+    <button class="hab" data-hab="comum" aria-pressed="true">Ataque comum</button>
+    <button class="hab" data-hab="especial" aria-pressed="false">Especial</button>
+    <button class="hab" data-hab="ultimate" aria-pressed="false">Ultimate</button>
+  </div>
+  <div class="fila">
+    <span class="rotulo">Dado</span>
+    <button class="dd" data-dado="1">1</button>
+    <button class="dd" data-dado="7">7</button>
+    <button class="dd" data-dado="11">11</button>
+    <button class="dd" data-dado="14">14</button>
+    <button class="dd" data-dado="17">17</button>
+    <button class="dd" data-dado="19">19</button>
+    <button class="dd dd-vinte" data-dado="20">20</button>
+    <button id="bReduzido" aria-pressed="false">Movimento reduzido</button>
   </div>
   <p class="nota" id="nota">
-    <b>Tempo A:</b> o golpe sai no gesto e o resultado aparece junto. Rápido, mas assume que o
-    resultado já está decidido quando você aperta.
+    <b>Tempo B:</b> o dado cai, e o golpe sai conforme ele. A força do golpe vem da habilidade e
+    principalmente do dado — e <b>nada disso muda regra</b>: o dano é o mesmo num 11 e num 20,
+    só a tela é que sabe a diferença.
   </p>
 </footer>
 
@@ -328,17 +400,20 @@ const dano = document.getElementById('dano');
 const errou = document.getElementById('errou');
 const dado = document.getElementById('dado');
 const retrato = document.getElementById('retrato');
+const ondaA = document.getElementById('ondaA');
+const ondaB = document.getElementById('ondaB');
+const vinte = document.getElementById('vinte');
 const vidaAlvo = document.getElementById('vidaAlvo');
 const nota = document.getElementById('nota');
 
-let tempo = 'A';
+let tempo = 'B';
 let reduzido = false;
 const tempos = [];
 const limpar = () => { tempos.forEach(clearTimeout); tempos.length = 0; };
 const daqui = (ms, f) => tempos.push(setTimeout(f, ms));
 
 /* Oito fagulhas, uma vez só. */
-fagulhas.innerHTML = Array.from({length:8}, (_,i) => `<i style="--i:${i}"></i>`).join('');
+fagulhas.innerHTML = Array.from({length:16}, (_,i) => `<i style="--i:${i}"></i>`).join('');
 
 /* O centro de um token, em coordenadas do palco. */
 function centro(el){
@@ -357,8 +432,57 @@ function reiniciar(){
   errou.removeAttribute('data-subindo');
   dado.removeAttribute('data-caiu'); dado.removeAttribute('data-resultado');
   retrato.removeAttribute('data-entrando');
+  ondaA.removeAttribute('data-abrindo'); ondaB.removeAttribute('data-abrindo');
+  vinte.removeAttribute('data-marcando');
+  palco.removeAttribute('data-congelado');
   vidaAlvo.style.width = '100%';
   void palco.offsetWidth;
+}
+
+/*
+  ═══════════════════════════════════════════════════════════════════
+  A INTENSIDADE: QUANTO O GOLPE PESA NA TELA
+  ═══════════════════════════════════════════════════════════════════
+
+  O Gabriel pediu que o golpe fique mais agressivo conforme a habilidade
+  E, principalmente, conforme o dado — com o 20 sendo absurdo.
+
+  ISTO NÃO INVENTA REGRA DE CRÍTICO, e a distinção importa. A regra da
+  Dinastia E continua intacta: 1–10 falha, 11–20 sucesso. Um 20 não dá
+  dano extra, não ignora defesa, não muda custo nem recarga. O jogo
+  resolve exatamente a mesma coisa num 11 e num 20.
+
+  O que muda é só o quanto a mesa VÊ. Um 11 passou raspando e parece que
+  passou raspando; um 20 passou longe do necessário e a tela diz isso.
+  Nenhum número do jogo depende desta função.
+
+  Duas entradas, uma saída de 0 a 1:
+
+    a habilidade   comum 0,42 · especial 0,68 · ultimate 1,0
+    o dado         dentro da faixa que já acertou, o quanto sobrou
+
+  O dado entra com peso maior porque foi o que ele pediu: "principalmente
+  de acordo com o dado tirado". E o 20 recebe um salto, não uma rampa —
+  ele não é "o 19 um pouco mais": é outro acontecimento.
+*/
+const PESO_DA_HABILIDADE = { comum: 0.42, especial: 0.68, ultimate: 1.0 };
+
+function intensidadeDoGolpe(habilidade, dado){
+  const base = PESO_DA_HABILIDADE[habilidade] ?? 0.42;
+  const d = Number(dado) || 0;
+
+  /* Na falha (1 a 10) a força é pequena e cai junto com o dado: um 1 sai
+     mais fraco que um 10. Serve para a mesa sentir a diferença entre
+     "quase" e "nem perto", sem que isso mude nada no jogo. */
+  if (d <= 10) return { forca: 0.12 + (d / 10) * 0.2, absurdo: false };
+
+  /* 11 a 19: o quanto sobrou dentro da faixa de sucesso. */
+  const dentro = (d - 11) / 8;                  // 0 no 11, 1 no 19
+  const forca = base * (0.5 + dentro * 0.5);
+
+  /* O 20 é um salto, não o topo da rampa. */
+  if (d >= 20) return { forca: Math.min(1, base * 1.35), absurdo: true };
+  return { forca, absurdo: false };
 }
 
 /*
@@ -367,7 +491,7 @@ function reiniciar(){
   `acertou` e `quanto` chegam PRONTOS — é o que o jogo já resolveu. Nada
   aqui decide nem aplica nada: nem o dado, nem o dano, nem o PV.
 */
-function golpe({ acertou, quanto = 7, ultimate = false }){
+function golpe({ acertou, quanto = 7, ultimate = false, habilidade = 'comum', valorDoDado = 14 }){
   reiniciar();
 
   const a = centro(ignacio), b = centro(alvo);
@@ -378,25 +502,48 @@ function golpe({ acertou, quanto = 7, ultimate = false }){
   /* O vetor do golpe vira variável de CSS: o recuo, o empurrão e as
      fagulhas saem todos NA DIREÇÃO dele. É isso que faz o golpe ter lado. */
   const ux = dx/dist, uy = dy/dist;
-  ignacio.style.setProperty('--recuo-x', `${ux*7}px`);
-  ignacio.style.setProperty('--recuo-y', `${uy*7}px`);
-  alvo.style.setProperty('--empurrao-x', `${ux*(ultimate?22:13)}px`);
-  alvo.style.setProperty('--empurrao-y', `${uy*(ultimate?22:13)}px`);
+  const { forca, absurdo } = intensidadeDoGolpe(habilidade, valorDoDado);
+  palco.dataset.absurdo = absurdo ? 'sim' : '';
+
+  /* Tudo o que se vê sai da mesma força: a grossura da lança, o quanto o
+     alvo é jogado, quantas fagulhas saltam, o tamanho do anel e o corpo do
+     número. Um só número governando a cena é o que impede o golpe forte de
+     ser "o fraco com mais partícula". */
+  const recuo = 5 + forca * 9;
+  const empurrao = (absurdo ? 46 : 9 + forca * 22);
+  ignacio.style.setProperty('--recuo-x', `${ux*recuo}px`);
+  ignacio.style.setProperty('--recuo-y', `${uy*recuo}px`);
+  alvo.style.setProperty('--empurrao-x', `${ux*empurrao}px`);
+  alvo.style.setProperty('--empurrao-y', `${uy*empurrao}px`);
   alvo.style.setProperty('--lado-x', `${-uy*17}px`);
   alvo.style.setProperty('--lado-y', `${ux*17}px`);
+  palco.style.setProperty('--forca', forca.toFixed(3));
 
   lanca.style.left = `${a.x}px`;
-  lanca.style.top = `${a.y - (ultimate?13:8)}px`;
   lanca.style.width = `${dist}px`;
   lanca.style.setProperty('--angulo', `${ang}rad`);
-  lanca.style.height = ultimate ? '26px' : '16px';
+  /* 9px num arranhão de 11, 34px num 20 de ultimate. */
+  lanca.style.height = `${Math.round(8 + forca * 26)}px`;
+  lanca.style.top = `${a.y - (8 + forca * 13)}px`;
 
-  for (const el of [contato, fagulhas, dano, errou]) { el.style.left = `${b.x}px`; el.style.top = `${b.y}px`; }
+  for (const el of [contato, fagulhas, dano, errou, ondaA, ondaB]) { el.style.left = `${b.x}px`; el.style.top = `${b.y}px`; }
+  /* Abaixo do nome E da barra de vida: a 54px ele caía exatamente em cima
+     do nome do alvo, que é a informação que a mesa precisa ler justamente
+     no momento em que o golpe acontece. */
+  vinte.style.left = `${b.x}px`; vinte.style.top = `${b.y + 84}px`;
   dano.textContent = `−${quanto}`;
+  dano.style.fontSize = `${Math.round(21 + forca * 24)}px`;
+  contato.style.setProperty('--tamanho-do-anel', `${(2.6 + forca * 3.4).toFixed(2)}`);
+  /* Quantas fagulhas aparecem é parte da força: quatro num raspão, todas
+     as dezesseis num 20. As que sobram ficam escondidas em vez de serem
+     recriadas, para não mexer no DOM no meio da animação. */
+  const quantasFagulhas = Math.round(4 + forca * 12);
   [...fagulhas.children].forEach((f,i) => {
-    const esp = (i - 3.5) * 0.3;               // leque estreito, não círculo
-    f.style.setProperty('--fx', `${Math.cos(ang+esp)*(34+i*4)}px`);
-    f.style.setProperty('--fy', `${Math.sin(ang+esp)*(34+i*4)}px`);
+    f.style.display = i < quantasFagulhas ? '' : 'none';
+    const esp = (i - quantasFagulhas/2) * (absurdo ? 0.26 : 0.3);
+    const alcance = (28 + forca * 46) + i*3;
+    f.style.setProperty('--fx', `${Math.cos(ang+esp)*alcance}px`);
+    f.style.setProperty('--fy', `${Math.sin(ang+esp)*alcance}px`);
   });
 
   if (reduzido){
@@ -421,6 +568,16 @@ function golpe({ acertou, quanto = 7, ultimate = false }){
         alvo.setAttribute('data-fase','atingido');           // 4. reação direcional
         dano.setAttribute('data-subindo','');                // 5. resultado
         vidaAlvo.style.width = `${100-quanto*6}%`;
+
+        if (absurdo){
+          ondaA.setAttribute('data-abrindo','');
+          ondaB.setAttribute('data-abrindo','');
+          vinte.setAttribute('data-marcando','');
+          /* A pausa de impacto, 90ms. Depois dela tudo volta de onde
+             parou, sem recomeçar: é o peso, não um recomeço. */
+          palco.setAttribute('data-congelado','');
+          daqui(90, () => palco.removeAttribute('data-congelado'));
+        }
       });
     } else {
       daqui(300, () => { alvo.setAttribute('data-fase','esquivou'); });
@@ -434,17 +591,17 @@ function golpe({ acertou, quanto = 7, ultimate = false }){
     comecar();
   } else {
     /* Tempo B: o dado cai primeiro, e o golpe sai conforme ele. */
-    dado.textContent = acertou ? '17' : '6';
+    dado.textContent = String(valorDoDado);
     dado.insertAdjacentHTML('beforeend','<small>D20 · DINASTIA E</small>');
     dado.setAttribute('data-caiu','');
-    dado.setAttribute('data-resultado', acertou ? 'acerto' : 'erro');
+    dado.setAttribute('data-resultado', valorDoDado >= 20 ? 'vinte' : acertou ? 'acerto' : 'erro');
     daqui(620, comecar);
   }
 }
 
 const NOTAS = {
   A: '<b>Tempo A:</b> o golpe sai no gesto e o resultado aparece junto. Rápido, mas assume que o resultado já está decidido quando você aperta.',
-  B: '<b>Tempo B:</b> o dado cai, e o golpe sai conforme ele. A mesa vê de onde veio o acerto, e a apresentação nunca contradiz a rolagem — ao custo de meio segundo a mais.',
+  B: '<b>Tempo B:</b> o dado cai, e o golpe sai conforme ele. A força vem da habilidade e principalmente do dado — e <b>nada disso muda regra</b>: o dano é o mesmo num 11 e num 20, só a tela é que sabe a diferença.',
 };
 function trocarTempo(t){
   tempo = t;
@@ -460,18 +617,31 @@ document.getElementById('bReduzido').onclick = e => {
   e.currentTarget.setAttribute('aria-pressed', String(reduzido));
 };
 
-for (const b of document.querySelectorAll('[data-ver]')){
-  if (b.id === 'bReduzido') continue;
+let habilidade = 'comum';
+for (const b of document.querySelectorAll('.hab')){
   b.onclick = () => {
-    const v = b.dataset.ver;
-    if (v === 'acerto') golpe({ acertou:true, quanto:7 });
-    if (v === 'erro') golpe({ acertou:false });
-    if (v === 'ultimate') golpe({ acertou:true, quanto:14, ultimate:true });
+    habilidade = b.dataset.hab;
+    document.querySelectorAll('.hab').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
   };
 }
 
-/* Uma passada ao abrir, para a página não nascer parada. */
-setTimeout(() => golpe({ acertou:true, quanto:7 }), 500);
+/* O dano vem do jogo. Aqui ele é fictício e NÃO depende do dado — é o
+   ponto inteiro: um 11 e um 20 tiram o mesmo, e só a tela muda. */
+const DANO = { comum:7, especial:11, ultimate:16 };
+
+for (const b of document.querySelectorAll('.dd')){
+  b.onclick = () => {
+    const d = Number(b.dataset.dado);
+    golpe({
+      acertou: d >= 11,          // a regra da mesa: 1–10 falha, 11–20 sucesso
+      quanto: DANO[habilidade],
+      ultimate: habilidade === 'ultimate',
+      habilidade, valorDoDado: d,
+    });
+  };
+}
+
+setTimeout(() => golpe({ acertou:true, quanto:7, habilidade:'comum', valorDoDado:14 }), 500);
 </script>
 </body>
 </html>
