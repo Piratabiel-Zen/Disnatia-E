@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fogo Azul — como o golpe ficaria</title>
+<style>
+/*
+  PROTÓTIPO DO GOLPE — FOGO AZUL DO IGNÁCIO
+
+  Nada aqui toca a mesa. São dados fictícios numa página isolada, para olhar
+  antes de decidir.
+
+  O que está sendo proposto, na ordem que o pedido nomeia:
+  antecipação → rastro → contato → reação direcional do alvo → resultado.
+
+  Regras que o desenho respeita, e que valem para o código final:
+  · só `transform` e `opacity` animam — nada de blur em tela cheia;
+  · a animação NÃO calcula nada: ela recebe acerto/erro e dano já resolvidos;
+  · ataque comum fica no mapa e acaba rápido; o enquadramento dramático
+    fica guardado para a ultimate;
+  · nada bloqueia clique, e nada esconde informação;
+  · com movimento reduzido, cai para uma versão sem tremor e sem partícula.
+*/
+:root{
+  --fundo:#0B0A12;
+  --grade:rgba(150,140,190,.07);
+  --azul:#4FA8FF;
+  --azul-claro:#A8D8FF;
+  --azul-fundo:#0A2B4D;
+  --marfim:#E8E3D8;
+  --cinza:#8C8580;
+  --linha:rgba(180,170,200,.16);
+  --ameixa:#1A1024;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--fundo);color:var(--marfim);
+  font-family:'Crimson Text',Georgia,serif;
+  display:grid;grid-template-rows:auto 1fr auto;min-height:100vh;
+}
+
+header{padding:18px 22px 10px;border-bottom:1px solid var(--linha)}
+h1{margin:0;font-size:17px;font-weight:400;letter-spacing:.14em;font-family:'Cinzel',Georgia,serif}
+header p{margin:6px 0 0;color:var(--cinza);font-size:13px;line-height:1.5;max-width:70ch}
+
+/* ───────────────── O MAPA ───────────────── */
+.palco{position:relative;overflow:hidden;min-height:420px;
+  background:
+    linear-gradient(var(--grade) 1px,transparent 1px) 0 0/44px 44px,
+    linear-gradient(90deg,var(--grade) 1px,transparent 1px) 0 0/44px 44px,
+    radial-gradient(120% 90% at 50% 40%,#140E1E,#0B0A12 70%);
+}
+
+/* O token. A estrutura imita a do mapa de verdade: retrato redondo, anel
+   da classe, nome e barra de vida presos nele. */
+.token{
+  position:absolute;width:76px;
+  transform:translate(-50%,-50%) translate(var(--empurrao,0px),var(--queda,0px));
+  transition:none;
+}
+.token-corpo{
+  width:64px;height:64px;margin:0 auto;border-radius:50%;
+  border:2px solid var(--cor);
+  background:var(--ameixa) center/cover;
+  display:grid;place-items:center;
+  font-family:'Cinzel',Georgia,serif;font-size:22px;color:var(--cor);
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),0 8px 22px rgba(0,0,0,.55);
+}
+.token small{display:block;text-align:center;margin-top:5px;font-size:11px;letter-spacing:.06em;color:var(--marfim)}
+.vida{width:56px;height:4px;margin:4px auto 0;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.vida i{display:block;height:100%;background:var(--cor);transition:width .45s cubic-bezier(.16,1,.3,1)}
+
+/* ── 1. ANTECIPAÇÃO: quem bate recua um dedo, para a frente ter de onde vir ── */
+.token[data-fase="antecipa"]{animation:antecipar .18s cubic-bezier(.3,0,.7,1) both}
+@keyframes antecipar{to{transform:translate(-50%,-50%) translate(calc(var(--recuo-x) * -1),calc(var(--recuo-y) * -1))}}
+
+/* A brasa que junta antes de sair. Fica DENTRO do token, não em tela cheia. */
+.brasa{
+  position:absolute;inset:-6px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,var(--azul-claro) 0%,var(--azul) 36%,transparent 68%);
+  opacity:0;transform:scale(.2);
+}
+.token[data-fase="antecipa"] .brasa{animation:juntarBrasa .2s ease-out both}
+@keyframes juntarBrasa{
+  from{opacity:0;transform:scale(1.5)}
+  to{opacity:.85;transform:scale(.55)}
+}
+
+/* ── 4. REAÇÃO DIRECIONAL: o alvo é empurrado NA DIREÇÃO do golpe ── */
+.token[data-fase="atingido"]{animation:levarGolpe .42s cubic-bezier(.2,.9,.3,1) both}
+@keyframes levarGolpe{
+  0%{transform:translate(-50%,-50%)}
+  22%{transform:translate(-50%,-50%) translate(var(--empurrao-x),var(--empurrao-y))}
+  100%{transform:translate(-50%,-50%)}
+}
+/* No erro ele desvia DE LADO, não para trás: é esquiva, não impacto. */
+.token[data-fase="esquivou"]{animation:esquivar .5s cubic-bezier(.3,.8,.4,1) both}
+@keyframes esquivar{
+  0%{transform:translate(-50%,-50%)}
+  30%{transform:translate(-50%,-50%) translate(var(--lado-x),var(--lado-y))}
+  100%{transform:translate(-50%,-50%)}
+}
+
+/* ───── 2. O RASTRO: a lança de fogo azul indo de quem bate até o alvo ───── */
+/* A LANÇA PRECISA TER CORPO.
+
+   A primeira versão tinha 5px e um gradiente fraco: na tela renderizada
+   ela lia como um arranhão de cabelo, não como fogo. Um golpe que o
+   pedido chama de "com peso" não pode ser um fio.
+
+   Agora são três camadas sobrepostas no mesmo elemento: o halo largo por
+   fora (sombra), o corpo azul no meio, e um miolo branco-quente de 2px
+   que é o que dá a sensação de calor. */
+.lanca{
+  position:absolute;left:0;top:0;height:16px;transform-origin:0 50%;
+  pointer-events:none;opacity:0;border-radius:5px;
+  background:
+    /* miolo branco-quente, estreito */
+    linear-gradient(180deg,transparent 40%,#FFFFFF 47%,#F2F9FF 53%,transparent 60%),
+    /* corpo azul, afinando nas pontas para a lança ter bico */
+    radial-gradient(60% 100% at 100% 50%,var(--azul-claro) 0%,transparent 70%),
+    linear-gradient(90deg,
+      transparent 0%,
+      rgba(79,168,255,.5) 8%,
+      rgba(79,168,255,.9) 38%,
+      var(--azul-claro) 80%,
+      #FFFFFF 100%);
+  box-shadow:0 0 26px rgba(79,168,255,.95),0 0 64px rgba(79,168,255,.5);
+}
+/* 260ms e não 200: abaixo disso o olho não acompanha o trajeto, e um
+   rastro que não se vê não é rastro. O brilho segura mais um pouco
+   depois de chegar, que é o que deixa a trilha no ar. */
+.lanca[data-correndo]{animation:lancar .26s cubic-bezier(.35,0,.25,1) both}
+@keyframes lancar{
+  0%{opacity:0;transform:rotate(var(--angulo)) scaleX(.03) scaleY(.4)}
+  14%{opacity:1;transform:rotate(var(--angulo)) scaleX(.3) scaleY(1)}
+  62%{opacity:1;transform:rotate(var(--angulo)) scaleX(1) scaleY(1)}
+  100%{opacity:0;transform:rotate(var(--angulo)) scaleX(1) scaleY(.5)}
+}
+/* No erro a lança PASSA do alvo e some depois dele. */
+.lanca[data-passando]{animation:passarDireto .52s cubic-bezier(.3,0,.5,1) both}
+@keyframes passarDireto{
+  0%{opacity:0;transform:rotate(var(--angulo)) scaleX(.04)}
+  16%{opacity:1}
+  62%{opacity:1;transform:rotate(var(--angulo)) scaleX(1.34)}
+  100%{opacity:0;transform:rotate(var(--angulo)) scaleX(1.5)}
+}
+
+/* ───── 3. CONTATO: o anel no ponto de impacto ───── */
+.contato{
+  position:absolute;width:20px;height:20px;border-radius:50%;
+  transform:translate(-50%,-50%);pointer-events:none;opacity:0;
+  border:2px solid var(--azul-claro);
+}
+.contato[data-bateu]{animation:bater .38s cubic-bezier(.1,.8,.3,1) both}
+@keyframes bater{
+  0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}
+  60%{opacity:.9}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(4.2)}
+}
+/* As fagulhas. Oito, e elas saem NA DIREÇÃO do golpe, não em círculo:
+   é o que diz de onde a coisa veio. */
+.fagulhas{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+.fagulhas i{
+  position:absolute;width:3px;height:3px;border-radius:50%;
+  background:var(--azul-claro);opacity:0;
+  box-shadow:0 0 6px var(--azul);
+}
+.fagulhas[data-soltou] i{animation:fagulhar .5s cubic-bezier(.15,.8,.3,1) both;animation-delay:calc(var(--i) * 9ms)}
+@keyframes fagulhar{
+  0%{opacity:1;transform:translate(0,0) scale(1)}
+  100%{opacity:0;transform:translate(var(--fx),var(--fy)) scale(.3)}
+}
+
+/* ───── 5. O RESULTADO, LEGÍVEL ───── */
+.dano{
+  position:absolute;transform:translate(-50%,-50%);pointer-events:none;
+  font-family:'Cinzel',Georgia,serif;font-size:27px;font-weight:600;
+  color:#FFD9D0;text-shadow:0 2px 10px #000,0 0 18px rgba(255,90,60,.7);
+  opacity:0;white-space:nowrap;
+}
+/* Sai de CIMA do token e sobe. Na primeira versão ele nascia no centro e
+   ficava em cima do rosto do alvo durante o momento em que a mesa mais
+   precisa ver o alvo. */
+.dano[data-subindo]{animation:subirDano .95s cubic-bezier(.1,.9,.3,1) both}
+@keyframes subirDano{
+  0%{opacity:0;transform:translate(-50%,-50%) translateY(-28px) scale(.7)}
+  18%{opacity:1;transform:translate(-50%,-50%) translateY(-44px) scale(1.14)}
+  34%{transform:translate(-50%,-50%) translateY(-50px) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-50%) translateY(-82px) scale(.95)}
+}
+/* No erro a palavra é outra, e não há número: PV não se mexe. */
+.errou{
+  position:absolute;transform:translate(-50%,-50%);pointer-events:none;
+  font-family:'Cinzel',Georgia,serif;font-size:16px;letter-spacing:.14em;
+  color:#9FB6C9;text-shadow:0 2px 10px #000;opacity:0;
+}
+.errou[data-subindo]{animation:subirErro .9s cubic-bezier(.2,.8,.3,1) both}
+@keyframes subirErro{
+  0%{opacity:0;transform:translate(-50%,-50%) translateY(-26px)}
+  22%{opacity:.95;transform:translate(-50%,-50%) translateY(-40px)}
+  100%{opacity:0;transform:translate(-50%,-50%) translateY(-66px)}
+}
+
+/* ───── A ULTIMATE: o retrato, que já existe hoje ───── */
+.retrato{
+  position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
+  display:flex;align-items:center;gap:13px;
+  padding:11px 20px 11px 12px;border-radius:5px;
+  background:linear-gradient(180deg,rgba(14,10,22,.95),rgba(8,6,14,.97));
+  border:1px solid rgba(79,168,255,.42);
+  border-left:3px solid var(--azul);
+  opacity:0;pointer-events:none; /* nunca bloqueia clique */
+  box-shadow:0 14px 44px rgba(0,0,0,.7);
+}
+.retrato[data-entrando]{animation:entrarRetrato 2.1s cubic-bezier(.16,1,.3,1) both}
+@keyframes entrarRetrato{
+  0%{opacity:0;transform:translateX(-50%) translateY(16px)}
+  9%{opacity:1;transform:translateX(-50%) translateY(0)}
+  86%{opacity:1;transform:translateX(-50%) translateY(0)}
+  100%{opacity:0;transform:translateX(-50%) translateY(-6px)}
+}
+.retrato-foto{
+  width:46px;height:46px;border-radius:50%;flex:0 0 auto;
+  border:2px solid var(--azul);background:var(--ameixa);
+  display:grid;place-items:center;font-family:'Cinzel',serif;color:var(--azul);font-size:17px;
+}
+.retrato b{display:block;font-family:'Cinzel',Georgia,serif;font-weight:400;font-size:15px;letter-spacing:.07em;color:var(--azul-claro)}
+.retrato small{display:block;font-size:10px;letter-spacing:.2em;color:var(--cinza);text-transform:uppercase}
+
+/* ───── O DADO, para o tempo B ───── */
+.dado{
+  position:absolute;right:26px;top:26px;width:62px;height:62px;
+  display:grid;place-items:center;border-radius:7px;
+  background:rgba(12,9,18,.93);border:1px solid var(--linha);
+  font-family:'Cinzel',Georgia,serif;font-size:25px;color:var(--marfim);
+  opacity:0;transform:translateY(-8px);
+}
+.dado[data-caiu]{animation:cairDado .5s cubic-bezier(.16,1,.3,1) both}
+@keyframes cairDado{
+  0%{opacity:0;transform:translateY(-14px) scale(.85)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+.dado small{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);
+  font-size:9px;letter-spacing:.14em;color:var(--cinza);white-space:nowrap;font-family:Georgia,serif}
+.dado[data-resultado="acerto"]{border-color:rgba(120,200,140,.65);color:#A9DCB4}
+.dado[data-resultado="erro"]{border-color:rgba(190,110,90,.6);color:#D9A090}
+
+/* ───── OS CONTROLES ───── */
+footer{padding:14px 22px 20px;border-top:1px solid var(--linha);display:grid;gap:13px}
+.fila{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+button{
+  font-family:'Cinzel',Georgia,serif;font-size:11.5px;letter-spacing:.1em;
+  padding:9px 15px;border-radius:4px;cursor:pointer;
+  background:rgba(18,14,26,.9);color:var(--marfim);
+  border:1px solid var(--linha);
+}
+button:hover{border-color:var(--azul);color:var(--azul-claro)}
+button:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+button[aria-pressed="true"]{background:rgba(79,168,255,.17);border-color:var(--azul);color:var(--azul-claro)}
+.rotulo{font-size:10px;letter-spacing:.18em;color:var(--cinza);text-transform:uppercase;margin-right:3px}
+.nota{color:var(--cinza);font-size:12.5px;line-height:1.55;margin:0;max-width:78ch}
+.nota b{color:var(--marfim);font-weight:400}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>FOGO AZUL — COMO O GOLPE FICARIA</h1>
+  <p>Dados fictícios, página isolada, nada tocando a mesa. Aperte os botões e veja. Os dois tempos
+     estão aqui para você escolher olhando: <b>bater na hora</b> ou <b>esperar o dado</b>.</p>
+</header>
+
+<div class="palco" id="palco">
+  <div class="token" id="ignacio" style="--cor:#4FA8FF;left:21%;top:52%">
+    <div class="token-corpo">I<span class="brasa"></span></div>
+    <small>Ignácio</small>
+    <div class="vida"><i style="width:84%"></i></div>
+  </div>
+
+  <div class="token" id="alvo" style="--cor:#C2563F;left:73%;top:40%">
+    <div class="token-corpo">✝</div>
+    <small>Carniçal</small>
+    <div class="vida"><i id="vidaAlvo" style="width:100%"></i></div>
+  </div>
+
+  <div class="lanca" id="lanca"></div>
+  <div class="contato" id="contato"></div>
+  <div class="fagulhas" id="fagulhas"></div>
+  <div class="dano" id="dano">−7</div>
+  <div class="errou" id="errou">PASSOU</div>
+  <div class="dado" id="dado">14<small>D20 · DINASTIA E</small></div>
+
+  <div class="retrato" id="retrato">
+    <div class="retrato-foto">I</div>
+    <div><small>Ultimate</small><b>Pira do Juízo</b></div>
+  </div>
+</div>
+
+<footer>
+  <div class="fila">
+    <span class="rotulo">Tempo</span>
+    <button id="tA" aria-pressed="true">A · bate na hora</button>
+    <button id="tB" aria-pressed="false">B · espera o dado</button>
+  </div>
+  <div class="fila">
+    <span class="rotulo">Ver</span>
+    <button data-ver="acerto">Ataque comum — acerto</button>
+    <button data-ver="erro">Ataque comum — erro</button>
+    <button data-ver="ultimate">Ultimate</button>
+    <button data-ver="reduzido" id="bReduzido" aria-pressed="false">Movimento reduzido</button>
+  </div>
+  <p class="nota" id="nota">
+    <b>Tempo A:</b> o golpe sai no gesto e o resultado aparece junto. Rápido, mas assume que o
+    resultado já está decidido quando você aperta.
+  </p>
+</footer>
+
+<script>
+const palco = document.getElementById('palco');
+const ignacio = document.getElementById('ignacio');
+const alvo = document.getElementById('alvo');
+const lanca = document.getElementById('lanca');
+const contato = document.getElementById('contato');
+const fagulhas = document.getElementById('fagulhas');
+const dano = document.getElementById('dano');
+const errou = document.getElementById('errou');
+const dado = document.getElementById('dado');
+const retrato = document.getElementById('retrato');
+const vidaAlvo = document.getElementById('vidaAlvo');
+const nota = document.getElementById('nota');
+
+let tempo = 'A';
+let reduzido = false;
+const tempos = [];
+const limpar = () => { tempos.forEach(clearTimeout); tempos.length = 0; };
+const daqui = (ms, f) => tempos.push(setTimeout(f, ms));
+
+/* Oito fagulhas, uma vez só. */
+fagulhas.innerHTML = Array.from({length:8}, (_,i) => `<i style="--i:${i}"></i>`).join('');
+
+/* O centro de um token, em coordenadas do palco. */
+function centro(el){
+  const r = el.getBoundingClientRect(), p = palco.getBoundingClientRect();
+  const corpo = el.querySelector('.token-corpo').getBoundingClientRect();
+  return { x: corpo.left - p.left + corpo.width/2, y: corpo.top - p.top + corpo.height/2 };
+}
+
+function reiniciar(){
+  limpar();
+  for (const el of [ignacio, alvo]) el.removeAttribute('data-fase');
+  lanca.removeAttribute('data-correndo'); lanca.removeAttribute('data-passando');
+  contato.removeAttribute('data-bateu');
+  fagulhas.removeAttribute('data-soltou');
+  dano.removeAttribute('data-subindo');
+  errou.removeAttribute('data-subindo');
+  dado.removeAttribute('data-caiu'); dado.removeAttribute('data-resultado');
+  retrato.removeAttribute('data-entrando');
+  vidaAlvo.style.width = '100%';
+  void palco.offsetWidth;
+}
+
+/*
+  A SEQUÊNCIA.
+
+  `acertou` e `quanto` chegam PRONTOS — é o que o jogo já resolveu. Nada
+  aqui decide nem aplica nada: nem o dado, nem o dano, nem o PV.
+*/
+function golpe({ acertou, quanto = 7, ultimate = false }){
+  reiniciar();
+
+  const a = centro(ignacio), b = centro(alvo);
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const dist = Math.hypot(dx, dy);
+  const ang = Math.atan2(dy, dx);
+
+  /* O vetor do golpe vira variável de CSS: o recuo, o empurrão e as
+     fagulhas saem todos NA DIREÇÃO dele. É isso que faz o golpe ter lado. */
+  const ux = dx/dist, uy = dy/dist;
+  ignacio.style.setProperty('--recuo-x', `${ux*7}px`);
+  ignacio.style.setProperty('--recuo-y', `${uy*7}px`);
+  alvo.style.setProperty('--empurrao-x', `${ux*(ultimate?22:13)}px`);
+  alvo.style.setProperty('--empurrao-y', `${uy*(ultimate?22:13)}px`);
+  alvo.style.setProperty('--lado-x', `${-uy*17}px`);
+  alvo.style.setProperty('--lado-y', `${ux*17}px`);
+
+  lanca.style.left = `${a.x}px`;
+  lanca.style.top = `${a.y - (ultimate?13:8)}px`;
+  lanca.style.width = `${dist}px`;
+  lanca.style.setProperty('--angulo', `${ang}rad`);
+  lanca.style.height = ultimate ? '26px' : '16px';
+
+  for (const el of [contato, fagulhas, dano, errou]) { el.style.left = `${b.x}px`; el.style.top = `${b.y}px`; }
+  dano.textContent = `−${quanto}`;
+  [...fagulhas.children].forEach((f,i) => {
+    const esp = (i - 3.5) * 0.3;               // leque estreito, não círculo
+    f.style.setProperty('--fx', `${Math.cos(ang+esp)*(34+i*4)}px`);
+    f.style.setProperty('--fy', `${Math.sin(ang+esp)*(34+i*4)}px`);
+  });
+
+  if (reduzido){
+    /* Sem tremor, sem partícula, sem zoom. O resultado continua legível —
+       é o que não pode sumir em modo nenhum. */
+    if (acertou){ dano.setAttribute('data-subindo',''); vidaAlvo.style.width = `${100-quanto*6}%`; }
+    else errou.setAttribute('data-subindo','');
+    if (ultimate) retrato.setAttribute('data-entrando','');
+    return;
+  }
+
+  const comecar = () => {
+    ignacio.setAttribute('data-fase','antecipa');            // 1. antecipação
+    daqui(180, () => {
+      lanca.setAttribute(acertou ? 'data-correndo' : 'data-passando',''); // 2. rastro
+      ignacio.removeAttribute('data-fase');
+    });
+    if (acertou){
+      daqui(330, () => {                                     // 3. contato
+        contato.setAttribute('data-bateu','');
+        fagulhas.setAttribute('data-soltou','');
+        alvo.setAttribute('data-fase','atingido');           // 4. reação direcional
+        dano.setAttribute('data-subindo','');                // 5. resultado
+        vidaAlvo.style.width = `${100-quanto*6}%`;
+      });
+    } else {
+      daqui(300, () => { alvo.setAttribute('data-fase','esquivou'); });
+      daqui(420, () => { errou.setAttribute('data-subindo',''); });
+    }
+  };
+
+  if (ultimate) daqui(60, () => retrato.setAttribute('data-entrando',''));
+
+  if (tempo === 'A'){
+    comecar();
+  } else {
+    /* Tempo B: o dado cai primeiro, e o golpe sai conforme ele. */
+    dado.textContent = acertou ? '17' : '6';
+    dado.insertAdjacentHTML('beforeend','<small>D20 · DINASTIA E</small>');
+    dado.setAttribute('data-caiu','');
+    dado.setAttribute('data-resultado', acertou ? 'acerto' : 'erro');
+    daqui(620, comecar);
+  }
+}
+
+const NOTAS = {
+  A: '<b>Tempo A:</b> o golpe sai no gesto e o resultado aparece junto. Rápido, mas assume que o resultado já está decidido quando você aperta.',
+  B: '<b>Tempo B:</b> o dado cai, e o golpe sai conforme ele. A mesa vê de onde veio o acerto, e a apresentação nunca contradiz a rolagem — ao custo de meio segundo a mais.',
+};
+function trocarTempo(t){
+  tempo = t;
+  document.getElementById('tA').setAttribute('aria-pressed', String(t==='A'));
+  document.getElementById('tB').setAttribute('aria-pressed', String(t==='B'));
+  nota.innerHTML = NOTAS[t];
+}
+document.getElementById('tA').onclick = () => trocarTempo('A');
+document.getElementById('tB').onclick = () => trocarTempo('B');
+
+document.getElementById('bReduzido').onclick = e => {
+  reduzido = !reduzido;
+  e.currentTarget.setAttribute('aria-pressed', String(reduzido));
+};
+
+for (const b of document.querySelectorAll('[data-ver]')){
+  if (b.id === 'bReduzido') continue;
+  b.onclick = () => {
+    const v = b.dataset.ver;
+    if (v === 'acerto') golpe({ acertou:true, quanto:7 });
+    if (v === 'erro') golpe({ acertou:false });
+    if (v === 'ultimate') golpe({ acertou:true, quanto:14, ultimate:true });
+  };
+}
+
+/* Uma passada ao abrir, para a página não nascer parada. */
+setTimeout(() => golpe({ acertou:true, quanto:7 }), 500);
+</script>
+</body>
+</html>
