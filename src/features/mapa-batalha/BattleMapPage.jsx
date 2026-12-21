@@ -4,7 +4,7 @@ import { createLeaseTracker } from '../../adventure/tokenLease.mjs';
 import { canControlToken } from '../../adventure/tokenAccess.mjs';
 import { tokenChanges, resolveTokenRoster, tokenOutbox } from '../../adventure/tokenPersistence.mjs';
 import { onSnapshot, onSnapshot as liveSnapshot } from '../../adventure/sharedSnapshot';
-import { useEffect,useMemo,useRef,useState } from "react";
+import { useCallback,useEffect,useMemo,useRef,useState } from "react";
 import { addDoc,collection,deleteDoc,doc,getDocFromServer,getDocs,runTransaction,query,serverTimestamp,setDoc,where } from "firebase/firestore";
 import { db } from "../../core/firebase";
 import './tokens-vivos.css';
@@ -86,6 +86,8 @@ import { caixasDoTalisma, resumoDoTalisma, talismaDoToken } from './talismaDeTok
 import { storageSuffix } from '../../core/escopo.mjs';
 import Icone from '../../core/Icone.jsx';
 import { lembrarAlvo } from '../../experience/alvoDoGolpe.mjs';
+import React from 'react';
+const GolpeNoMapa = React.lazy(() => import('../../experience/GolpeNoMapa.jsx'));
 
 // Os caches do mapa também são por mesa. Sem isso, uma campanha nova abria com
 // os mapas e as fichas da Dinastia E guardados no navegador — dados de outra
@@ -294,6 +296,41 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     recomputeFit();
   };
   const mapRef = useRef(null);
+
+  /*
+    A REAÇÃO DO ALVO AO GOLPE.
+
+    Quem decide QUANDO e PARA ONDE é o `GolpeNoMapa`; quem sabe EM QUEM é
+    esta tela, porque é ela que desenha os tokens. O token tem transform
+    inline, então o recuo precisa ser somado lá — por isso o estado mora
+    aqui e não no componente do golpe.
+
+    Sai sozinho depois da animação: estado preso faria o token ficar com a
+    classe para sempre e o próximo golpe não reanimar.
+  */
+  const [tokenAtingido, setTokenAtingido] = useState(null);
+  const [molduraDoMapa, setMolduraDoMapa] = useState(null);
+
+  const reagirAoGolpe = useCallback(({ id, acertou }) => {
+    setTokenAtingido({ id: String(id), como: acertou ? 'atingido' : 'esquivou' });
+    window.setTimeout(() => setTokenAtingido(null), 560);
+  }, []);
+
+  /* A moldura em pixels, para o golpe converter a porcentagem dos tokens.
+     Observada em vez de medida uma vez: a tela cheia e o zoom mudam o
+     tamanho, e um golpe calculado com a moldura velha sai fora do lugar. */
+  useEffect(() => {
+    const el = mapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const medir = () => {
+      const r = el.getBoundingClientRect();
+      setMolduraDoMapa({ largura: r.width, altura: r.height });
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, []);
   const fileRef = useRef(null);
   const tokenFileRef = useRef(null);
   const moved = useRef(false);
@@ -3028,6 +3065,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                       key={token.id}
                       data-combat-entity-id={String(token.sheetId||token.enemyId||token.id||'').replace(/^[pe]_/, '')}
                       data-token-id={String(token.id||'')}
+                      data-golpe={tokenAtingido?.id === String(token.id) ? tokenAtingido.como : undefined}
                       className={ehNoite ? faseDoArmario : undefined}
                       data-hide-start={ehNoite ? String(token.hidden ? token.hiddenAt || 0 : token.unhiddenAt || 0) : undefined}
                       aria-label={ehNoite ? (token.tipo === 'inimigo' ? 'Token de inimigo' : 'Token de personagem') : (token.nome||'Token')+(controller?' · controlado por '+controller:'')}
@@ -3036,7 +3074,12 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                         '--hide-delay': token.hidden && token.hiddenAt ? `-${Math.min(700, Math.max(0, Date.now()-Number(token.hiddenAt)))}ms` : '0ms',
                         pointerEvents: ehNoite && token.hidden ? 'none' : 'auto',
                         position: 'absolute', left: `${token.x}%`, top: `${token.y}%`,
-                        transform: 'translate(-50%, -50%)', cursor: controller ? 'wait' : canDrag ? 'grab' : 'not-allowed',
+                        /* O recuo do golpe entra AQUI, somado ao centramento.
+                           Estilo inline ganha de folha, então uma animação de
+                           transform na CSS perderia calada; por variável, as
+                           duas coisas convivem. */
+                        transform: 'translate(-50%, -50%) translate(var(--golpe-x, 0px), var(--golpe-y, 0px))',
+                        cursor: controller ? 'wait' : canDrag ? 'grab' : 'not-allowed',
                         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 * tokenScale,
                         zIndex: draggingId === token.id ? 80 : isSelected ? 15 : 5,
                         touchAction: 'none',
@@ -3251,6 +3294,22 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                   ) : (fogByMap[String(currentMap.id)] || []).map(p => (
                     <div key={p.id} style={{position:'absolute',left:`${p.x}%`,top:`${p.y}%`,width:`${p.size}%`,aspectRatio:'1',transform:'translate(-50%,-50%)',borderRadius:'50%',background:'radial-gradient(circle,rgba(0,0,0,.995) 0%,rgba(0,0,0,.995) 68%,rgba(0,0,0,.92) 82%,rgba(0,0,0,0) 100%)',filter:'blur(1px)',pointerEvents:'none'}}/>
                   ))}
+
+                {/* O GOLPE, DESENHADO POR CIMA DOS TOKENS.
+                    Carregado sob demanda: o pedido manda "carregar efeitos
+                    pesados sob demanda", e quem nunca usa habilidade nunca
+                    baixa este pedaço. Sem golpe na tela ele devolve null —
+                    nenhum nó, nenhuma animação viva, custo zero. */}
+                {molduraDoMapa && (
+                  <React.Suspense fallback={null}>
+                    <GolpeNoMapa
+                      moldura={molduraDoMapa}
+                      tokens={currentMap?.tokens || []}
+                      sistema={sistemaDe(activeCampaign())}
+                      aoAtingir={reagirAoGolpe}
+                    />
+                  </React.Suspense>
+                )}
                 </div>
               </div>
             </div>

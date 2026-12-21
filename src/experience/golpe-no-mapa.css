@@ -1,0 +1,196 @@
+/*
+  AS DUAS VARIÁVEIS DO RECUO, REGISTRADAS.
+
+  O token tem `transform` INLINE (`translate(-50%,-50%)`), e estilo inline
+  ganha de qualquer folha: uma animação de transform aqui perderia calada.
+
+  A saída é somar o recuo ao próprio transform inline, por variável. Mas
+  variável de CSS não interpola sozinha — sem `@property` ela saltaria de
+  um valor para o outro, e um token que TELETRANSPORTA 20px não lê como
+  impacto, lê como defeito.
+
+  `@property` diz ao navegador que estas duas são comprimentos, e aí elas
+  animam suavemente. Onde não houver suporte, o recuo vira um salto: feio,
+  mas o golpe continua acontecendo e nada quebra.
+*/
+@property --golpe-x{syntax:'<length>';inherits:false;initial-value:0px}
+@property --golpe-y{syntax:'<length>';inherits:false;initial-value:0px}
+
+/*
+  O GOLPE, NO MAPA
+
+  Todo valor vem das variáveis que o componente calcula a partir de UMA
+  força. A folha não tem número mágico próprio: se a cena tem de crescer,
+  ela cresce lá, não aqui.
+
+  REGRAS QUE ESTA FOLHA NÃO QUEBRA:
+
+  · só `transform` e `opacity` animam. Medi neste projeto que a existência
+    de um filtro num elemento animado custa mais que o raio dele — e esta
+    tela roda em celular, no meio de uma sessão com vinte pessoas;
+  · nada de blur de tela cheia, que o pedido proíbe por escrito;
+  · `pointer-events:none` em tudo. "O terror não pode impedir o clique",
+    e um golpe muito menos;
+  · com movimento reduzido, cai para uma versão sem deslocamento e sem
+    partícula — mas o resultado continua legível, que é o que não pode
+    sumir em modo nenhum.
+*/
+
+.gnm{
+  position:absolute;inset:0;
+  pointer-events:none;        /* nunca engole um clique */
+  z-index:34;                 /* acima dos tokens, abaixo dos painéis */
+  contain:layout style;       /* o mapa inteiro não repinta por causa daqui */
+}
+.gnm > *{position:absolute;pointer-events:none}
+
+/* ───────── O RASTRO ─────────
+   Sai de quem bate e vai até o alvo. A grossura é a força: 8px num
+   arranhão, 34px num 20 de ultimate. Abaixo de 8 ela lia como fio de
+   cabelo em vez de fogo — medido na tela, não estimado. */
+.gnm-lanca{
+  left:var(--de-x);top:var(--de-y);
+  width:var(--distancia);height:var(--grossura);
+  margin-top:calc(var(--grossura) / -2);
+  transform-origin:0 50%;border-radius:5px;opacity:0;
+  background:
+    linear-gradient(180deg,transparent 40%,#FFFFFF 47%,#F2F9FF 53%,transparent 60%),
+    radial-gradient(60% 100% at 100% 50%,color-mix(in srgb,var(--cor) 40%,#FFFFFF) 0%,transparent 70%),
+    linear-gradient(90deg,
+      transparent 0%,
+      color-mix(in srgb,var(--cor) 55%,transparent) 8%,
+      var(--cor) 38%,
+      color-mix(in srgb,var(--cor) 55%,#FFFFFF) 80%,
+      #FFFFFF 100%);
+  box-shadow:
+    0 0 26px color-mix(in srgb,var(--cor) 85%,transparent),
+    0 0 64px color-mix(in srgb,var(--cor) 45%,transparent);
+  animation:gnmLancar .26s cubic-bezier(.35,0,.25,1) 180ms both;
+}
+/* 260ms é o mínimo em que o rastro vira rastro: abaixo disso o olho não
+   acompanha o trajeto, e um rastro que não se vê não é rastro. */
+@keyframes gnmLancar{
+  0%{opacity:0;transform:rotate(var(--angulo)) scaleX(.03) scaleY(.4)}
+  14%{opacity:1;transform:rotate(var(--angulo)) scaleX(.3) scaleY(1)}
+  62%{opacity:1;transform:rotate(var(--angulo)) scaleX(1) scaleY(1)}
+  100%{opacity:0;transform:rotate(var(--angulo)) scaleX(1) scaleY(.5)}
+}
+/* No erro a lança PASSA do alvo e some depois dele. */
+.gnm[data-acertou="nao"] .gnm-lanca{
+  animation:gnmPassar .52s cubic-bezier(.3,0,.5,1) 180ms both;
+}
+@keyframes gnmPassar{
+  0%{opacity:0;transform:rotate(var(--angulo)) scaleX(.03) scaleY(.4)}
+  16%{opacity:1;transform:rotate(var(--angulo)) scaleX(.3) scaleY(1)}
+  62%{opacity:1;transform:rotate(var(--angulo)) scaleX(1.34) scaleY(1)}
+  100%{opacity:0;transform:rotate(var(--angulo)) scaleX(1.5) scaleY(.6)}
+}
+
+/* ───────── O CONTATO ───────── */
+.gnm-contato{
+  left:var(--para-x);top:var(--para-y);
+  width:26px;height:26px;border-radius:50%;
+  transform:translate(-50%,-50%);opacity:0;
+  border:3px solid color-mix(in srgb,var(--cor) 45%,#FFFFFF);
+  box-shadow:
+    0 0 20px color-mix(in srgb,var(--cor) 80%,transparent),
+    inset 0 0 14px color-mix(in srgb,var(--cor) 55%,#FFFFFF);
+  animation:gnmBater .38s cubic-bezier(.1,.8,.3,1) 330ms both;
+}
+@keyframes gnmBater{
+  0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}
+  60%{opacity:.9}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(var(--anel,4.2))}
+}
+
+/* ───────── AS FAGULHAS ─────────
+   Saem num leque NA DIREÇÃO do golpe, não em círculo: é o que diz de onde
+   a coisa veio. Quantas aparecem é parte da força. */
+.gnm-fagulhas{left:var(--para-x);top:var(--para-y);transform:translate(-50%,-50%)}
+.gnm-fagulhas i{
+  position:absolute;width:3px;height:3px;border-radius:50%;opacity:0;
+  background:color-mix(in srgb,var(--cor) 35%,#FFFFFF);
+  box-shadow:0 0 6px var(--cor);
+  animation:gnmFagulhar .5s cubic-bezier(.15,.8,.3,1) both;
+  animation-delay:calc(330ms + var(--i) * 9ms);
+}
+@keyframes gnmFagulhar{
+  0%{opacity:1;transform:translate(0,0) scale(1)}
+  100%{opacity:0;transform:translate(var(--fx),var(--fy)) scale(.3)}
+}
+
+/* ───────── O VINTE ─────────
+   Duas ondas atravessando o mapa, a segunda mais lenta: duas dizem "isto
+   reverberou", uma só diz "isto bateu".
+
+   O que ele NÃO tem, de propósito: flash de tela inteira. Num quarto
+   escuro, de madrugada, tela piscando branca é agressão, não drama. */
+.gnm-onda{
+  left:var(--para-x);top:var(--para-y);
+  width:40px;height:40px;border-radius:50%;
+  transform:translate(-50%,-50%);opacity:0;
+  border:2px solid color-mix(in srgb,var(--cor) 40%,#FFFFFF);
+  animation:gnmOnda .85s cubic-bezier(.1,.75,.25,1) 330ms both;
+}
+.gnm-onda-b{
+  border-color:color-mix(in srgb,var(--cor) 70%,transparent);
+  animation-duration:1.15s;animation-delay:420ms;
+}
+@keyframes gnmOnda{
+  0%{opacity:.95;transform:translate(-50%,-50%) scale(.3)}
+  70%{opacity:.35}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(26)}
+}
+
+/* ───────── SEM MOVIMENTO ─────────
+   O caminho inteiro repetido no seletor, e não só a classe: a regra que
+   LIGA a animação tem duas classes e um atributo, e uma regra de parar
+   com menos especificidade perde calada. Já me mordeu neste projeto, no
+   esconderijo. */
+html[data-motion="reduced"] .gnm .gnm-lanca,
+html[data-motion="reduced"] .gnm[data-acertou="nao"] .gnm-lanca,
+html[data-motion="reduced"] .gnm .gnm-contato,
+html[data-motion="reduced"] .gnm .gnm-fagulhas i,
+html[data-motion="reduced"] .gnm .gnm-onda{
+  animation:none;
+}
+/* Sem movimento, o golpe ainda precisa ser VISTO acontecer — senão a
+   pessoa que pediu menos movimento simplesmente não sabe que foi
+   atingida. A lança fica, parada, e some com uma transição de opacidade
+   que não desloca nada. */
+html[data-motion="reduced"] .gnm .gnm-lanca{
+  opacity:.85;transform:rotate(var(--angulo));
+  animation:gnmSoApagar .9s linear 120ms both;
+}
+html[data-motion="reduced"] .gnm .gnm-contato{
+  opacity:.9;transform:translate(-50%,-50%) scale(2.2);
+  animation:gnmSoApagar .9s linear 180ms both;
+}
+html[data-motion="reduced"] .gnm .gnm-fagulhas{display:none}
+@keyframes gnmSoApagar{from{opacity:.88}70%{opacity:.88}to{opacity:0}}
+
+
+/* ───────── A REAÇÃO DO ALVO ─────────
+   Ele é empurrado NA DIREÇÃO do golpe, e volta. É o que o pedido chama de
+   "reação direcional do alvo", e é o que separa um impacto de um clarão:
+   sem isso o alvo fica parado enquanto o mundo explode em volta dele. */
+[data-token-id][data-golpe="atingido"]{
+  animation:gnmLevarGolpe .42s cubic-bezier(.2,.9,.3,1) both;
+}
+@keyframes gnmLevarGolpe{
+  0%{--golpe-x:0px;--golpe-y:0px}
+  22%{--golpe-x:var(--empurrao-x);--golpe-y:var(--empurrao-y)}
+  100%{--golpe-x:0px;--golpe-y:0px}
+}
+/* No erro ele desvia DE LADO: esquiva, não impacto. */
+[data-token-id][data-golpe="esquivou"]{
+  animation:gnmEsquivar .5s cubic-bezier(.3,.8,.4,1) both;
+}
+@keyframes gnmEsquivar{
+  0%{--golpe-x:0px;--golpe-y:0px}
+  30%{--golpe-x:var(--lado-x);--golpe-y:var(--lado-y)}
+  100%{--golpe-x:0px;--golpe-y:0px}
+}
+/* Sem movimento o token não se desloca. O impacto continua sendo dito
+   pelo anel e pelo número, que não dependem disto. */
+html[data-motion="reduced"] [data-token-id][data-golpe]{animation:none}
