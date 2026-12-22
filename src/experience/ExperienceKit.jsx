@@ -645,7 +645,30 @@ export function useExperience(){
 // MOBILE NAVIGATION FIX 2026-09-10
 
 // DESKTOP FULL NAV 2026-09-11
-export function ImmersiveNavigation({ tab, onNavigate, accent='#A855F7', masterMode=false, campaign=null, onLeaveCampaign=null }){
+export function ImmersiveNavigation({ tab, onNavigate, onPrefetch=null, accent='#A855F7', masterMode=false, campaign=null, onLeaveCampaign=null }){
+  /*
+    O PREFETCH ESTAVA CHEGANDO E MORRENDO.
+
+    App.jsx tem uma funcao prefetch(id) que baixa o pedaco da tela antes
+    da hora, AuthenticatedSession a passava como onPrefetch, e esta
+    assinatura nunca a recebeu: a prop entrava e era descartada. Por isso
+    "Abrindo registro..." aparecia na primeira visita a cada aba, mesmo
+    com a rede boa — o download so comecava depois do toque.
+
+    Agora o dedo chegando no botao ja comeca o download. No desktop e o
+    mouse passando por cima; no celular e o toque descendo, que acontece
+    uns 80-120ms antes do clique subir: pouco, mas e justamente o pedaco
+    de tempo em que o pedaco pequeno (20-50 KB) termina de chegar.
+
+    Sem custo quando ja esta em memoria: React.lazy guarda a promessa do
+    modulo, entao chamar de novo nao baixa nada.
+  */
+  const cheirar = id => { if (onPrefetch) onPrefetch(id); };
+  const aoAproximar = id => ({
+    onPointerEnter: () => cheirar(id),
+    onTouchStart: () => cheirar(id),
+    onFocus: () => cheirar(id),
+  });
   const [mobileMenu,setMobileMenu]=useState(false);
   const { combat, selectedSheet, access }=useExperience();
   // O Livro da Mandíbula e as Regras são conteúdo da Dinastia E: em outra
@@ -682,7 +705,7 @@ export function ImmersiveNavigation({ tab, onNavigate, accent='#A855F7', masterM
       <div className="grim-groups">
         {desktopGroups.map(group=><div className="grim-group" key={group.id}>
           <div className="grim-group-title"><span>{group.icon}</span><b>{group.label}</b></div>
-          {group.items.map(item=><button key={item.id} onClick={()=>go(item.id)} className={`grim-link ${tab===item.id?'active':''}`} style={{'--accent':accent}} title={item.label} aria-label={item.label}>
+          {group.items.map(item=><button key={item.id} {...aoAproximar(item.id)} onClick={()=>go(item.id)} className={`grim-link ${tab===item.id?'active':''}`} style={{'--accent':accent}} title={item.label} aria-label={item.label}>
             <span className="grim-icon">{item.icon}</span><span className="grim-label">{item.label}</span>
             {item.id==='mapabatalha'&&combat?.active&&<i className="grim-live"/>}
           </button>)}
@@ -696,13 +719,13 @@ export function ImmersiveNavigation({ tab, onNavigate, accent='#A855F7', masterM
     </aside>
 
     <nav className="mobile-dock">
-      {mobileMain.map(item=><button key={item.id} className={tab===item.id?'active':''} onClick={()=>go(item.id)} style={{'--accent':accent}}><span>{item.icon}</span><small>{item.label}</small>{item.id==='mapabatalha'&&combat?.active&&<i/>}</button>)}
+      {mobileMain.map(item=><button key={item.id} {...aoAproximar(item.id)} className={tab===item.id?'active':''} onClick={()=>go(item.id)} style={{'--accent':accent}}><span>{item.icon}</span><small>{item.label}</small>{item.id==='mapabatalha'&&combat?.active&&<i/>}</button>)}
       <button onClick={()=>setMobileMenu(true)}><span>☰</span><small>Menu</small></button>
     </nav>
     {mobileMenu&&<div className="mobile-menu-backdrop" onClick={()=>setMobileMenu(false)}>
       <div className="mobile-menu-sheet" onClick={e=>e.stopPropagation()}>
         <div className="mobile-menu-head"><b>{termo(campaign,'navegacao','Grimório de Navegação')}</b><button onClick={()=>setMobileMenu(false)}>✕</button></div>
-        {mobileGroups.map(group=><section key={group.id}><h4>{group.icon} {group.label}</h4><div>{/* MOBILE MENU MAP FILTER 2026-09-15 */ group.items.filter(item=>item.id!=='mapamundi'&&item.id!=='mapabatalha').map(item=><button key={item.id} onClick={()=>go(item.id)} className={tab===item.id?'active':''}>{item.icon} {item.label}</button>)}</div></section>)}
+        {mobileGroups.map(group=><section key={group.id}><h4>{group.icon} {group.label}</h4><div>{/* MOBILE MENU MAP FILTER 2026-09-15 */ group.items.filter(item=>item.id!=='mapamundi'&&item.id!=='mapabatalha').map(item=><button key={item.id} {...aoAproximar(item.id)} onClick={()=>go(item.id)} className={tab===item.id?'active':''}>{item.icon} {item.label}</button>)}</div></section>)}
       </div>
     </div>}
   </>;
