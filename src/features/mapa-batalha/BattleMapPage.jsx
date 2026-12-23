@@ -2,10 +2,11 @@ import MapSheetDock from '../../experience/MapSheetDock';
 import { hasIndividualHp, enemyTokenVitals, initializeEnemyToken } from '../../adventure/tokenVitals.mjs';
 import { createLeaseTracker } from '../../adventure/tokenLease.mjs';
 import { canControlToken } from '../../adventure/tokenAccess.mjs';
+import { camposQueMudaram, juntarPatches } from '../sheets/camposQueMudaram.mjs';
 import { tokenChanges, resolveTokenRoster, tokenOutbox } from '../../adventure/tokenPersistence.mjs';
 import { onSnapshot, onSnapshot as liveSnapshot } from '../../adventure/sharedSnapshot';
-import { useEffect,useMemo,useRef,useState } from "react";
-import { addDoc,collection,deleteDoc,doc,getDocFromServer,getDocs,runTransaction,query,serverTimestamp,setDoc,where } from "firebase/firestore";
+import { useCallback,useEffect,useMemo,useRef,useState } from "react";
+import { addDoc,collection,deleteDoc,doc,getDocFromServer,getDocs,runTransaction,query,serverTimestamp,setDoc,where,writeBatch } from "firebase/firestore";
 import { db } from "../../core/firebase";
 import './tokens-vivos.css';
 import './talisma.css';
@@ -23,6 +24,7 @@ import { fitMapWithReference } from '../../adventure/mapFit.mjs';
 import { tokenIdsInMarquee } from '../../adventure/tokenSelection.mjs';
 import '../../experience/map-fullscreen.css';
 import { col, docIn } from '../../core/campaign';
+import { lotesDeChunks, TAMANHO_DO_CHUNK } from './lotesDeEnvio.mjs';
 import CosmicSelectionRing from '../../experience/CosmicSelectionRing';
 import MapAtmosphere from './MapAtmosphere';
 import { listaDeAtmosferas } from './atmosferas.mjs';
@@ -85,6 +87,9 @@ import { colecaoDeFichas, sistemaDe } from '../../core/sistemas/index.mjs';
 import { caixasDoTalisma, resumoDoTalisma, talismaDoToken } from './talismaDeToken.mjs';
 import { storageSuffix } from '../../core/escopo.mjs';
 import Icone from '../../core/Icone.jsx';
+import { lembrarAlvo } from '../../experience/alvoDoGolpe.mjs';
+import React from 'react';
+const GolpeNoMapa = React.lazy(() => import('../../experience/GolpeNoMapa.jsx'));
 
 // Os caches do mapa também são por mesa. Sem isso, uma campanha nova abria com
 // os mapas e as fichas da Dinastia E guardados no navegador — dados de outra
@@ -293,6 +298,41 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     recomputeFit();
   };
   const mapRef = useRef(null);
+
+  /*
+    A REAÇÃO DO ALVO AO GOLPE.
+
+    Quem decide QUANDO e PARA ONDE é o `GolpeNoMapa`; quem sabe EM QUEM é
+    esta tela, porque é ela que desenha os tokens. O token tem transform
+    inline, então o recuo precisa ser somado lá — por isso o estado mora
+    aqui e não no componente do golpe.
+
+    Sai sozinho depois da animação: estado preso faria o token ficar com a
+    classe para sempre e o próximo golpe não reanimar.
+  */
+  const [tokenAtingido, setTokenAtingido] = useState(null);
+  const [molduraDoMapa, setMolduraDoMapa] = useState(null);
+
+  const reagirAoGolpe = useCallback(({ id, acertou }) => {
+    setTokenAtingido({ id: String(id), como: acertou ? 'atingido' : 'esquivou' });
+    window.setTimeout(() => setTokenAtingido(null), 560);
+  }, []);
+
+  /* A moldura em pixels, para o golpe converter a porcentagem dos tokens.
+     Observada em vez de medida uma vez: a tela cheia e o zoom mudam o
+     tamanho, e um golpe calculado com a moldura velha sai fora do lugar. */
+  useEffect(() => {
+    const el = mapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const medir = () => {
+      const r = el.getBoundingClientRect();
+      setMolduraDoMapa({ largura: r.width, altura: r.height });
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, []);
   const fileRef = useRef(null);
   const tokenFileRef = useRef(null);
   const moved = useRef(false);
@@ -1730,21 +1770,32 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     const normalized=next.map((map,index)=>({...map,order:index+1}));
     setMaps(normalized);
     try{await Promise.all(normalized.map(map=>setDoc(docIn('battlemaps',String(map.id)),{order:map.order},{merge:true})));}
-    catch(error){console.error('Erro ao reordenar mapas:',error);pushToast('Não foi possível salvar a nova ordem dos mapas.','⚠️','#E8A020');}
+    catch(error){console.error('Erro ao reordenar mapas:',error);pushToast('Não foi possível salvar a nova ordem dos mapas.','aviso','#E8A020');}
   };
 
-  const splitBattleMapOriginal = (dataUrl, chunkSize = 480000) => {
+  const splitBattleMapOriginal = (dataUrl, chunkSize = TAMANHO_DO_CHUNK) => {
     const value = String(dataUrl || '');
     const chunks = [];
     for (let offset = 0; offset < value.length; offset += chunkSize) chunks.push(value.slice(offset, offset + chunkSize));
     return chunks;
   };
 
-  const deleteBattleMapChunks = async (mapId, uploadId, chunkCount) => {
+  // Limpeza dos pedaços de uma arte substituída, em lotes pelo mesmo motivo
+  // do envio: eram até 50 idas e voltas em série, uma por pedaço. Apagar não
+  // carrega dado, então aqui o teto que vale é o de escritas por lote, não o
+  // de tamanho da requisição — manter o mesmo tamanho de lote do envio deixa
+  // uma regra só para entender. Falha de lote continua ignorada: esta
+  // limpeza nunca pode travar quem chamou, e apagar o que já não existe não
+  // dá erro no Firestore.
+  const deleteBattleMapChunks = async (uploadId, chunkCount) => {
     if (!uploadId || !chunkCount) return;
-    for (let index = 0; index < Number(chunkCount || 0); index++) {
-      const chunkId = `${uploadId}_${String(index).padStart(4, '0')}`;
-      await deleteDoc(docIn('battlemap_media_chunks', chunkId)).catch(() => {});
+    const total = Number(chunkCount || 0);
+    for (const lote of lotesDeChunks(total)) {
+      const batch = writeBatch(db);
+      for (let index = lote.inicio; index < lote.fim; index++) {
+        batch.delete(docIn('battlemap_media_chunks', `${uploadId}_${String(index).padStart(4, '0')}`));
+      }
+      await batch.commit().catch(() => {});
     }
   };
 
@@ -1779,13 +1830,13 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     if (!existente) await setDoc(docIn('battlemap_tokens', id), { tokens: [] });
     setEditingId(id);
     setShowReadyMaps(false);
-    pushToast(`${pronto.nome} ${existente ? 'atualizado' : 'adicionado'} aos mapas.`, '🗺', '#4ADE80');
+    pushToast(`${pronto.nome} ${existente ? 'atualizado' : 'adicionado'} aos mapas.`, 'local', '#4ADE80');
   };
 
   const deleteMap = async (id) => {
     const doomed = mapsRef.current.find(m => String(m.id) === String(id));
     if (doomed?.imgUploadId && doomed?.imgChunkCount) {
-      await deleteBattleMapChunks(String(id), String(doomed.imgUploadId), Number(doomed.imgChunkCount)).catch(() => {});
+      await deleteBattleMapChunks(String(doomed.imgUploadId), Number(doomed.imgChunkCount)).catch(() => {});
     }
     setOriginalMapImages(prev => { const next = { ...prev }; delete next[String(id)]; return next; });
     await deleteDoc(docIn('battlemaps', String(id)));
@@ -1808,11 +1859,26 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
   
   const activateMap = async (id) => {
     const revision = Date.now() * 1000 + Math.floor(Math.random() * 1000);
-    const tokens = mapTokensRef.current[String(id)] || [];
     const activeWrite = setDoc(docIn('config', 'battlemap_active'), { activeId: String(id), revision, updatedAt: Date.now() });
-    const tokenWrite = setDoc(docIn('config', 'battlemap_live_tokens'), { mapId: String(id), tokens, updatedAt: Date.now() });
-    try { await Promise.all([activeWrite, tokenWrite]); } catch (error) { console.error('Erro ao ativar mapa:', error); return; }
-    pushToast('Mapa liberado para os jogadores!', '🗡️', '#E8193C');
+    /*
+      A ESCRITA QUE NINGUEM LIA, REMOVIDA.
+
+      `config/battlemap_live_tokens` recebia o elenco inteiro do mapa, e
+      cada token carrega a propria foto em base64. Procurado em src,
+      tests, scripts, docs e nas regras: os unicos acertos eram esta
+      escrita e um comentario logo acima dizendo que o documento nao e
+      autoridade de elenco. Nenhum leitor, em lugar nenhum.
+
+      Custava caro e podia custar mais: dois tokens com foto pesada ja
+      passam de 1 MiB, o Firestore recusa, o Promise.all rejeita, e a
+      ativacao do mapa parava no meio com a escrita de `battlemap_active`
+      possivelmente ja feita. Quem guarda o elenco de verdade e
+      `battlemap_tokens`, um documento por token.
+
+      O documento ja gravado continua no banco. Nada sai do Firebase.
+    */
+    try { await activeWrite; } catch (error) { console.error('Erro ao ativar mapa:', error); return; }
+    pushToast('Mapa liberado para os jogadores!', 'combate', '#E8193C');
   };
   const deactivateMap = async () => {
     try {
@@ -1832,7 +1898,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
       // Aproximadamente 18 MB de arquivo binário em Data URL. Acima disso, o custo de
       // memória e sincronização no navegador fica alto demais para uma mesa ao vivo.
       if (original.length > 24000000) {
-        pushToast('Imagem acima de 18 MB. Use um arquivo menor para preservar 100% da qualidade.', '⚠', '#EAB308');
+        pushToast('Imagem acima de 18 MB. Use um arquivo menor para preservar 100% da qualidade.', 'aviso', '#EAB308');
         return;
       }
       const uploadId = `bm_${mapId}_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
@@ -1842,14 +1908,22 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
         delete next[mapId];
         return next;
       });
-      pushToast('Salvando mapa na qualidade original…', '✦', '#A855F7');
+      pushToast('Salvando mapa na qualidade original…', 'marca', '#A855F7');
       try {
         const preview = await makeBattleMapPreview(original);
-        for (let index = 0; index < chunks.length; index++) {
-          const chunkId = `${uploadId}_${String(index).padStart(4, '0')}`;
-          await setDoc(docIn('battlemap_media_chunks', chunkId), {
-            mapId, uploadId, index, data: chunks[index], updatedAt: Date.now(),
-          });
+        // Lotes pequenos, um commit por lote: um `setDoc` por pedaço eram até
+        // 50 idas e voltas em série, e um `writeBatch` único com os 50 pedaços
+        // (~24 MB) estouraria o teto de tamanho de requisição do Firestore. É o
+        // mesmo meio-termo que CronicasPage usa para as imagens de crônica. Os
+        // metadados só são publicados depois que todos os lotes passam.
+        for (const lote of lotesDeChunks(chunks.length)) {
+          const batch = writeBatch(db);
+          for (let index = lote.inicio; index < lote.fim; index++) {
+            batch.set(docIn('battlemap_media_chunks', `${uploadId}_${String(index).padStart(4, '0')}`), {
+              mapId, uploadId, index, data: chunks[index], updatedAt: Date.now(),
+            });
+          }
+          await batch.commit();
         }
         const patch = {
           img: preview,
@@ -1864,14 +1938,14 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
         setMaps(prev => prev.map(m => String(m.id) === mapId ? { ...m, ...patch } : m));
         await setDoc(docIn('battlemaps', mapId), patch, { merge: true });
         if (oldUploadId && oldUploadId !== uploadId && oldChunkCount) {
-          await deleteBattleMapChunks(mapId, oldUploadId, oldChunkCount);
+          await deleteBattleMapChunks(oldUploadId, oldChunkCount);
         }
-        pushToast('Mapa salvo sem perda da qualidade original.', '✦', '#4ADE80');
+        pushToast('Mapa salvo sem perda da qualidade original.', 'marca', '#4ADE80');
       } catch (err) {
         console.error('Erro ao preservar imagem original do mapa:', err);
-        await deleteBattleMapChunks(mapId, uploadId, chunks.length).catch(() => {});
+        await deleteBattleMapChunks(uploadId, chunks.length).catch(() => {});
         setOriginalMapImages(prev => { const next = { ...prev }; delete next[mapId]; return next; });
-        pushToast('Não foi possível salvar a imagem original. Tente novamente.', '⚠', '#E8193C');
+        pushToast('Não foi possível salvar a imagem original. Tente novamente.', 'aviso', '#E8193C');
       }
     };
     reader.readAsDataURL(file); e.target.value = '';
@@ -1891,7 +1965,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     if (!formNome.trim() || !formFoto) return;
     const id=String(Date.now());
     await setDoc(docIn('battlemap_token_library',id),{nome:formNome.trim(),foto:formFoto,tipo:formTipo,size:70,sheetId:formSheetId||'',controllerSheetId:formControllerSheetId||formSheetId||'',enemyId:formEnemyId||'',createdAt:Date.now()});
-    pushToast('Token salvo na biblioteca','📚','#A855F7');
+    pushToast('Token salvo na biblioteca','pergaminho','#A855F7');
   };
   const addLibraryToken = async (tpl) => {
     if (!currentMap) return;
@@ -2015,7 +2089,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     const element=e.currentTarget,parent=element.parentElement||element,pointerId=e.pointerId;
     let down=true;const ended=()=>{down=false};window.addEventListener('pointerup',ended,{once:true});window.addEventListener('pointercancel',ended,{once:true});
     claimRef.current=true;
-    try{if(!await acquireControl(currentMap.id,token.id))return;if(!down||!mountedMapRef.current||String(mapId)!==mapIdentityRef.current){await releaseControl();return;}}catch(error){pushToast('Não foi possível controlar o token.','\u26A0','#E8A020');return;}finally{claimRef.current=false;window.removeEventListener('pointerup',ended);window.removeEventListener('pointercancel',ended);}
+    try{if(!await acquireControl(currentMap.id,token.id))return;if(!down||!mountedMapRef.current||String(mapId)!==mapIdentityRef.current){await releaseControl();return;}}catch(error){pushToast('Não foi possível controlar o token.','aviso','#E8A020');return;}finally{claimRef.current=false;window.removeEventListener('pointerup',ended);window.removeEventListener('pointercancel',ended);}
     rotationPointerRef.current = {
       tokenId: token.id,
       element: parent,
@@ -2059,7 +2133,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     setMapTokens(prev => ({ ...prev, [mapId]: tokens }));
     writeLiveTokens(mapId, [], true, [String(id)]).catch(error => {
       console.error('Erro ao excluir token:', error);
-      pushToast('Não foi possível excluir o token. Tente novamente.', '\u26A0', '#E8193C');
+      pushToast('Não foi possível excluir o token. Tente novamente.', 'aviso', '#E8193C');
     });
     if (String(selectedId) === String(id)) setSelectedId(null);
     setSelectedTokenIds(previous=>previous.filter(tokenId=>String(tokenId)!==String(id)));
@@ -2247,7 +2321,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
           if (rejected.length) rejected.forEach(result => console.error('Falha em persistência do token:', result.reason));
           releaseControl();
           if (rejected.length === results.length && results.length) {
-            pushToast('Não foi possível salvar a posição do token. Verifique a conexão.', '⚠️', '#F59E0B');
+            pushToast('Não foi possível salvar a posição do token. Verifique a conexão.', 'aviso', '#F59E0B');
           }
         });
       }
@@ -2276,6 +2350,12 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
 
   const selectedToken = (currentMap?.tokens || []).find(t => t.id === selectedId);
 
+  /* O golpe precisa saber em quem bater, e quem sabe isso é esta tela.
+     `lembrarAlvo` guarda em memória de aba — não vai para o banco nem
+     atravessa a rede; a sincronização continua sendo a que já existe. */
+  useEffect(() => { lembrarAlvo(selectedToken || null); },
+    [selectedToken?.id, selectedToken?.x, selectedToken?.y]);
+
   /* E O MESTRE VÊ A MESMA FICHA, pelo token.
      Ele estava caindo no painel de token da Dinastia E — mão esquerda, mão
      direita, Vigor Cósmico, Envenenado, Queimando — que é vocabulário de
@@ -2291,13 +2371,41 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
     ? sheets.find(f => String(f.id) === String(selectedToken.sheetId)) || null
     : null;
 
-  const saveSheet = sheet => {
-    clearTimeout(saveTimeout.current['sheet_' + sheet.id]);
-    saveTimeout.current['sheet_' + sheet.id] = setTimeout(async () => {
-      try { await setDoc(docIn('sheets', String(sheet.id)), sheet); } catch (e) { console.error(e); }
+  /*
+    A FICHA GRAVA SO O QUE MUDOU.
+
+    Antes este caminho mandava o documento inteiro, montado a partir de
+    um retrato do `onSnapshot`. Com 700ms de espera, entre o retrato e a
+    gravacao da tempo de outra pessoa mudar outro campo -- e a gravacao
+    inteira o apagava.
+
+    O caso concreto estava logo abaixo, no HP: o Mestre mexe no HP de um
+    token no mapa, o jogador tinha acabado de corrigir a pericia na
+    ficha, e a gravacao do mapa devolvia a pericia velha. Ao vivo, com as
+    duas telas abertas, que e exatamente quando acontece.
+
+    Mesma ideia de `tokenPersistence.mjs`, que ja fazia isso para tokens.
+    Os patches se acumulam durante a espera para que duas mudancas
+    rapidas em campos diferentes nao se atropelem.
+  */
+  const patchesDaFicha = useRef({});
+  const saveSheet = (id, patch) => {
+    const chave = 'sheet_' + id;
+    patchesDaFicha.current[chave] = juntarPatches(patchesDaFicha.current[chave], patch);
+    clearTimeout(saveTimeout.current[chave]);
+    saveTimeout.current[chave] = setTimeout(async () => {
+      const aMandar = patchesDaFicha.current[chave];
+      delete patchesDaFicha.current[chave];
+      if (!aMandar || !Object.keys(aMandar).length) return;
+      try { await setDoc(docIn('sheets', String(id)), aMandar, { merge: true }); } catch (e) { console.error(e); }
     }, 700);
   };
-  const updSheet = (id, data) => { setSheets(prev => prev.map(s => s.id === id ? data : s)); saveSheet(data); };
+  const updSheet = (id, data) => {
+    const antes = sheets.find(s => String(s.id) === String(id));
+    const patch = camposQueMudaram(antes, data);
+    setSheets(prev => prev.map(s => s.id === id ? data : s));
+    if (Object.keys(patch).length) saveSheet(id, patch);
+  };
   const saveCustomAb = async (sheetId, novas) => {
     if(!masterMode)throw new Error('Apenas o Mestre pode editar habilidades.');
     await setDoc(docIn('config', 'customAbilities'), {[String(sheetId)]:novas}, {merge:true});
@@ -2623,7 +2731,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
         })()}
         {currentMap&&<div role="group" aria-label="Seleção múltipla de tokens" style={{display:'inline-flex',alignItems:'center',gap:5,marginLeft:'auto'}}>
           <button type="button" aria-pressed={multiSelectMode} title="Ative e arraste sobre uma área vazia do mapa para selecionar os tokens; depois arraste um token selecionado para mover o grupo" onClick={()=>{setMarquee(null);marqueeStartRef.current=null;setMultiSelectMode(value=>!value);}} style={{padding:'5px 9px',borderRadius:7,border:`1px solid ${multiSelectMode?'rgba(168,85,247,.65)':'rgba(255,255,255,.12)'}`,background:multiSelectMode?'rgba(168,85,247,.18)':'rgba(4,6,15,.55)',color:multiSelectMode?'#D8B7F3':'#9A8AA8',cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:9}}>{multiSelectMode?'▰ Arraste no mapa':'▧ Selecionar vários'}{selectedTokenIds.length?` · ${selectedTokenIds.length}`:''}</button>
-          {selectedTokenIds.length>0&&<button type="button" aria-label="Limpar seleção de tokens" title="Limpar seleção" onClick={()=>{setSelectedTokenIds([]);setSelectedId(null);}} style={{padding:'5px 7px',borderRadius:7,border:'1px solid rgba(255,255,255,.1)',background:'rgba(4,6,15,.55)',color:'#80748c',cursor:'pointer',fontSize:10}}>×</button>}
+          {selectedTokenIds.length>0&&<button type="button" aria-label="Limpar seleção de tokens" title="Limpar seleção" onClick={()=>{setSelectedTokenIds([]);setSelectedId(null);}} style={{padding:'5px 7px',borderRadius:7,border:'1px solid rgba(255,255,255,.1)',background:'rgba(4,6,15,.55)',color:'#80748c',cursor:'pointer',fontSize:10}}><Icone nome="fechar" tamanho={15} /></button>}
         </div>}
         {masterMode && currentMap?.img && !mapScreen.expanded && <button type="button" className="battlemap-screen-button in-heading" aria-pressed={false} onClick={mapScreen.toggle}>Preencher tela completa</button>}
       </div>
@@ -3021,6 +3129,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                       key={token.id}
                       data-combat-entity-id={String(token.sheetId||token.enemyId||token.id||'').replace(/^[pe]_/, '')}
                       data-token-id={String(token.id||'')}
+                      data-golpe={tokenAtingido?.id === String(token.id) ? tokenAtingido.como : undefined}
                       className={ehNoite ? faseDoArmario : undefined}
                       data-hide-start={ehNoite ? String(token.hidden ? token.hiddenAt || 0 : token.unhiddenAt || 0) : undefined}
                       aria-label={ehNoite ? (token.tipo === 'inimigo' ? 'Token de inimigo' : 'Token de personagem') : (token.nome||'Token')+(controller?' · controlado por '+controller:'')}
@@ -3029,7 +3138,12 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                         '--hide-delay': token.hidden && token.hiddenAt ? `-${Math.min(700, Math.max(0, Date.now()-Number(token.hiddenAt)))}ms` : '0ms',
                         pointerEvents: ehNoite && token.hidden ? 'none' : 'auto',
                         position: 'absolute', left: `${token.x}%`, top: `${token.y}%`,
-                        transform: 'translate(-50%, -50%)', cursor: controller ? 'wait' : canDrag ? 'grab' : 'not-allowed',
+                        /* O recuo do golpe entra AQUI, somado ao centramento.
+                           Estilo inline ganha de folha, então uma animação de
+                           transform na CSS perderia calada; por variável, as
+                           duas coisas convivem. */
+                        transform: 'translate(-50%, -50%) translate(var(--golpe-x, 0px), var(--golpe-y, 0px))',
+                        cursor: controller ? 'wait' : canDrag ? 'grab' : 'not-allowed',
                         display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 * tokenScale,
                         zIndex: draggingId === token.id ? 80 : isSelected ? 15 : 5,
                         touchAction: 'none',
@@ -3244,6 +3358,22 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                   ) : (fogByMap[String(currentMap.id)] || []).map(p => (
                     <div key={p.id} style={{position:'absolute',left:`${p.x}%`,top:`${p.y}%`,width:`${p.size}%`,aspectRatio:'1',transform:'translate(-50%,-50%)',borderRadius:'50%',background:'radial-gradient(circle,rgba(0,0,0,.995) 0%,rgba(0,0,0,.995) 68%,rgba(0,0,0,.92) 82%,rgba(0,0,0,0) 100%)',filter:'blur(1px)',pointerEvents:'none'}}/>
                   ))}
+
+                {/* O GOLPE, DESENHADO POR CIMA DOS TOKENS.
+                    Carregado sob demanda: o pedido manda "carregar efeitos
+                    pesados sob demanda", e quem nunca usa habilidade nunca
+                    baixa este pedaço. Sem golpe na tela ele devolve null —
+                    nenhum nó, nenhuma animação viva, custo zero. */}
+                {molduraDoMapa && (
+                  <React.Suspense fallback={null}>
+                    <GolpeNoMapa
+                      moldura={molduraDoMapa}
+                      tokens={currentMap?.tokens || []}
+                      sistema={sistemaDe(activeCampaign())}
+                      aoAtingir={reagirAoGolpe}
+                    />
+                  </React.Suspense>
+                )}
                 </div>
               </div>
             </div>
@@ -3506,7 +3636,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                   {selectedToken.foto && <img src={selectedToken.foto} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} loading="lazy" decoding="async" />}
                 </div>
                 <input value={selectedToken.nome} onChange={e => updateToken(selectedToken.id, { nome: e.target.value })} style={{ flex: 1, fontFamily: 'Cinzel,serif', fontSize: 12 }} />
-                <button onClick={() => {setSelectedId(null);setSelectedTokenIds([]);}} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: '#5A5070', borderRadius: 5, cursor: 'pointer', padding: '3px 8px', fontSize: 11 }}>✕</button>
+                <button onClick={() => {setSelectedId(null);setSelectedTokenIds([]);}} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: '#5A5070', borderRadius: 5, cursor: 'pointer', padding: '3px 8px', fontSize: 11 }}><Icone nome="fechar" tamanho={15} /></button>
               </div>
               <label className="mapa-campo" style={{marginBottom:10}}>Ficha de referência<select value={selectedToken.enemyId?`enemy:${selectedToken.enemyId}`:(selectedToken.sheetId?`sheet:${selectedToken.sheetId}`:'')} onChange={e=>{const raw=e.target.value;const idx=raw.indexOf(':');const kind=idx>0?raw.slice(0,idx):'';const id=idx>0?raw.slice(idx+1):'';const patch={sheetId:kind==='sheet'?id:'',enemyId:kind==='enemy'?id:''};const next={...selectedToken,...patch};const source=enemyTemplateForToken(next);updateToken(selectedToken.id,{...patch,...(hasIndividualHp(next)&&source?{hp:source.hp,maxHp:source.maxHp,hpMode:'individual'}:{})});}}><option value=''>Nenhuma — HP manual</option><optgroup label='Personagens'>{sheets.map(s=><option key={`sheet_${s.id}`} value={`sheet:${s.id}`}>{s.nome||'Personagem'}</option>)}</optgroup>{masterMode&&<optgroup label='Inimigos'>{enemies.map(enemy=><option key={`enemy_${enemy.id}`} value={`enemy:${enemy.id}`}>💀 {enemy.nome||'Inimigo'} · {Number(enemy.hp||0)}/{enemyMaxHpForToken(enemy)} HP</option>)}</optgroup>}</select><span className="mapa-campo-nota">Inimigos têm HP individual. A ficha fornece a vida inicial; alterar este token não altera os demais.</span></label>
               <label className="mapa-campo" style={{marginBottom:10}}>Pessoa autorizada a mover<select value={selectedToken.controllerSheetId||selectedToken.ownerSheetId||selectedToken.sheetId||''} onChange={e=>updateToken(selectedToken.id,{controllerSheetId:e.target.value})}><option value=''>Somente o Mestre</option>{sheets.map(s=><option key={`controller_${s.id}`} value={s.id}>{s.nome||'Personagem'}</option>)}</select><span className="mapa-campo-nota">O jogador ou visitante dono desta ficha pode mover o token; o Mestre mantém controle total.</span></label>
@@ -3687,7 +3817,7 @@ function FloatingSheetPanel({ sheet, color, pos, zIndex, customAbilities, onSave
       >
         <span style={{ fontSize: 13, color }}>⠿</span>
         <span style={{ flex: 1, fontFamily: 'Cinzel,serif', fontSize: 12.5, color, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sheet.nome || 'Sem nome'}</span>
-        <button onClick={onClose} onPointerDown={e => e.stopPropagation()} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.12)', color: '#8A7A6A', cursor: 'pointer', fontSize: 11, padding: '2px 7px', borderRadius: 5 }}>✕</button>
+        <button onClick={onClose} onPointerDown={e => e.stopPropagation()} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.12)', color: '#8A7A6A', cursor: 'pointer', fontSize: 11, padding: '2px 7px', borderRadius: 5 }}><Icone nome="fechar" tamanho={15} /></button>
       </div>
       <div style={{ overflowY: 'auto', padding: 13, flex: 1 }}>
         <BattleMapCharPanel

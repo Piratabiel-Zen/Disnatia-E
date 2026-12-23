@@ -58,7 +58,7 @@
 
 /* ---- Seções dobráveis do manual ---- */
 .ref-secoes{display:grid;gap:10px}
-.ref-secao{border:1px solid var(--linha);border-radius:3px;background:var(--painel);overflow:hidden}
+.ref-secao{border:1px solid var(--linha);border-radius:var(--canto-mesa,3px);background:var(--painel);overflow:hidden}
 .ref-secao>summary{
   padding:13px 16px;cursor:pointer;list-style:none;
   display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
@@ -102,7 +102,7 @@
 }
 .ref-cartao{
   padding:14px 16px;border:1px solid var(--linha);border-left:3px solid var(--cor,var(--bronze));
-  border-radius:3px;background:var(--painel);display:grid;gap:6px;align-content:start;
+  border-radius:var(--canto-mesa,3px);background:var(--painel);display:grid;gap:6px;align-content:start;
 }
 .ref-cartao h3{
   margin:0;font-family:var(--titulo);font-size:14px;font-weight:600;

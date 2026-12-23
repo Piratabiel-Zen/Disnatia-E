@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import Icone from '../core/Icone.jsx';
 import { ATTRS, CLASSES, SHEET_COLORS } from '../data/gameData';
 import { hpColor } from '../core/ui';
 import { StatusPanel } from '../features/sheets/SheetComponents';
@@ -73,7 +74,7 @@ export function FloatingEnemyPanel({ enemy, pos, zIndex, onChangeEnemy, onDrag, 
   const down=e=>{onFocus();dragRef.current=true;movedRef.current=false;const x=e.touches?e.touches[0].clientX:e.clientX;const y=e.touches?e.touches[0].clientY:e.clientY;startRef.current={x:pos.x,y:pos.y,px:x,py:y};};
   useEffect(()=>{const move=e=>{if(!dragRef.current)return;const x=e.touches?e.touches[0].clientX:e.clientX;const y=e.touches?e.touches[0].clientY:e.clientY;const dx=x-startRef.current.px,dy=y-startRef.current.py;if(Math.abs(dx)>3||Math.abs(dy)>3)movedRef.current=true;onDrag(Math.min(window.innerWidth-60,Math.max(-250,startRef.current.x+dx)),Math.min(window.innerHeight-40,Math.max(0,startRef.current.y+dy)));};const up=()=>{dragRef.current=false;};window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('touchmove',move,{passive:false});window.addEventListener('touchend',up);return()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('touchmove',move);window.removeEventListener('touchend',up);};},[onDrag]);
   return <div className="floating-sheet enemy-floating-sheet" style={{'--enemy-color':color,position:'fixed',left:pos.x,top:pos.y,width:310,maxHeight:'70vh',zIndex,display:'flex',flexDirection:'column',overflow:'hidden',borderRadius:12,boxShadow:'0 16px 48px rgba(0,0,0,.78)'}} onPointerDown={onFocus}>
-    <div className="enemy-floating-head" onPointerDown={down} onTouchStart={down}><span style={{color}}>⠿</span><b>{enemy.nome||'Inimigo'}</b><span style={{font:'7px Cinzel,serif',color:'#806872'}}>MESTRE</span><button onClick={onClose} onPointerDown={e=>e.stopPropagation()} style={{background:'none',border:'1px solid rgba(255,255,255,.1)',borderRadius:5,color:'#8b7780',cursor:'pointer',padding:'2px 7px'}}>✕</button></div>
+    <div className="enemy-floating-head" onPointerDown={down} onTouchStart={down}><span style={{color}}>⠿</span><b>{enemy.nome||'Inimigo'}</b><span style={{font:'7px Cinzel,serif',color:'#806872'}}>MESTRE</span><button onClick={onClose} onPointerDown={e=>e.stopPropagation()} style={{background:'none',border:'1px solid rgba(255,255,255,.1)',borderRadius:5,color:'#8b7780',cursor:'pointer',padding:'2px 7px'}}><Icone nome="fechar" tamanho={15} /></button></div>
     <div className="enemy-float-body"><BattleMapEnemyPanel enemy={enemy} onChangeEnemy={onChangeEnemy}/></div>
   </div>;
 }

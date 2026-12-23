@@ -1,4 +1,6 @@
 import CodexCard from '../../experience/CodexCard';
+import Icone from '../../core/Icone.jsx';
+import BotaoSegurarParaExcluir from '../../core/BotaoSegurarParaExcluir.jsx';
 import { createPortal } from 'react-dom';
 import { onSnapshot } from '../../adventure/sharedSnapshot';
 import { useEffect,useRef,useState } from "react";
@@ -40,7 +42,9 @@ function NPCCard({ npc, onChange, onDelete, masterMode }) {
             ? <textarea value={npc.descricao||''} onChange={e=>f('descricao',e.target.value)} placeholder="Descreva a aparência, personalidade e papel na história..." rows={7} style={{width:'100%',resize:'vertical',lineHeight:1.8}}/>
             : <div style={{fontSize:14,color:'#A99AAD',lineHeight:1.85,whiteSpace:'pre-wrap',background:'rgba(255,255,255,0.018)',padding:'13px 14px',borderRadius:8,border:'1px solid rgba(168,85,247,0.1)'}}>{npc.descricao||'Nenhuma descrição disponível.'}</div>}
         </div>
-        {masterMode&&<div style={{display:'flex',justifyContent:'flex-end',marginTop:16}}><button onClick={onDelete} style={{background:'rgba(232,25,60,0.08)',border:'1px solid rgba(232,25,60,0.28)',color:'#E8193C',borderRadius:6,cursor:'pointer',padding:'6px 14px',fontSize:11,fontFamily:'Cinzel,serif'}}>✕ Remover</button></div>}
+        {/* Mesmo caso do bestiário: `✕ Remover` apagava o NPC do banco sem
+            nenhuma pergunta, logo abaixo do `✕` que fecha a ficha. */}
+        {masterMode&&<div style={{display:'flex',justifyContent:'flex-end',marginTop:16}}><BotaoSegurarParaExcluir rotulo="Apagar personagem" aoExcluir={onDelete}/></div>}
       </div>
     </div>
   );
@@ -95,7 +99,7 @@ function PersonagensSection({ masterMode }) {
       {expandedNpc&&createPortal(
         <div style={{position:'fixed',inset:0,zIndex:20000,background:'rgba(0,0,0,0.94)',display:'flex',alignItems:'flex-start',justifyContent:'center',padding:'max(24px,env(safe-area-inset-top)) 16px 40px',overflowY:'auto',backdropFilter:'none'}} onClick={()=>setExpandedId(null)}>
           <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:650,position:'relative'}}>
-            <button onClick={()=>setExpandedId(null)} style={{position:'absolute',top:-14,right:-14,zIndex:10,width:32,height:32,borderRadius:'50%',border:'1px solid rgba(168,85,247,0.26)',background:'rgba(7,2,14,0.98)',color:'#E8D8F0',cursor:'pointer',fontSize:15}}>✕</button>
+            <button onClick={()=>setExpandedId(null)} style={{position:'absolute',top:-14,right:-14,zIndex:10,width:32,height:32,borderRadius:'50%',border:'1px solid rgba(168,85,247,0.26)',background:'rgba(7,2,14,0.98)',color:'#E8D8F0',cursor:'pointer',fontSize:15}}><Icone nome="fechar" tamanho={15} /></button>
             <NPCCard npc={expandedNpc} onChange={d=>upd(expandedNpc.id,d)} onDelete={()=>del(expandedNpc.id)} masterMode={masterMode}/>
           </div>
         </div>,document.body

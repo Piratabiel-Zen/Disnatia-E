@@ -21,7 +21,7 @@
 .osl-fileira li{display:flex;flex-direction:column;gap:4px;min-width:0}
 .osl-cartao{
   flex:1;display:grid;gap:3px;padding:12px 13px;cursor:pointer;text-align:left;
-  border:1px solid #242427;border-left:3px solid #35353A;border-radius:3px;
+  border:1px solid #242427;border-left:3px solid #35353A;border-radius:var(--canto-mesa,3px);
   background:#121214;color:#C8C6C2;
 }
 .osl-cartao b{

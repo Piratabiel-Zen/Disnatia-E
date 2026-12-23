@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Icone from '../../core/Icone.jsx';
 import {
   ZOOM_MINIMO, ZOOM_PASSO, estadoDaInspecao, girar, limitarZoom,
   objetoInspecionavel, escondeAlgo, temVerso,
@@ -108,7 +109,7 @@ export default function InspetorDeObjeto({ objeto: bruto, aoFechar }) {
                 {mostrandoOVerso ? 'Frente' : 'Virar'}
               </button>
             )}
-            <button type="button" className="insp-fechar" onClick={aoFechar} title="Fechar (Esc)">✕</button>
+            <button type="button" className="insp-fechar" onClick={aoFechar} title="Fechar (Esc)"><Icone nome="fechar" tamanho={15} /></button>
           </div>
         </header>
 

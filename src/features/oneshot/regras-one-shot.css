@@ -15,7 +15,7 @@
 
 .osr-secao{
   padding:15px 17px 16px;border:1px solid #242427;border-left:3px solid #35353A;
-  border-radius:3px;background:#121214;
+  border-radius:var(--canto-mesa,3px);background:#121214;
 }
 .osr-secao h3{
   margin:0 0 9px;font-family:Cinzel,serif;font-size:13px;font-weight:600;
@@ -84,7 +84,7 @@
 
 /* ---- O capítulo ---- */
 .osr-capitulo{
-  padding:26px 30px 20px;border:1px solid #2E251C;border-radius:3px;
+  padding:26px 30px 20px;border:1px solid #2E251C;border-radius:var(--canto-mesa,3px);
   background:
     radial-gradient(80% 50% at 50% 0%,rgba(192,168,110,.045),transparent 62%),
     linear-gradient(170deg,#1C1712,#15110D);

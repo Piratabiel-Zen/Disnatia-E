@@ -84,6 +84,15 @@ const DESENHOS = {
 
   /* ── Marcas de interface ──────────────────────────────────── */
   fechar: <path d="M5.5 5.5l13 13M18.5 5.5l-13 13" />,
+  /* A LIXEIRA MORA AQUI DE PROPÓSITO, COLADA NO `fechar`.
+     O site tinha um `✕` que fechava painel ao lado de um `✕` que apagava
+     conteúdo do banco para sempre — mesmo glifo, mesmo tamanho, ações
+     opostas. Os dois desenhos ficam vizinhos no catálogo para que quem
+     editar veja de uma vez que são duas coisas e não pode reaproveitar um
+     pelo outro. Tampa, alça e corpo, sem os riscos internos: eles viram
+     sujeira nos 14px da variante apertada, e tampa com alça já diz
+     "lixeira" sozinha. */
+  lixeira: <><path d="M3.5 6.5h17" /><path d="M9.5 6.5V3.5h5v3" /><path d="M6 6.5l1 14h10l1-14" /></>,
   mais: <path d="M12 5v14M5 12h14" />,
   menos: <path d="M5 12h14" />,
   verificado: <path d="M4.5 12.5l5 5 10-11" />,

@@ -19,7 +19,7 @@
 .classe-chip{
   --c:#9B7CFF;
   position:relative;display:flex;align-items:center;gap:11px;padding:11px 13px 11px 15px;
-  border-radius:11px;cursor:pointer;text-align:left;overflow:hidden;
+  border-radius:var(--canto-mesa,11px);cursor:pointer;text-align:left;overflow:hidden;
   /* Fundo próprio e opaco: o cenário passa atrás da lista, não por dentro
      do nome da linhagem. */
   background:rgba(7,5,14,.76);border:1px solid rgba(255,255,255,.06);
@@ -63,7 +63,7 @@
    sem tarja preta. O título e os dados continuam por cima, no mesmo lugar,
    empilhados na mesma célula da grade. */
 .classe-hero{
-  position:relative;border-radius:16px;overflow:hidden;min-height:308px;
+  position:relative;border-radius:var(--canto-mesa,16px);overflow:hidden;min-height:308px;
   display:grid;grid-template-areas:'pilha';
   border:1px solid color-mix(in srgb,var(--c,var(--accent,#9B6AC4)) 30%,transparent);
   background:linear-gradient(150deg,color-mix(in srgb,var(--c,var(--accent,#9B6AC4)) 15%,transparent),rgba(9,6,16,.96));
@@ -118,7 +118,7 @@
 
 /* LORE */
 .classe-lore{
-  position:relative;padding:18px 20px 18px 42px;border-radius:13px;
+  position:relative;padding:18px 20px 18px 42px;border-radius:var(--canto-mesa,13px);
   background:rgba(255,255,255,.018);border:1px solid rgba(255,255,255,.055);
 }
 .classe-lore::before{
@@ -131,7 +131,7 @@
 /* PASSIVA EM DESTAQUE */
 .classe-passive{
   display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;
-  padding:15px 18px;border-radius:13px;
+  padding:15px 18px;border-radius:var(--canto-mesa,13px);
   background:color-mix(in srgb,var(--c,var(--accent,#9B6AC4)) 8%,transparent);
   border:1px solid color-mix(in srgb,var(--c,var(--accent,#9B6AC4)) 26%,transparent);
 }
@@ -160,7 +160,7 @@
 }
 .classe-abilities{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(252px,1fr))}
 .classe-ability{
-  display:grid;gap:7px;padding:14px 15px;border-radius:12px;
+  display:grid;gap:7px;padding:14px 15px;border-radius:var(--canto-mesa,12px);
   background:rgba(255,255,255,.022);border:1px solid rgba(255,255,255,.06);
   border-top:2px solid color-mix(in srgb,var(--c,var(--accent,#9B6AC4)) 48%,transparent);
   transition:border-color .2s,background .2s,transform .2s;

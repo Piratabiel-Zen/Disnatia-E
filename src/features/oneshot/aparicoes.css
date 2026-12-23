@@ -90,7 +90,7 @@
 /* ---- O detalhe ---- */
 .apa-detalhe{
   display:grid;gap:11px;padding:14px 15px;
-  border:1px solid #242427;border-radius:3px;background:#121214;
+  border:1px solid #242427;border-radius:var(--canto-mesa,3px);background:#121214;
 }
 .apa-detalhe label,.apa-descricao,.apa-plateia{display:grid;gap:4px;min-width:0}
 .apa-detalhe span,.apa-plateia>span{
@@ -219,7 +219,7 @@ html[data-motion="reduced"] .apa-plateia[data-chamando="sim"]{animation:none}
 
 /* ---- O que o Mestre esconde ---- */
 .apa-escondido{
-  margin:0;padding:11px 13px 12px;border:1px solid #2E251C;border-radius:3px;
+  margin:0;padding:11px 13px 12px;border:1px solid #2E251C;border-radius:var(--canto-mesa,3px);
   display:grid;gap:10px;background:rgba(10,8,9,.5);
 }
 .apa-escondido legend{

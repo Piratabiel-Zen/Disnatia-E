@@ -55,6 +55,16 @@ const PAGINAS = [
   ['cenas', 'mortalha'], ['personagens', 'cosmico'], ['bestiario', 'cosmico'],
 ];
 
+/*
+  Os limiares de "texto grande", em PIXELS DE CSS.
+
+  A WCAG define 18pt e 14pt-negrito. Em px, com 1pt = 4/3 px, isso dá 24 e
+  18,66. Guardar os dois como constante nomeada existe para o erro de
+  confundir pt com px não poder voltar sem alguém reparar.
+*/
+const PISO_TEXTO_GRANDE_PX = 24;
+const PISO_NEGRITO_GRANDE_PX = 18.66;
+
 const canal = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const lum = ([r, g, b]) => 0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(b);
 const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
@@ -166,7 +176,47 @@ async function medir(p, pagina, tema) {
   });
 }
 
+/*
+  OS DOIS CASOS SINTÉTICOS, ANTES DE QUALQUER PÁGINA.
+
+  Um verificador errado é pior que verificador nenhum, então ele se prova
+  primeiro, com dois casos de resposta conhecida:
+
+    texto normal a 18px com 4:1  →  TEM de reprovar (precisa de 4,5:1)
+    texto normal a 24px com 4:1  →  PODE passar     (é grande, piso 3:1)
+
+  Se estes dois não derem o resultado esperado, o resto da varredura não
+  vale nada e o programa para aqui.
+*/
+function provarOVerificador() {
+  const piso = (tam, peso = 400) =>
+    (tam >= PISO_TEXTO_GRANDE_PX || (tam >= PISO_NEGRITO_GRANDE_PX && peso >= 700)) ? 3 : 4.5;
+
+  const casos = [
+    { nome: 'normal a 18px com 4:1', tam: 18, peso: 400, c: 4.0, passa: false },
+    { nome: 'normal a 24px com 4:1', tam: 24, peso: 400, c: 4.0, passa: true },
+    { nome: 'negrito a 19px com 4:1', tam: 19, peso: 700, c: 4.0, passa: true },
+    { nome: 'negrito a 18px com 4:1', tam: 18, peso: 700, c: 4.0, passa: false },
+    { nome: 'normal a 23px com 4:1', tam: 23, peso: 400, c: 4.0, passa: false },
+  ];
+  const erros = [];
+  for (const k of casos) {
+    const passou = k.c >= piso(k.tam, k.peso);
+    const certo = passou === k.passa;
+    console.log(`  ${certo ? 'ok' : 'ERRO'}  ${k.nome}: piso ${piso(k.tam, k.peso)}:1, ${passou ? 'passa' : 'reprova'}`);
+    if (!certo) erros.push(k.nome);
+  }
+  if (erros.length) {
+    console.log(`\nO VERIFICADOR ESTÁ ERRADO em: ${erros.join(', ')}`);
+    console.log('Nada do que ele medir abaixo vale. Corrija-o antes de ler o resto.');
+    process.exit(2);
+  }
+  console.log('');
+}
+
 (async () => {
+  console.log('provando o verificador antes de usá-lo:');
+  provarOVerificador();
   const nav = await chromium.launch({
     executablePath: process.env.CHROME || process.env.CHROMIUM_PATH
       || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',
@@ -181,7 +231,22 @@ async function medir(p, pagina, tema) {
 
       const ruins = d.textos.map(t => {
         const cor = sobre(t.cor, t.fundo.slice(0, 3));
-        const grande = t.tam >= 18 || (t.tam >= 14 && t.peso >= 700);
+        /*
+          TEXTO GRANDE SE MEDE EM PIXELS DE CSS, NÃO EM PONTOS.
+
+          Aqui estava `tam >= 18 || (tam >= 14 && peso >= 700)`. Isso é a
+          regra da WCAG escrita em PONTOS — 18pt normal, 14pt negrito —
+          aplicada a um valor que vem em PIXELS. Não é o mesmo número: 1pt
+          equivale a 1⅓ px, então os limiares certos em px são 24 e 18,66.
+
+          O efeito do erro: todo texto entre 18 e 23 pixels era tratado
+          como "grande" e liberado a 3:1, quando ele precisa de 4,5:1.
+          Ou seja, o meu verificador dizia que a tela passava e ela não
+          passava — e essa é a pior espécie de teste, porque ele cria
+          confiança falsa.
+        */
+        const grande = t.tam >= PISO_TEXTO_GRANDE_PX
+          || (t.tam >= PISO_NEGRITO_GRANDE_PX && t.peso >= 700);
         return { ...t, c: contraste(cor, t.fundo.slice(0, 3)), piso: grande ? 3 : 4.5 };
       }).filter(t => t.c < t.piso).sort((a, b) => a.c - b.c);
 

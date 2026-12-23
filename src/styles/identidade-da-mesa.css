@@ -57,3 +57,23 @@ html[data-tema-mesa] .session-grid {
   telas antigas leem. Não repito aqui: duas regras pintando a mesma coisa
   é como uma delas fica para trás na próxima mudança.
 */
+
+/*
+  O CANTO DAS ABAS NÃO MORA AQUI, E ISSO É DE PROPÓSITO.
+
+  Os painéis das abas (classes, regras, manual CAIN, arquivo, pecados e as
+  quatro telas da mesa de uma noite) leem `--canto-mesa` cada um na PRÓPRIA
+  folha de feature, não nesta. Tentar centralizar aqui perde em silêncio:
+  as folhas das abas são importadas pelo componente da página, carregado
+  sob demanda, então entram no <head> DEPOIS de tudo que o App importa. Com
+  a mesma especificidade (0,1,0), quem ganha é a ordem. Medido na bancada,
+  mesma folha e mesmo seletor: no fim do <head>, `.ost-carta` dá 0px; no
+  começo, dá 3px. Trocar o valor dentro da folha da feature não tem
+  desempate nenhum para perder.
+
+  E A RESERVA É O VALOR DE HOJE, nunca um número novo: `var(--canto-mesa,
+  3px)` e não `var(--canto-mesa)`. Onde a variável não é publicada a tela
+  fica idêntica ao que já era — e esse caso não é hipotético, é a Dinastia E,
+  que por decisão deliberada em App.jsx não recebe variável de mesa alguma.
+  Sem reserva, as 23 declarações cairiam todas para 0 lá.
+*/

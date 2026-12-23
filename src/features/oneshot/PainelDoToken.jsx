@@ -12,6 +12,7 @@
  * olha.
  */
 import React from 'react';
+import Icone from '../../core/Icone.jsx';
 import { spriteDe } from './sprites.mjs';
 import './painel-do-token.css';
 
@@ -30,7 +31,7 @@ export default function PainelDoToken({ token, fichas, aoMudar, aoExcluir, aoFec
     <section className="ptk" aria-label="Token escolhido">
       <header className="ptk-topo">
         <b>{token.nome || 'Token'}</b>
-        <button type="button" className="ptk-fechar" onClick={aoFechar} aria-label="Fechar">✕</button>
+        <button type="button" className="ptk-fechar" onClick={aoFechar} aria-label="Fechar"><Icone nome="fechar" tamanho={15} /></button>
       </header>
 
       <label className="ptk-campo">

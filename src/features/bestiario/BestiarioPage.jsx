@@ -1,4 +1,6 @@
 import CodexCard from '../../experience/CodexCard';
+import Icone from '../../core/Icone.jsx';
+import BotaoSegurarParaExcluir from '../../core/BotaoSegurarParaExcluir.jsx';
 import { createPortal } from 'react-dom';
 import { onSnapshot } from '../../adventure/sharedSnapshot';
 import { useEffect,useRef,useState } from "react";
@@ -46,7 +48,9 @@ function BestiarioCard({ item, onChange, onDelete, masterMode }) {
             <label style={{fontSize:10,letterSpacing:'0.3em',color:corBase,fontFamily:'Cinzel,serif',display:'block',marginBottom:5,textTransform:'uppercase'}}>Ameaça</label>
             {masterMode?<select value={item.nivelAmeaca} onChange={e=>f('nivelAmeaca',e.target.value)} style={{width:'100%',color:corBase,fontWeight:'bold'}}><option value="Baixo">Baixo</option><option value="Médio">Médio</option><option value="Alto">Alto</option><option value="Supremo">Supremo</option><option value="Catastrófico">Catastrófico</option></select>:<div style={{fontSize:14,color:corBase,fontWeight:'bold',fontFamily:'Cinzel,serif'}}>{item.nivelAmeaca}</div>}
           </div>
-          {masterMode&&<button onClick={onDelete} style={{background:'rgba(232,25,60,0.1)',border:'1px solid rgba(232,25,60,0.3)',color:'#E8193C',borderRadius:6,cursor:'pointer',padding:'6px 11px',fontSize:12}}>✕ Excluir</button>}
+          {/* Tinha rótulo, mas o `✕` na frente era o mesmo glifo do botão que
+              fecha a carta — e apagava a criatura do banco num toque. */}
+          {masterMode&&<BotaoSegurarParaExcluir rotulo="Apagar criatura" aoExcluir={onDelete}/>}
         </div>
         <div>
           <label style={{fontSize:10,letterSpacing:'0.3em',color:'#5A5070',fontFamily:'Cinzel,serif',display:'block',marginBottom:5,textTransform:'uppercase'}}>Descrição & Comportamento</label>
@@ -147,7 +151,7 @@ function BestiarioSection({ masterMode }) {
       {expandedItem && createPortal(
         <div style={{position:'fixed',inset:0,zIndex:20000,background:'rgba(0,0,0,0.94)',display:'flex',alignItems:'flex-start',justifyContent:'center',padding:'max(24px,env(safe-area-inset-top)) 16px 40px',overflowY:'auto',backdropFilter:'none'}} onClick={()=>setExpandedId(null)}>
           <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:640,position:'relative'}}>
-            <button onClick={()=>setExpandedId(null)} style={{position:'absolute',top:-14,right:-14,zIndex:10,width:32,height:32,borderRadius:'50%',border:'1px solid rgba(255,255,255,0.2)',background:'rgba(20,10,10,0.95)',color:'#E8D8C0',cursor:'pointer',fontSize:15}}>✕</button>
+            <button onClick={()=>setExpandedId(null)} style={{position:'absolute',top:-14,right:-14,zIndex:10,width:32,height:32,borderRadius:'50%',border:'1px solid rgba(255,255,255,0.2)',background:'rgba(20,10,10,0.95)',color:'#E8D8C0',cursor:'pointer',fontSize:15}}><Icone nome="fechar" tamanho={15} /></button>
             <BestiarioCard item={expandedItem} onChange={d=>upd(expandedItem.id,d)} onDelete={()=>del(expandedItem.id)} masterMode={masterMode}/>
           </div>
         </div>,document.body

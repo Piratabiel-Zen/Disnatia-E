@@ -1,4 +1,5 @@
 import { onSnapshot } from '../../adventure/sharedSnapshot';
+import Icone from '../../core/Icone.jsx';
 import { useEffect,useRef,useState } from "react";
 import { doc,setDoc } from "firebase/firestore";
 import { db } from "../../core/firebase";
@@ -140,7 +141,7 @@ function MapaMundiSection({ masterMode }) {
         });
       } catch (e) {
         console.error('Erro ao salvar atlas:', e);
-        pushToast('Não foi possível salvar o mapa.', '⚠️', '#F87171');
+        pushToast('Não foi possível salvar o mapa.', 'aviso', '#F87171');
       }
     }, 550);
   };
@@ -190,10 +191,10 @@ function MapaMundiSection({ masterMode }) {
         const compressed = await compressAtlasMedia(ev.target.result, 'map');
         setMapMedia(compressed);
         await setDoc(docIn('mapamundi_media', `map_${currentMapId}`), { img: compressed, mapId: String(currentMapId), kind: 'map', updatedAt: Date.now() });
-        pushToast(`Mapa atualizado: ${currentMap.titulo}`, '🗺️', '#9B7CFF');
+        pushToast(`Mapa atualizado: ${currentMap.titulo}`, 'local', '#9B7CFF');
       } catch (err) {
         console.error('Erro ao enviar imagem do mapa:', err);
-        pushToast('Não foi possível enviar esta imagem. Tente um arquivo menor.', '⚠️', '#F87171');
+        pushToast('Não foi possível enviar esta imagem. Tente um arquivo menor.', 'aviso', '#F87171');
       }
     };
     reader.readAsDataURL(file);
@@ -210,10 +211,10 @@ function MapaMundiSection({ masterMode }) {
         const compressed = await compressAtlasMedia(ev.target.result, 'pin');
         setPinMedia(compressed);
         await setDoc(docIn('mapamundi_media', `pin_${currentMapId}_${pinId}`), { img: compressed, mapId: String(currentMapId), pinId, kind: 'pin', updatedAt: Date.now() });
-        pushToast('Imagem do local atualizada.', '✦', '#9B7CFF');
+        pushToast('Imagem do local atualizada.', 'marca', '#9B7CFF');
       } catch (err) {
         console.error('Erro ao enviar imagem do local:', err);
-        pushToast('Não foi possível enviar esta imagem. Tente um arquivo menor.', '⚠️', '#F87171');
+        pushToast('Não foi possível enviar esta imagem. Tente um arquivo menor.', 'aviso', '#F87171');
       }
     };
     reader.readAsDataURL(file);
@@ -478,7 +479,7 @@ function MapaMundiSection({ masterMode }) {
                         </>
                       )}
                     </div>
-                    <button onClick={() => setSelectedPin(null)} style={{ alignSelf: 'flex-start', border: 'none', background: 'transparent', color: '#62576F', cursor: 'pointer' }}>✕</button>
+                    <button onClick={() => setSelectedPin(null)} style={{ alignSelf: 'flex-start', border: 'none', background: 'transparent', color: '#62576F', cursor: 'pointer' }}><Icone nome="fechar" tamanho={15} /></button>
                   </div>
                 </div>
               )}

@@ -1,7 +1,7 @@
 /* Forja de linhagens: formulário longo, então o que importa é respiro e
    hierarquia clara — nada de enfeite disputando com os campos. */
 .forja{display:grid;gap:18px;position:relative;z-index:2}
-.forja-block{display:grid;gap:11px;padding:16px 18px;border-radius:14px;border:1px solid rgba(168,85,247,.18);background:rgba(8,5,18,.72)}
+.forja-block{display:grid;gap:11px;padding:16px 18px;border-radius:var(--canto-mesa,14px);border:1px solid rgba(168,85,247,.18);background:rgba(8,5,18,.72)}
 .forja-block>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .forja-block h4{margin:0;font:700 12px 'Cinzel',Georgia,serif;letter-spacing:.2em;text-transform:uppercase;color:#B49AD6}
 .forja-block>header button{min-height:34px;padding:0 12px;border-radius:8px;cursor:pointer;font:10px 'Cinzel',Georgia,serif;color:#D9BCFF;background:rgba(168,85,247,.14);border:1px solid rgba(168,85,247,.42)}
@@ -14,7 +14,7 @@
 .forja textarea{resize:vertical;line-height:1.6}
 .forja input[type="color"]{padding:4px;min-height:42px;cursor:pointer}
 .forja input:focus,.forja textarea:focus{outline:none;border-color:#58D9FF;box-shadow:0 0 0 3px rgba(88,217,255,.14)}
-.forja-ability{display:grid;gap:8px;padding:12px;border-radius:11px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.015)}
+.forja-ability{display:grid;gap:8px;padding:12px;border-radius:var(--canto-mesa,11px);border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.015)}
 .forja-ability-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:center}
 .forja-empty{margin:0;font-size:14px;color:#7A6A8A}
 .forja-error{margin:0;padding:10px 13px;border-radius:10px;color:#FFC2CE;background:rgba(232,25,60,.12);border:1px solid rgba(232,25,60,.3)}

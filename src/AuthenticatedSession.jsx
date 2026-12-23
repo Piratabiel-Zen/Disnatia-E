@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef } from 'react';
+import { lazy, Suspense, useRef, useState, useEffect } from 'react';
 import useHeaderClearance from './experience/useHeaderClearance';
 import './experience/interface-clearance.css';
 import { ToastContainer } from './core/toast';
@@ -43,7 +43,25 @@ import Confirmacao from './core/confirmacao.jsx';
 import Icone from './core/Icone.jsx';
 
 
+/*
+  O ESQUELETO SO APARECE SE A ESPERA FOR REAL.
+
+  Antes ele era montado na hora: um pedaco de 20 KB que chega em 40ms
+  fazia "Abrindo registro..." piscar e sumir. Texto que aparece e some
+  rapido demais para ser lido e pior que tela parada — le como falha,
+  nao como carregamento.
+
+  160ms e o limite onde a espera deixa de ser imperceptivel. Abaixo
+  disso o leitor nao chega a notar a tela vazia; acima, notar que algo
+  esta acontecendo e melhor do que nao saber.
+*/
 function PageSkeleton(){
+  const [vale,setVale]=useState(false);
+  useEffect(()=>{
+    const t=setTimeout(()=>setVale(true),160);
+    return ()=>clearTimeout(t);
+  },[]);
+  if(!vale) return null;
   return (
     <div className="lazy-page-skeleton">
       <div><span className="lazy-page-dot"/> Abrindo registro...</div>
@@ -156,9 +174,14 @@ export default function AuthenticatedSession({access,playerSheetId,tab,masterMod
                   )}
                 </>
               ) : (
-                <Suspense fallback={<PageSkeleton/>}>
-                  <ActivePage masterMode={masterMode} playerSheetId={playerSheetId} access={access} onNavigate={navigate}/>
-                </Suspense>
+                /* A chave e a aba: sem ela a animacao nao reroda quando duas
+                   abas compartilham o mesmo componente. Nao custa remontagem
+                   extra, porque trocar de aba ja troca o componente. */
+                <div className="tela-assenta" key={tab}>
+                  <Suspense fallback={<PageSkeleton/>}>
+                    <ActivePage masterMode={masterMode} playerSheetId={playerSheetId} access={access} onNavigate={navigate}/>
+                  </Suspense>
+                </div>
               )}
             </div>
           </main>

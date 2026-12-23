@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-motion="normal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Troca de tela: antes e depois</title>
+<style>
+  :root{
+    --tinta:#EDE6F5; --fraco:#9B93AB; --fundo:#0B0718; --carta:#15102A;
+    --borda:#2A2140; --roxo:#A855F7; --ouro:#C9A227;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--fundo);color:var(--tinta);
+    font:16px/1.55 Georgia,'Times New Roman',serif;
+    -webkit-font-smoothing:antialiased;padding:18px 16px 40px;
+  }
+  h1{font-size:21px;margin:0 0 4px;letter-spacing:.01em}
+  .sub{color:var(--fraco);font-size:14px;margin:0 0 18px}
+
+  .botoeira{
+    position:sticky;top:0;z-index:9;background:linear-gradient(180deg,var(--fundo) 78%,transparent);
+    padding:10px 0 14px;margin-bottom:6px;
+  }
+  .disparar{
+    width:100%;min-height:46px;border:1px solid var(--roxo);border-radius:9px;
+    background:color-mix(in srgb,var(--roxo) 16%,transparent);color:var(--tinta);
+    font:600 15px/1 Georgia,serif;letter-spacing:.02em;cursor:pointer;
+    transition:background .16s ease,transform .1s ease;
+  }
+  .disparar:active{transform:scale(.985)}
+  .menor{
+    display:flex;gap:8px;margin-top:8px;
+  }
+  .menor button{
+    flex:1;min-height:38px;border:1px solid var(--borda);border-radius:8px;
+    background:transparent;color:var(--fraco);font:14px/1 Georgia,serif;cursor:pointer;
+  }
+  .menor button[aria-pressed="true"]{border-color:var(--ouro);color:var(--ouro)}
+
+  .opcao{margin:22px 0 0;border-top:1px solid var(--borda);padding-top:14px}
+  .rotulo{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:3px}
+  .rotulo b{font-size:16px;font-weight:600}
+  .rotulo i{font-style:normal;color:var(--fraco);font-size:12.5px;white-space:nowrap}
+  .porque{color:var(--fraco);font-size:13.5px;margin:0 0 11px}
+
+  /* O palco: uma tela do site em miniatura. */
+  .palco{
+    position:relative;height:208px;overflow:hidden;border:1px solid var(--borda);
+    border-radius:10px;background:var(--carta);
+  }
+  .tela{position:absolute;inset:0;padding:14px 15px}
+  .tela h3{
+    margin:0 0 9px;font-size:15.5px;font-weight:600;letter-spacing:.02em;
+    color:var(--tinta);
+  }
+  .tela h3 span{color:var(--ouro)}
+  .linha{height:8px;border-radius:4px;background:#241C3C;margin-bottom:7px}
+  .linha:nth-child(3){width:92%} .linha:nth-child(4){width:78%}
+  .linha:nth-child(5){width:85%} .linha:nth-child(6){width:61%}
+  .ficha{
+    margin-top:11px;border:1px solid var(--borda);border-radius:7px;padding:8px 10px;
+    display:flex;justify-content:space-between;font-size:12.5px;color:var(--fraco);
+  }
+  .ficha b{color:var(--tinta);font-weight:600}
+
+  /* ── A: corte seco. Nenhuma animacao: e o que o site faz hoje. ── */
+
+  /* ── B: assentar ── */
+  .assentar{animation:bAssentar .22s cubic-bezier(.22,.9,.3,1) both}
+  @keyframes bAssentar{
+    from{opacity:0;transform:scale(.994)}
+    to{opacity:1;transform:scale(1)}
+  }
+
+  /* ── C: direcional ── */
+  .dir{animation:cEntrar .24s cubic-bezier(.22,.9,.3,1) both}
+  @keyframes cEntrar{
+    from{opacity:0;transform:translateX(var(--lado,10px))}
+    to{opacity:1;transform:translateX(0)}
+  }
+
+  /* Movimento reduzido: tudo vira troca instantanea, legivel. */
+  html[data-motion="reduced"] .palco .assentar,
+  html[data-motion="reduced"] .palco .dir{animation:none;opacity:1;transform:none}
+
+  .nota{
+    margin-top:26px;border-top:1px solid var(--borda);padding-top:14px;
+    color:var(--fraco);font-size:13.5px;
+  }
+  .nota b{color:var(--tinta)}
+</style>
+</head>
+<body>
+
+<h1>Troca de tela</h1>
+<p class="sub">Toque para trocar de aba nas tres. Mesmo conteudo, mesma hora.</p>
+
+<div class="botoeira">
+  <button class="disparar" id="trocar">Trocar de aba</button>
+  <div class="menor">
+    <button id="normal" aria-pressed="true">Movimento normal</button>
+    <button id="reduzido" aria-pressed="false">Movimento reduzido</button>
+  </div>
+</div>
+
+<section class="opcao">
+  <div class="rotulo"><b>A. Como esta hoje</b><i>0ms</i></div>
+  <p class="porque">Corte seco. A tela velha some e a nova ja esta ali.</p>
+  <div class="palco" data-modo="nada"><div class="tela"></div></div>
+</section>
+
+<section class="opcao">
+  <div class="rotulo"><b>B. Assentar</b><i>220ms</i></div>
+  <p class="porque">A tela nova assenta no lugar em vez de aparecer. Nada desliza: so opacidade e uma escala de meio por cento, perto demais de 1 para parecer zoom.</p>
+  <div class="palco" data-modo="assentar"><div class="tela"></div></div>
+</section>
+
+<section class="opcao">
+  <div class="rotulo"><b>C. Direcional</b><i>240ms</i></div>
+  <p class="porque">Entra do lado para onde voce andou no grimorio: avancando no menu vem da direita, voltando vem da esquerda. O movimento diz onde voce esta, nao so que algo mudou.</p>
+  <div class="palco" data-modo="dir"><div class="tela"></div></div>
+</section>
+
+<p class="nota">
+  <b>Nas tres, quem pede menos movimento ve troca instantanea</b> e nada se mexe.
+  Toque em "Movimento reduzido" para conferir.
+  As tres animam so transform e opacidade, sem filtro e sem piscada de tela cheia.
+  A fonte aqui e um substituto: no site e a Cinzel da mesa.
+</p>
+
+<script>
+  const TELAS = [
+    { t:'Cronicas da <span>Dinastia E</span>', f:['Sessao 14','4 presentes'] },
+    { t:'Fichas de <span>Personagem</span>', f:['Ignacio','Vigor 12/18'] },
+    { t:'Bestiario: <span>Instituto Arcadia</span>', f:['7 criaturas','3 inéditas'] },
+    { t:'Documentos do <span>Arquivo</span>', f:['19 pecas','2 lacradas'] },
+  ];
+  let i = 0;
+
+  function desenhar(palco, dados, classe, lado){
+    const tela = document.createElement('div');
+    tela.className = 'tela' + (classe ? ' ' + classe : '');
+    if (lado) tela.style.setProperty('--lado', lado + 'px');
+    tela.innerHTML =
+      '<h3>' + dados.t + '</h3>' +
+      '<div class="linha"></div><div class="linha"></div>' +
+      '<div class="linha"></div><div class="linha"></div>' +
+      '<div class="ficha"><span><b>' + dados.f[0] + '</b></span><span>' + dados.f[1] + '</span></div>';
+    palco.replaceChildren(tela);
+  }
+
+  const palcos = [...document.querySelectorAll('.palco')];
+  const primeira = () => palcos.forEach(p => desenhar(p, TELAS[0], null));
+  primeira();
+
+  document.getElementById('trocar').addEventListener('click', () => {
+    const anterior = i;
+    i = (i + 1) % TELAS.length;
+    /* Avancou ou voltou no menu: e isso que decide o lado na opcao C. */
+    const lado = i > anterior || (anterior === TELAS.length - 1 && i === 0) ? 10 : -10;
+    for (const p of palcos) {
+      const modo = p.dataset.modo;
+      desenhar(p, TELAS[i], modo === 'nada' ? null : modo, modo === 'dir' ? lado : null);
+    }
+  });
+
+  const bN = document.getElementById('normal'), bR = document.getElementById('reduzido');
+  const por = reduzido => {
+    document.documentElement.dataset.motion = reduzido ? 'reduced' : 'normal';
+    bN.setAttribute('aria-pressed', String(!reduzido));
+    bR.setAttribute('aria-pressed', String(reduzido));
+  };
+  bN.addEventListener('click', () => por(false));
+  bR.addEventListener('click', () => por(true));
+</script>
+</body>
+</html>

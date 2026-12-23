@@ -1,4 +1,6 @@
 import {characterMaxVigor} from '../adventure/characterResources.mjs';
+import Icone from '../core/Icone.jsx';
+import BotaoSegurarParaExcluir from '../core/BotaoSegurarParaExcluir.jsx';
 import { onSnapshot } from '../adventure/sharedSnapshot';
 import { createLiveEventGate } from '../adventure/liveEventGate.mjs';
 import {
@@ -645,7 +647,30 @@ export function useExperience(){
 // MOBILE NAVIGATION FIX 2026-09-10
 
 // DESKTOP FULL NAV 2026-09-11
-export function ImmersiveNavigation({ tab, onNavigate, accent='#A855F7', masterMode=false, campaign=null, onLeaveCampaign=null }){
+export function ImmersiveNavigation({ tab, onNavigate, onPrefetch=null, accent='#A855F7', masterMode=false, campaign=null, onLeaveCampaign=null }){
+  /*
+    O PREFETCH ESTAVA CHEGANDO E MORRENDO.
+
+    App.jsx tem uma funcao prefetch(id) que baixa o pedaco da tela antes
+    da hora, AuthenticatedSession a passava como onPrefetch, e esta
+    assinatura nunca a recebeu: a prop entrava e era descartada. Por isso
+    "Abrindo registro..." aparecia na primeira visita a cada aba, mesmo
+    com a rede boa — o download so comecava depois do toque.
+
+    Agora o dedo chegando no botao ja comeca o download. No desktop e o
+    mouse passando por cima; no celular e o toque descendo, que acontece
+    uns 80-120ms antes do clique subir: pouco, mas e justamente o pedaco
+    de tempo em que o pedaco pequeno (20-50 KB) termina de chegar.
+
+    Sem custo quando ja esta em memoria: React.lazy guarda a promessa do
+    modulo, entao chamar de novo nao baixa nada.
+  */
+  const cheirar = id => { if (onPrefetch) onPrefetch(id); };
+  const aoAproximar = id => ({
+    onPointerEnter: () => cheirar(id),
+    onTouchStart: () => cheirar(id),
+    onFocus: () => cheirar(id),
+  });
   const [mobileMenu,setMobileMenu]=useState(false);
   const { combat, selectedSheet, access }=useExperience();
   // O Livro da Mandíbula e as Regras são conteúdo da Dinastia E: em outra
@@ -682,7 +707,7 @@ export function ImmersiveNavigation({ tab, onNavigate, accent='#A855F7', masterM
       <div className="grim-groups">
         {desktopGroups.map(group=><div className="grim-group" key={group.id}>
           <div className="grim-group-title"><span>{group.icon}</span><b>{group.label}</b></div>
-          {group.items.map(item=><button key={item.id} onClick={()=>go(item.id)} className={`grim-link ${tab===item.id?'active':''}`} style={{'--accent':accent}} title={item.label} aria-label={item.label}>
+          {group.items.map(item=><button key={item.id} {...aoAproximar(item.id)} onClick={()=>go(item.id)} className={`grim-link ${tab===item.id?'active':''}`} style={{'--accent':accent}} title={item.label} aria-label={item.label}>
             <span className="grim-icon">{item.icon}</span><span className="grim-label">{item.label}</span>
             {item.id==='mapabatalha'&&combat?.active&&<i className="grim-live"/>}
           </button>)}
@@ -696,13 +721,13 @@ export function ImmersiveNavigation({ tab, onNavigate, accent='#A855F7', masterM
     </aside>
 
     <nav className="mobile-dock">
-      {mobileMain.map(item=><button key={item.id} className={tab===item.id?'active':''} onClick={()=>go(item.id)} style={{'--accent':accent}}><span>{item.icon}</span><small>{item.label}</small>{item.id==='mapabatalha'&&combat?.active&&<i/>}</button>)}
+      {mobileMain.map(item=><button key={item.id} {...aoAproximar(item.id)} className={tab===item.id?'active':''} onClick={()=>go(item.id)} style={{'--accent':accent}}><span>{item.icon}</span><small>{item.label}</small>{item.id==='mapabatalha'&&combat?.active&&<i/>}</button>)}
       <button onClick={()=>setMobileMenu(true)}><span>☰</span><small>Menu</small></button>
     </nav>
     {mobileMenu&&<div className="mobile-menu-backdrop" onClick={()=>setMobileMenu(false)}>
       <div className="mobile-menu-sheet" onClick={e=>e.stopPropagation()}>
-        <div className="mobile-menu-head"><b>{termo(campaign,'navegacao','Grimório de Navegação')}</b><button onClick={()=>setMobileMenu(false)}>✕</button></div>
-        {mobileGroups.map(group=><section key={group.id}><h4>{group.icon} {group.label}</h4><div>{/* MOBILE MENU MAP FILTER 2026-09-15 */ group.items.filter(item=>item.id!=='mapamundi'&&item.id!=='mapabatalha').map(item=><button key={item.id} onClick={()=>go(item.id)} className={tab===item.id?'active':''}>{item.icon} {item.label}</button>)}</div></section>)}
+        <div className="mobile-menu-head"><b>{termo(campaign,'navegacao','Grimório de Navegação')}</b><button onClick={()=>setMobileMenu(false)}><Icone nome="fechar" tamanho={15} /></button></div>
+        {mobileGroups.map(group=><section key={group.id}><h4>{group.icon} {group.label}</h4><div>{/* MOBILE MENU MAP FILTER 2026-09-15 */ group.items.filter(item=>item.id!=='mapamundi'&&item.id!=='mapabatalha').map(item=><button key={item.id} {...aoAproximar(item.id)} onClick={()=>go(item.id)} className={tab===item.id?'active':''}>{item.icon} {item.label}</button>)}</div></section>)}
       </div>
     </div>}
   </>;
@@ -964,7 +989,7 @@ function CombatHud({ onNavigate }){
     </div>
 
     {pending&&<div className="combat-target-picker">
-      <header><div><small>ESCOLHA O ALVO</small><b>{pending._simple?'Ataque simples':pending.name||pending.nome}</b></div><button onClick={()=>setPending(null)}>✕</button></header>
+      <header><div><small>ESCOLHA O ALVO</small><b>{pending._simple?'Ataque simples':pending.name||pending.nome}</b></div><button onClick={()=>setPending(null)}><Icone nome="fechar" tamanho={15} /></button></header>
       <div className="combat-target-grid">
         <button className="no-target" disabled={busy} onClick={()=>emitAction(null)}><span>◇</span><b>Sem alvo</b><small>Ação sem alvo específico</small></button>
         {targets.map((t,i)=><button key={t.id||i} disabled={busy} className={String(t.id||'')===String(current?.id||'')?'current':''} onClick={()=>emitAction(t)}>
@@ -1071,7 +1096,7 @@ function JournalDrawer(){
   const beginEdit=item=>{setEditingId(String(item.id));setEditingText(item.text||'');};
   const saveEdit=async()=>{if(!editingId||!editingText.trim())return;await updateJournal(editingId,editingText);setEditingId('');setEditingText('');};
   const remove=async item=>{if(!window.confirm('Excluir este registro do Diário Vivo?'))return;await deleteJournal(item.id);if(String(editingId)===String(item.id)){setEditingId('');setEditingText('');}};
-  return <><button className="journal-fab" onClick={()=>setOpen(true)} title="Diário Vivo">🗒️</button>{open&&<div className="journal-backdrop" onClick={()=>setOpen(false)}><aside className="journal-drawer" onClick={e=>e.stopPropagation()}><header><div><small>MEMÓRIAS DA MESA</small><h3>Diário Vivo</h3></div><button onClick={()=>setOpen(false)}>✕</button></header>{masterMode&&<div className="journal-add"><input value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>e.key==='Enter'&&add()} placeholder="Registrar uma memória..."/><button onClick={add}>Inscrever</button></div>}<div className="journal-timeline">{journal.map(item=><article key={item.id} className={item.memory?'memory':''}><i style={{'--c':item.color||'#A855F7'}}>{item.icon||'•'}</i><div>{editingId===String(item.id)?<div className="journal-inline-edit"><input value={editingText} onChange={e=>setEditingText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')saveEdit();if(e.key==='Escape'){setEditingId('');setEditingText('')}}} autoFocus/><span><button onClick={saveEdit}>Salvar</button><button onClick={()=>{setEditingId('');setEditingText('')}}>Cancelar</button></span></div>:<><p>{item.text}</p><small>{item.round?`Rodada ${item.round} · `:''}{new Date(item.ts||Date.now()).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}{item.editedAt?' · editado':''}</small></>}</div>{item.memory&&<b>MEMÓRIA</b>}{masterMode&&editingId!==String(item.id)&&<span className="journal-entry-actions"><button title="Editar" onClick={()=>beginEdit(item)}>✎</button><button title="Excluir" onClick={()=>remove(item)}>🗑</button></span>}</article>)}</div></aside></div>}</>;
+  return <><button className="journal-fab" onClick={()=>setOpen(true)} title="Diário Vivo">🗒️</button>{open&&<div className="journal-backdrop" onClick={()=>setOpen(false)}><aside className="journal-drawer" onClick={e=>e.stopPropagation()}><header><div><small>MEMÓRIAS DA MESA</small><h3>Diário Vivo</h3></div><button onClick={()=>setOpen(false)}><Icone nome="fechar" tamanho={15} /></button></header>{masterMode&&<div className="journal-add"><input value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>e.key==='Enter'&&add()} placeholder="Registrar uma memória..."/><button onClick={add}>Inscrever</button></div>}<div className="journal-timeline">{journal.map(item=><article key={item.id} className={item.memory?'memory':''}><i style={{'--c':item.color||'#A855F7'}}>{item.icon||'•'}</i><div>{editingId===String(item.id)?<div className="journal-inline-edit"><input value={editingText} onChange={e=>setEditingText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')saveEdit();if(e.key==='Escape'){setEditingId('');setEditingText('')}}} autoFocus/><span><button onClick={saveEdit}>Salvar</button><button onClick={()=>{setEditingId('');setEditingText('')}}>Cancelar</button></span></div>:<><p>{item.text}</p><small>{item.round?`Rodada ${item.round} · `:''}{new Date(item.ts||Date.now()).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}{item.editedAt?' · editado':''}</small></>}</div>{item.memory&&<b>MEMÓRIA</b>}{masterMode&&editingId!==String(item.id)&&<span className="journal-entry-actions"><button title="Editar" onClick={()=>beginEdit(item)}>✎</button><button title="Excluir" onClick={()=>remove(item)}>🗑</button></span>}</article>)}</div></aside></div>}</>;
 }
 
 function AtlasDiscoveryPanel(){
@@ -1111,7 +1136,12 @@ function AtlasDiscoveryPanel(){
           </div>:<>
             <span>{item.status==='visitado'?'✦':item.status==='descoberto'?'◇':'?'}</span>
             <div className="atlas-entry-copy"><b>{item.name}</b><small>{labelStatus(item.status)}</small>{item.note&&<p>{item.note}</p>}</div>
-            {masterMode&&<div className="atlas-entry-actions"><button onClick={()=>startEdit(item)} title="Editar registro" aria-label="Editar registro">✎</button><button className="danger" onClick={()=>removeEntry(item)} title="Excluir registro" aria-label="Excluir registro">✕</button></div>}
+            {/* O `✕` daqui ficava a quatro pixels do `✕` do lápis e a um
+                toque de apagar o registro. Virou lixeira com rótulo. O
+                `window.confirm` dentro de `removeEntry` continua no lugar:
+                com o segurar de 1,2s ele virou redundante, mas tirar uma
+                confirmação é decisão do Gabriel, não minha. */}
+            {masterMode&&<div className="atlas-entry-actions"><button onClick={()=>startEdit(item)} title="Editar registro" aria-label="Editar registro">✎</button><BotaoSegurarParaExcluir compacto rotulo="Apagar" titulo="Apagar este registro de exploração — segure para confirmar" aoExcluir={()=>removeEntry(item)}/></div>}
           </>}
         </article>;
       }):<div className="empty-state">Nenhum local registrado ainda.</div>}</div>
@@ -1167,7 +1197,7 @@ function MasterConsole(){
   const saveSession=()=>updateSession(draft);
   const addAtlas=async()=>{await addAtlasDiscovery(atlasForm);setAtlasForm({name:'',status:'rumor',note:''});};
   const addMemory=async()=>{if(!memory.trim())return;await addJournal(memory,'story',{memory:true,icon:'✦',color:'#E8A020'});setMemory('');};
-  return <><button className="master-console-fab" onClick={()=>setOpen(true)}>✦ <span>Mesa do Mestre</span></button>{open&&<div className="master-console-backdrop" onClick={()=>setOpen(false)}><aside className="master-console" onClick={e=>e.stopPropagation()}><header><div><small>CONTROLE DE CAMPANHA</small><h2>Mesa do Mestre</h2></div><button onClick={()=>setOpen(false)}>✕</button></header><nav>{[['session','Sessão','✦'],['battle','Combate','⚔'],['ambience','Ambiente','🌌'],['event','Eventos','✹'],['atlas','Atlas','🌍'],['journal','Diário','🗒️']].map(x=><button key={x[0]} className={section===x[0]?'active':''} onClick={()=>setSection(x[0])}><span>{x[2]}</span>{x[1]}</button>)}</nav><div className="master-body">
+  return <><button className="master-console-fab" onClick={()=>setOpen(true)}>✦ <span>Mesa do Mestre</span></button>{open&&<div className="master-console-backdrop" onClick={()=>setOpen(false)}><aside className="master-console" onClick={e=>e.stopPropagation()}><header><div><small>CONTROLE DE CAMPANHA</small><h2>Mesa do Mestre</h2></div><button onClick={()=>setOpen(false)}><Icone nome="fechar" tamanho={15} /></button></header><nav>{[['session','Sessão','✦'],['battle','Combate','⚔'],['ambience','Ambiente','🌌'],['event','Eventos','✹'],['atlas','Atlas','🌍'],['journal','Diário','🗒️']].map(x=><button key={x[0]} className={section===x[0]?'active':''} onClick={()=>setSection(x[0])}><span>{x[2]}</span>{x[1]}</button>)}</nav><div className="master-body">
     {section==='session'&&<div className="master-section"><h3>Sessão Atual</h3><label>Título<input value={draft.title} onChange={e=>setDraft(d=>({...d,title:e.target.value}))}/></label><label>Subtítulo<input value={draft.subtitle} onChange={e=>setDraft(d=>({...d,subtitle:e.target.value}))}/></label><label>Local<input value={draft.location} onChange={e=>setDraft(d=>({...d,location:e.target.value}))}/></label><label>Objetivo<textarea rows={3} value={draft.objective} onChange={e=>setDraft(d=>({...d,objective:e.target.value}))}/></label><div className="master-row"><button onClick={saveSession}>Salvar contexto</button>{session.active?<button className="danger" onClick={endSession}>Encerrar sessão</button>:<button className="primary" onClick={()=>startSession(draft)}>Iniciar sessão</button>}</div></div>}
     {section==='battle'&&<div className="master-section"><h3>Controle de Combate</h3><div className="master-status"><span className={combat?.active?'live':''}/><b>{combat?.active?`Combate ativo · Rodada ${combatState.round||1}`:'Sem combate ativo'}</b></div><label>Mapa ativo<select value={activeMap?.activeId||''} onChange={e=>setActiveMap(e.target.value)}><option value="">Nenhum mapa</option>{maps.map(m=><option key={m.id} value={m.id}>{m.nome||m.name||`Mapa ${m.id}`}</option>)}</select></label>{combat?.active&&combatState?.initiative?.length>0&&<div className="master-turn-order"><small>ORDEM DA INICIATIVA</small>{combatState.initiative.map((c,i)=><div key={c.id||i} draggable onDragStart={e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i));e.currentTarget.classList.add('dragging')}} onDragEnd={e=>e.currentTarget.classList.remove('dragging')} onDragOver={e=>{e.preventDefault();e.dataTransfer.dropEffect='move';e.currentTarget.classList.add('drag-over')}} onDragLeave={e=>e.currentTarget.classList.remove('drag-over')} onDrop={e=>{e.preventDefault();e.currentTarget.classList.remove('drag-over');const from=Number(e.dataTransfer.getData('text/plain'));if(Number.isInteger(from)&&from!==i)reorderInitiative(from,i)}} className={i===Number(combatState.turnIdx||0)?'active':''}><span>{i+1}</span><b>{c.nome||'Combatente'}</b><div><button disabled={i===0} onClick={()=>reorderInitiative(i,i-1)}>↑</button><button disabled={i===combatState.initiative.length-1} onClick={()=>reorderInitiative(i,i+1)}>↓</button></div></div>)}</div>}<div className="master-row"><button className="primary" disabled={!combat?.active} onClick={nextTurn}>Próximo turno ▶</button><button className="danger" disabled={!combat?.active} onClick={endCombat}>Encerrar combate</button></div></div>}
     {section==='ambience'&&<div className="master-section"><h3>Atmosfera do Mundo</h3><div className="atmosphere-grid">{Object.entries(ATMOSPHERES).map(([key,a])=><button key={key} onClick={()=>setAtmosphere(key)} style={{'--c':a.accent}}>{a.icon}<span>{a.label}</span></button>)}</div><h3>Soundscape</h3><div className="preset-grid">{Object.entries(SOUNDSCAPE_PRESETS).map(([key,p])=><button key={key} className={soundscape.preset===key?'active':''} onClick={()=>applySoundscapePreset(key)}>{p.icon}<span>{p.label}</span></button>)}</div>{[['rain','Chuva','🌧️'],['wind','Vento','🌬️'],['fire','Fogueira','🔥'],['whispers','Sussurros','〰'],['hum','Cosmum','◉']].map(([key,label,icon])=><label className="sound-slider" key={key}><span>{icon} {label}</span><input type="range" min="0" max="100" value={Number(soundscape[key]||0)} onChange={e=>setSoundscape({[key]:Number(e.target.value),preset:'custom',label:'Personalizado'})}/><b>{Number(soundscape[key]||0)}%</b></label>)}</div>}
