@@ -239,8 +239,25 @@ service cloud.firestore {
     // com a conta aberta poderia encher a cota diária da mesa com documentos
     // enormes até o banco parar de responder para todo mundo. 400 KiB é folga
     // de sobra para uma ficha com retrato e aperta a porta do abuso.
+    // CORREÇÃO: o Firestore NÃO sabe medir bytes de documento nas regras.
+    //
+    // `request.resource.size()` não existe aqui. `request.resource.size`
+    // (sem parênteses) é das regras do STORAGE, onde mede o arquivo
+    // enviado. No Firestore existe `.size()` em mapa (nº de chaves) e em
+    // texto (nº de caracteres) — nada que devolva o peso do documento.
+    //
+    // Enquanto esta linha esteve errada, toda escrita guardada por ela
+    // podia ser recusada na avaliação: o `c__*` de todas as mesas
+    // escopadas, a cena de coleta, a cena de pressão e — o que dói — a
+    // própria chave de contas em governanca/{mesa}.
+    //
+    // O limite de chaves não substitui o de bytes, e não finjo que
+    // substitui: ele barra o documento inchado de campos, não o campo
+    // único gigante. Onde mora imagem, quem aperta de verdade é o
+    // fatiamento das coleções *_chunks, e o Firestore recusa sozinho
+    // acima de 1 MiB.
     function tamanhoRazoavel() {
-      return request.resource == null || request.resource.size() < 400 * 1024;
+      return request.resource == null || request.resource.data.size() < 200;
     }
 
     // COLEÇÕES DE ACESSO SELETIVO

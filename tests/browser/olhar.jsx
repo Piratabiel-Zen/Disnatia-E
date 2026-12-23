@@ -8,11 +8,27 @@
 */
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+/* A MESMA PILHA DE FOLHAS DO App.jsx, NA MESMA ORDEM.
+   A bancada carregava cinco das quinze, e isso mentia duas vezes: a
+   `livro.css` ficava de fora (a página do Livro media margem 0 e o título
+   encostava no canto) e a `sem-roxo-fora-da-dinastia.css` também (o roxo de
+   Cosmum aparecia em mesa que não é a dele). Folha que falta não dá erro:
+   dá número errado em silêncio. */
 import '../../src/styles/global.css';
-import '../../src/experience/experience.css';
-import '../../src/experience/site-polish.css';
-import '../../src/experience/mobile-player-polish.css';
 import '../../src/styles/identidade-da-mesa.css';
+import '../../src/styles/troca-de-tela.css';
+import '../../src/styles/livro.css';
+import '../../src/experience/experience.css';
+import '../../src/experience/access.css';
+import '../../src/experience/realtime.css';
+import '../../src/experience/golpes.css';
+import '../../src/experience/cosmic-living-background.css';
+import '../../src/experience/site-polish.css';
+import '../../src/experience/atmosferas-de-mesa.css';
+import '../../src/experience/sem-roxo-fora-da-dinastia.css';
+import '../../src/adventure/adventure.css';
+import '../../src/experience/mobile-player-polish.css';
+import '../../src/experience/mobile-menos-e-mais.css';
 import { CAMPAIGN_THEMES } from '../../src/core/temas.mjs';
 
 const params = new URLSearchParams(location.search);
@@ -59,10 +75,23 @@ const qual = params.get('pagina') || 'cronicas';
 (async () => {
   const mod = await (PAGINAS[qual] || PAGINAS.cronicas)();
   const Pagina = mod.default;
+  /* A MESMA CASCA DO AuthenticatedSession, em classes.
+     Sem ela, `.adventure-shell` e `.page-stage-<aba>` não existem e toda
+     regra de casca por mesa (mortalha-casca.css, adventure.css) fica muda.
+     A barra do topo e o trilho da esquerda NÃO entram: são componentes, não
+     folha, e o que se mede aqui é a página. */
   createRoot(document.getElementById('root')).render(
-    <main style={{ minHeight: '100vh' }}>
-      <Pagina masterMode={mestre} access={{ role: mestre ? 'master' : 'player', sheetId: 'necro' }} playerSheetId="necro" />
-    </main>,
+    <div className={`adventure-shell access-${mestre ? 'master' : 'player'} realtime-sync-enabled`}>
+      <div className="immersive-stage">
+        <main className="immersive-content" style={{ minHeight: '100vh' }}>
+          <div className={`page-stage page-stage-${qual}`}>
+            <div className="tela-assenta">
+              <Pagina masterMode={mestre} access={{ role: mestre ? 'master' : 'player', sheetId: 'necro' }} playerSheetId="necro" />
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>,
   );
   window.__prontoParaOlhar = true;
 })();

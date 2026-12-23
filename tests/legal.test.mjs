@@ -104,7 +104,23 @@ test('as regras limitam o tamanho do que se grava numa mesa', () => {
   // Sem teto, uma conta aberta enche a cota diária da mesa até o banco parar
   // de responder para todo mundo.
   assert.match(regras, /function tamanhoRazoavel\(\)/);
-  assert.match(regras, /request\.resource\.size\(\) < 400 \* 1024/);
+  /*
+    ESTE TESTE JÁ FALHOU NO SEU PROPÓSITO.
+
+    Ele fixava a string `request.resource.size() < 400 * 1024` e passava
+    feliz enquanto a regra chamava um método que não existe no Firestore
+    — `request.resource.size()` é das regras do Storage. Fixar a FORMA
+    da linha nunca poderia pegar isso. Agora guarda a garantia: a chamada
+    inválida não pode voltar, e o teto tem de continuar aplicado.
+  */
+  /* Sem os comentários: o comentário que EXPLICA a chamada errada cita a
+     chamada errada, e a primeira versão desta asserção reprovou por
+     causa da própria explicação. */
+  const soRegra = regras.replace(/\/\/[^\n]*/g, '');
+  assert.ok(!/request\.resource\.size\s*\(/.test(soRegra),
+    'request.resource.size() é do Storage: no Firestore a avaliação falha e a escrita é recusada');
+  assert.match(regras, /request\.resource\.data\.size\(\) < \d+/,
+    'o teto anti-abuso precisa continuar existindo, mesmo medindo chaves e não bytes');
   assert.match(regras, /allow write: if daMesaComum\(colecao\) && membro\(idNaColecao\(colecao\)\) && tamanhoRazoavel\(\)/);
   /* E o teto também vale nas coleções de acesso seletivo, que ficam de
      fora da regra geral: é justamente nelas que moram as imagens.
