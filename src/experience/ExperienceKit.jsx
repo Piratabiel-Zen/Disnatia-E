@@ -1,5 +1,6 @@
 import {characterMaxVigor} from '../adventure/characterResources.mjs';
 import Icone from '../core/Icone.jsx';
+import BotaoSegurarParaExcluir from '../core/BotaoSegurarParaExcluir.jsx';
 import { onSnapshot } from '../adventure/sharedSnapshot';
 import { createLiveEventGate } from '../adventure/liveEventGate.mjs';
 import {
@@ -1135,7 +1136,12 @@ function AtlasDiscoveryPanel(){
           </div>:<>
             <span>{item.status==='visitado'?'✦':item.status==='descoberto'?'◇':'?'}</span>
             <div className="atlas-entry-copy"><b>{item.name}</b><small>{labelStatus(item.status)}</small>{item.note&&<p>{item.note}</p>}</div>
-            {masterMode&&<div className="atlas-entry-actions"><button onClick={()=>startEdit(item)} title="Editar registro" aria-label="Editar registro">✎</button><button className="danger" onClick={()=>removeEntry(item)} title="Excluir registro" aria-label="Excluir registro">✕</button></div>}
+            {/* O `✕` daqui ficava a quatro pixels do `✕` do lápis e a um
+                toque de apagar o registro. Virou lixeira com rótulo. O
+                `window.confirm` dentro de `removeEntry` continua no lugar:
+                com o segurar de 1,2s ele virou redundante, mas tirar uma
+                confirmação é decisão do Gabriel, não minha. */}
+            {masterMode&&<div className="atlas-entry-actions"><button onClick={()=>startEdit(item)} title="Editar registro" aria-label="Editar registro">✎</button><BotaoSegurarParaExcluir compacto rotulo="Apagar" titulo="Apagar este registro de exploração — segure para confirmar" aoExcluir={()=>removeEntry(item)}/></div>}
           </>}
         </article>;
       }):<div className="empty-state">Nenhum local registrado ainda.</div>}</div>

@@ -8,6 +8,7 @@ import { compressImage } from "../../core/media";
 import { MILESTONES,ENTITIES_DATA,ARTEFATOS_DATA,getArtifactPowers,ArtifactGlyph } from "../../data/gameData";
 import { col, docIn } from '../../core/campaign';
 import { patchAoInscrever, patchAoRemover, formularioVazio } from './habilidadesDeArtefato.mjs';
+import BotaoSegurarParaExcluir from '../../core/BotaoSegurarParaExcluir.jsx';
 import PrologueSection from '../prologue/ProloguePage';
 import '../../styles/livro-ancestral.css';
 
@@ -87,7 +88,9 @@ function LivroImageGallery({ scope, masterMode, compact=false }) {
           <img src={item.img} alt={item.nome||'Ilustração do Livro'} loading="lazy" decoding="async" />
           <span>Ampliar</span>
         </button>
-        {masterMode&&<button className="livro-hq-remove" onClick={()=>remove(item.id)} title="Remover imagem">✕</button>}
+        {/* Era um `✕` no canto da miniatura, do lado do `✕` que fecha o
+            visualizador. Um toque errado apagava a ilustração do banco. */}
+        {masterMode&&<BotaoSegurarParaExcluir className="livro-hq-remove" compacto rotulo="Apagar" titulo="Apagar esta imagem — segure para confirmar" aoExcluir={()=>remove(item.id)}/>}
       </div>)}
     </div>}
     {masterMode&&<label className="livro-hq-upload">
@@ -285,7 +288,10 @@ function MasterPagesBook({masterMode}){
               <div style={{fontSize:11,color:'#5A5070',marginTop:2,fontFamily:'Cinzel,serif',letterSpacing:'0.03em'}}>📅 {page.dataAquisicao}</div>
             </div>
             <div style={{display:'flex',gap:7}}>
-              {masterMode&&<button onClick={e=>{e.stopPropagation();del(page.id);}} style={{background:'rgba(232,25,60,0.09)',border:'1px solid rgba(232,25,60,0.22)',color:'#E8193C',borderRadius:5,cursor:'pointer',padding:'3px 8px',fontSize:11}}>✕</button>}
+              {/* A linha inteira abre e fecha ao ser clicada; o botão para o
+                  clique antes dele subir, senão apagar também abriria o
+                  acordeão da página que acabou de sumir. */}
+              {masterMode&&<BotaoSegurarParaExcluir compacto rotulo="Apagar página" aoExcluir={()=>del(page.id)}/>}
               <span style={{color:'rgba(168,85,247,0.4)',fontSize:11,transform:open===page.id?'rotate(90deg)':'none',transition:'transform 0.3s',display:'flex',alignItems:'center'}}>▶</span>
             </div>
           </div>

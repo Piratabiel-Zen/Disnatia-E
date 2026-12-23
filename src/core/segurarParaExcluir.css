@@ -1,0 +1,188 @@
+/*
+  SEGURAR PARA EXCLUIR: A GARRAFA ENCHENDO
+
+  ───────────────────────────────────────────────────────────────────
+  POR QUE scaleY E NÃO height
+  ───────────────────────────────────────────────────────────────────
+
+  O vermelho sobe com `transform: scaleY()` num pseudo-elemento atrás do
+  conteúdo, com a origem no pé. Animar `height` daria exatamente o mesmo
+  desenho e custaria LAYOUT a cada quadro, durante 1,2 segundo, num botão
+  que pode estar dentro de uma lista de vinte linhas. `scaleY` com origem
+  no pé é composição pura: a GPU faz de graça.
+
+  A área animada é minúscula de propósito — o botão, não a linha, não o
+  painel. Área é o que trava celular, não a contagem de animações.
+
+  O conteúdo não estica junto porque ele está ACIMA do pseudo-elemento, e
+  só o pseudo-elemento é escalado em Y. O botão inteiro cresce 4,5% num
+  `scale` uniforme, que é outra coisa: isso é o botão respondendo ao dedo.
+*/
+
+.segurar-excluir {
+  position: relative;
+  overflow: hidden;
+  /* `isolation` prende o `z-index:-1` do ::before a este botão. Sem ela o
+     pseudo-elemento desce para trás do painel inteiro e some. */
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 8px;
+  border: 1px solid rgba(232, 25, 60, 0.55);
+  background: rgba(232, 25, 60, 0.1);
+  color: #f0e2e6;
+  font-family: Cinzel, serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  cursor: pointer;
+  /* Sem isto o navegador rola a página em vez de deixar o dedo parado, e
+     o enchimento é cancelado por `pointercancel` no primeiro milímetro. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    transform 0.14s cubic-bezier(0.22, 0.9, 0.3, 1),
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.segurar-excluir::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgba(240, 70, 98, 1) 0%,
+    rgba(232, 25, 60, 1) 42%,
+    rgba(90, 10, 24, 1) 100%
+  );
+  transform-origin: 50% 100%;
+  transform: scaleY(0);
+  transition: transform var(--drenar, 0.18s) cubic-bezier(0.3, 0, 0.6, 1);
+}
+
+/* O dedo está lá: o botão cresce e a borda acende. */
+.segurar-excluir[data-enchendo='sim'] {
+  transform: scale(1.045);
+  border-color: rgba(232, 25, 60, 1);
+  box-shadow:
+    0 0 0 1px rgba(232, 25, 60, 0.4),
+    0 6px 20px rgba(232, 25, 60, 0.28);
+}
+
+/* A subida é LINEAR de propósito. Uma curva faria o vermelho acelerar ou
+   frear, e quem está segurando leria isso como "quase lá" na hora errada:
+   a barra tem de contar o tempo honestamente, porque ela É o tempo. */
+.segurar-excluir[data-enchendo='sim']::before {
+  transform: scaleY(1);
+  transition: transform var(--tempo, 1200ms) linear;
+}
+
+/*
+  ENCHEU: UM ASSENTAR CURTO
+
+  1,045 → 0,97 → nada. O botão já está esticado quando a barra fecha; sem
+  este recuo o dedo solta no escuro e fica sem saber se chegou ao fim.
+  Direção importa: ele AFUNDA e volta, como coisa que encostou no fundo —
+  um pulo para fora leria como "abriu", que é o contrário do que houve.
+
+  O quadro final é `transform: none`, nunca `scale(1)`. Transform diferente
+  de `none` faz do botão o bloco de referência de todo `position: fixed`
+  dentro dele, e o defeito aparece longe: num modal junto da borda, ou ao
+  rolar a página. Aqui não há `both`, então o quadro final nem fica — mas
+  escrever `scale(1)` ensinaria o hábito errado para a próxima cópia.
+*/
+.segurar-excluir[data-feito='sim'] {
+  animation: segurarExcluirAssentou 0.34s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+@keyframes segurarExcluirAssentou {
+  0% { transform: scale(1.045); }
+  38% { transform: scale(0.97); }
+  100% { transform: none; }
+}
+
+.segurar-excluir:focus-visible {
+  outline: 2px solid #58d9ff;
+  outline-offset: 2px;
+}
+
+.segurar-excluir[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.segurar-excluir .icone {
+  flex: none;
+}
+
+/* O rótulo fica ACIMA do enchimento. Sem `position` ele herdaria o
+   empilhamento do pai e o vermelho passaria por cima da palavra. */
+.segurar-excluir-rotulo {
+  position: relative;
+}
+
+/*
+  A VARIANTE APERTADA
+
+  A densidade das fichas é sagrada, e um `min-height: 44px` dentro de uma
+  lista de vinte faixas de som inflaria a lista inteira. Em linha apertada
+  o botão é menor — mas continua com ícone E palavra, porque o ponto desta
+  mudança é justamente nunca mais parecer o `✕` que fecha painel.
+*/
+.segurar-excluir[data-tamanho='compacto'] {
+  min-height: 30px;
+  padding: 0 10px;
+  gap: 5px;
+  border-radius: 6px;
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
+}
+
+/*
+  ─────────────────────────────────────────────────────────────────
+  MOVIMENTO REDUZIDO
+  ─────────────────────────────────────────────────────────────────
+
+  Não expande e não enche: fica vermelho fraco enquanto o dedo está lá. O
+  TEMPO É O MESMO, 1,2 segundo — quem pediu menos movimento continua
+  protegido, e continua sabendo que está segurando alguma coisa.
+
+  `html[data-motion="reduced"]`, nunca `prefers-reduced-motion`: a escolha
+  é do jogador dentro do site, não do sistema operacional.
+
+  Contagem de especificidade, que neste projeto já mordeu quatro vezes:
+  a regra que LIGA é `.segurar-excluir[data-enchendo='sim']::before`, que
+  vale (0,2,1). A que PARA repete o caminho inteiro e acrescenta o
+  `html[data-motion]`, chegando a (0,3,2). Vence.
+*/
+html[data-motion='reduced'] .segurar-excluir {
+  transition: border-color 0.14s ease;
+}
+
+html[data-motion='reduced'] .segurar-excluir[data-enchendo='sim'] {
+  transform: none;
+  box-shadow: none;
+}
+
+html[data-motion='reduced'] .segurar-excluir[data-enchendo='sim']::before {
+  transition: none;
+  transform: scaleY(1);
+  opacity: 0.45;
+}
+
+/* `animation: none` sozinho é armadilha neste projeto: com `both` o
+   elemento congelaria no PRIMEIRO quadro, que costuma ser opacidade 0, e
+   o botão sumiria. Esta animação não usa `both`, mas o `opacity: 1` vai
+   junto assim mesmo — é barato e fecha a porta. */
+html[data-motion='reduced'] .segurar-excluir[data-feito='sim'] {
+  animation: none;
+  transform: none;
+  opacity: 1;
+}

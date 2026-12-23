@@ -1,5 +1,6 @@
 import CodexCard from '../../experience/CodexCard';
 import Icone from '../../core/Icone.jsx';
+import BotaoSegurarParaExcluir from '../../core/BotaoSegurarParaExcluir.jsx';
 import { createPortal } from 'react-dom';
 import { onSnapshot } from '../../adventure/sharedSnapshot';
 import { useEffect,useRef,useState } from "react";
@@ -41,7 +42,9 @@ function NPCCard({ npc, onChange, onDelete, masterMode }) {
             ? <textarea value={npc.descricao||''} onChange={e=>f('descricao',e.target.value)} placeholder="Descreva a aparência, personalidade e papel na história..." rows={7} style={{width:'100%',resize:'vertical',lineHeight:1.8}}/>
             : <div style={{fontSize:14,color:'#A99AAD',lineHeight:1.85,whiteSpace:'pre-wrap',background:'rgba(255,255,255,0.018)',padding:'13px 14px',borderRadius:8,border:'1px solid rgba(168,85,247,0.1)'}}>{npc.descricao||'Nenhuma descrição disponível.'}</div>}
         </div>
-        {masterMode&&<div style={{display:'flex',justifyContent:'flex-end',marginTop:16}}><button onClick={onDelete} style={{background:'rgba(232,25,60,0.08)',border:'1px solid rgba(232,25,60,0.28)',color:'#E8193C',borderRadius:6,cursor:'pointer',padding:'6px 14px',fontSize:11,fontFamily:'Cinzel,serif'}}>✕ Remover</button></div>}
+        {/* Mesmo caso do bestiário: `✕ Remover` apagava o NPC do banco sem
+            nenhuma pergunta, logo abaixo do `✕` que fecha a ficha. */}
+        {masterMode&&<div style={{display:'flex',justifyContent:'flex-end',marginTop:16}}><BotaoSegurarParaExcluir rotulo="Apagar personagem" aoExcluir={onDelete}/></div>}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import CodexCard from '../../experience/CodexCard';
 import Icone from '../../core/Icone.jsx';
+import BotaoSegurarParaExcluir from '../../core/BotaoSegurarParaExcluir.jsx';
 import { createPortal } from 'react-dom';
 import { onSnapshot } from '../../adventure/sharedSnapshot';
 import { useEffect,useRef,useState } from "react";
@@ -47,7 +48,9 @@ function BestiarioCard({ item, onChange, onDelete, masterMode }) {
             <label style={{fontSize:10,letterSpacing:'0.3em',color:corBase,fontFamily:'Cinzel,serif',display:'block',marginBottom:5,textTransform:'uppercase'}}>Ameaça</label>
             {masterMode?<select value={item.nivelAmeaca} onChange={e=>f('nivelAmeaca',e.target.value)} style={{width:'100%',color:corBase,fontWeight:'bold'}}><option value="Baixo">Baixo</option><option value="Médio">Médio</option><option value="Alto">Alto</option><option value="Supremo">Supremo</option><option value="Catastrófico">Catastrófico</option></select>:<div style={{fontSize:14,color:corBase,fontWeight:'bold',fontFamily:'Cinzel,serif'}}>{item.nivelAmeaca}</div>}
           </div>
-          {masterMode&&<button onClick={onDelete} style={{background:'rgba(232,25,60,0.1)',border:'1px solid rgba(232,25,60,0.3)',color:'#E8193C',borderRadius:6,cursor:'pointer',padding:'6px 11px',fontSize:12}}>✕ Excluir</button>}
+          {/* Tinha rótulo, mas o `✕` na frente era o mesmo glifo do botão que
+              fecha a carta — e apagava a criatura do banco num toque. */}
+          {masterMode&&<BotaoSegurarParaExcluir rotulo="Apagar criatura" aoExcluir={onDelete}/>}
         </div>
         <div>
           <label style={{fontSize:10,letterSpacing:'0.3em',color:'#5A5070',fontFamily:'Cinzel,serif',display:'block',marginBottom:5,textTransform:'uppercase'}}>Descrição & Comportamento</label>

@@ -68,7 +68,13 @@ html[data-motion="reduced"] .livro-tab,html[data-motion="reduced"] .livro-arrow{
 .livro-hq-open img{display:block;width:100%;height:118px;object-fit:cover;image-rendering:auto;transition:transform .25s ease,filter .25s ease}
 .livro-hq-open:hover img{transform:scale(1.025);filter:brightness(1.04)}
 .livro-hq-open span{position:absolute;right:6px;bottom:6px;padding:4px 7px;border-radius:99px;background:rgba(8,5,4,.74);color:#ead9b0;font:700 8px 'Cinzel',serif;letter-spacing:.08em}
-.livro-hq-remove{position:absolute;top:6px;right:6px;z-index:2;width:25px;height:25px;border-radius:50%;border:1px solid rgba(232,25,60,.42);background:rgba(33,6,9,.88);color:#ff7a8f;cursor:pointer}
+/* Era uma bolinha de 25px com um `✕` dentro — igualzinha ao `✕` que fecha o
+   visualizador da imagem, e a dois dedos de distância dele. Agora é lixeira
+   com rótulo, e só apaga se for segurada. O seletor leva a classe do pai
+   para vencer `.segurar-excluir` sem depender da ordem dos imports: as duas
+   valem (0,1,0) sozinhas, e já foi a especificidade que mordeu este
+   projeto quatro vezes. */
+.livro-hq-thumb .livro-hq-remove{position:absolute;top:6px;right:6px;z-index:2;width:auto;height:auto;border-radius:6px;background:rgba(33,6,9,.9)}
 .livro-hq-upload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin-top:10px;padding:11px 12px;border:1px dashed rgba(91,55,24,.38);border-radius:9px;background:rgba(255,244,207,.09);color:#563727;cursor:pointer;text-align:center}
 .livro-hq-upload input{display:none}
 .livro-hq-upload span{font:700 10px 'Cinzel',serif;letter-spacing:.08em}

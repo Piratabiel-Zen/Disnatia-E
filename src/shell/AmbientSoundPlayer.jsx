@@ -1,5 +1,6 @@
 import { onSnapshot } from '../adventure/sharedSnapshot';
 import Icone from '../core/Icone.jsx';
+import BotaoSegurarParaExcluir from '../core/BotaoSegurarParaExcluir.jsx';
 import { useEffect,useRef,useState } from "react";
 import { createPortal } from "react-dom";
 import { doc,getDocFromServer,runTransaction,setDoc } from "firebase/firestore";
@@ -391,7 +392,10 @@ export default function AmbientSoundPlayer({ masterMode, immersive = false }) {
                   <button onClick={() => playTrack(track, trackCategory)} title="Tocar para todos" style={{ background:'none', border:'none', color: isCurrent ? catColor : '#8A7A6A', cursor:'pointer', fontSize:17, flexShrink:0 }}>{isCurrent ? '▶' : '▷'}</button>
                   <span style={{ flex:1, fontSize:13, color: isCurrent ? catColor : '#C8B8A0', fontFamily:'Cinzel,serif', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{track.nome}</span>
                   {activeCategory===ALL_CATEGORY.id&&<small style={{fontSize:9,color:catColor}}>{SOUND_CATEGORIES.find(category=>category.id===trackCategory)?.label}</small>}
-                  <button onClick={() => deleteTrack(trackCategory, track.id)} style={{ background:'none', border:'none', color:'rgba(232,25,60,0.5)', cursor:'pointer', fontSize:13, flexShrink:0, padding:4 }}>✕</button>
+                  {/* `compacto` porque a lista de faixas é densa: a densidade
+                      das fichas e dos painéis é intocável, e um botão de 44px
+                      por linha incharia o tocador inteiro. */}
+                  <BotaoSegurarParaExcluir compacto rotulo="Apagar" titulo={`Apagar "${track.nome}" — segure para confirmar`} aoExcluir={() => deleteTrack(trackCategory, track.id)}/>
                 </div>
               );
             })}
