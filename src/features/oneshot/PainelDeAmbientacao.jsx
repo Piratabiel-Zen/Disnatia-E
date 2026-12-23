@@ -17,6 +17,7 @@
  * gerador, e ele precisa acertar sem olhar.
  */
 import React from 'react';
+import Icone from '../../core/Icone.jsx';
 import {
   TIPOS, TAMANHO, FORCA, AJUSTE, LIMITE_POR_MAPA,
   tipoDe, ehLuz, pecasDoMapa, cabeMais, ajusteDoMapa,
@@ -40,7 +41,7 @@ export default function PainelDeAmbientacao({
       <header className="pamb-topo">
         <h4>Ambientação</h4>
         <span className="pamb-conta">{noMapa.length}/{LIMITE_POR_MAPA}</span>
-        <button type="button" className="pamb-fechar" onClick={aoFechar} aria-label="Fechar">✕</button>
+        <button type="button" className="pamb-fechar" onClick={aoFechar} aria-label="Fechar"><Icone nome="fechar" tamanho={15} /></button>
       </header>
 
       {peca ? (

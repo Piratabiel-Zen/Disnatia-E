@@ -937,7 +937,7 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
       onChange(updated);
       const color = SHEET_COLORS[sheet.classe] || '#A855F7';
       setLevelUpData({ nome: sheet.nome || 'Personagem', nivel: clamped, color });
-      pushToast(`${sheet.nome || 'Personagem'} subiu para Nível ${clamped}!`, '⬆️', color);
+      pushToast(`${sheet.nome || 'Personagem'} subiu para Nível ${clamped}!`, 'marca', color);
     } else {
       f('nivel', clamped);
     }
@@ -1312,7 +1312,7 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
       onChange(updated);
       const color=SHEET_COLORS[sheet.classe]||'#A855F7';
       setLevelUpData({nome:sheet.nome||'Personagem',nivel:clamped,color});
-      pushToast(`${sheet.nome||'Personagem'} subiu para Nível ${clamped}!`,'⬆️',color);
+      pushToast(`${sheet.nome||'Personagem'} subiu para Nível ${clamped}!`,'marca',color);
     } else { f('nivel',clamped); }
   };
 

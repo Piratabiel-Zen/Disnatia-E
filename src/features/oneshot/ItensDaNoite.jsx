@@ -40,6 +40,7 @@
  * o que estava mirando.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Icone from '../../core/Icone.jsx';
 import { setDoc } from 'firebase/firestore';
 import { docIn } from '../../core/campaign';
 import { observarLiberados } from '../acesso/observarLiberados';
@@ -327,7 +328,7 @@ export default function ItensDaNoite({
               Recolher todos
             </button>
           )}
-          <button type="button" className="itn-fechar" onClick={aoFechar} aria-label="Fechar">✕</button>
+          <button type="button" className="itn-fechar" onClick={aoFechar} aria-label="Fechar"><Icone nome="fechar" tamanho={15} /></button>
         </header>
 
         {!bolsa.length ? (

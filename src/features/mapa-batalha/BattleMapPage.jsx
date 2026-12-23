@@ -1770,7 +1770,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     const normalized=next.map((map,index)=>({...map,order:index+1}));
     setMaps(normalized);
     try{await Promise.all(normalized.map(map=>setDoc(docIn('battlemaps',String(map.id)),{order:map.order},{merge:true})));}
-    catch(error){console.error('Erro ao reordenar mapas:',error);pushToast('Não foi possível salvar a nova ordem dos mapas.','⚠️','#E8A020');}
+    catch(error){console.error('Erro ao reordenar mapas:',error);pushToast('Não foi possível salvar a nova ordem dos mapas.','aviso','#E8A020');}
   };
 
   const splitBattleMapOriginal = (dataUrl, chunkSize = TAMANHO_DO_CHUNK) => {
@@ -1830,7 +1830,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     if (!existente) await setDoc(docIn('battlemap_tokens', id), { tokens: [] });
     setEditingId(id);
     setShowReadyMaps(false);
-    pushToast(`${pronto.nome} ${existente ? 'atualizado' : 'adicionado'} aos mapas.`, '🗺', '#4ADE80');
+    pushToast(`${pronto.nome} ${existente ? 'atualizado' : 'adicionado'} aos mapas.`, 'local', '#4ADE80');
   };
 
   const deleteMap = async (id) => {
@@ -1878,7 +1878,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
       O documento ja gravado continua no banco. Nada sai do Firebase.
     */
     try { await activeWrite; } catch (error) { console.error('Erro ao ativar mapa:', error); return; }
-    pushToast('Mapa liberado para os jogadores!', '🗡️', '#E8193C');
+    pushToast('Mapa liberado para os jogadores!', 'combate', '#E8193C');
   };
   const deactivateMap = async () => {
     try {
@@ -1898,7 +1898,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
       // Aproximadamente 18 MB de arquivo binário em Data URL. Acima disso, o custo de
       // memória e sincronização no navegador fica alto demais para uma mesa ao vivo.
       if (original.length > 24000000) {
-        pushToast('Imagem acima de 18 MB. Use um arquivo menor para preservar 100% da qualidade.', '⚠', '#EAB308');
+        pushToast('Imagem acima de 18 MB. Use um arquivo menor para preservar 100% da qualidade.', 'aviso', '#EAB308');
         return;
       }
       const uploadId = `bm_${mapId}_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
@@ -1908,7 +1908,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
         delete next[mapId];
         return next;
       });
-      pushToast('Salvando mapa na qualidade original…', '✦', '#A855F7');
+      pushToast('Salvando mapa na qualidade original…', 'marca', '#A855F7');
       try {
         const preview = await makeBattleMapPreview(original);
         // Lotes pequenos, um commit por lote: um `setDoc` por pedaço eram até
@@ -1940,12 +1940,12 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
         if (oldUploadId && oldUploadId !== uploadId && oldChunkCount) {
           await deleteBattleMapChunks(oldUploadId, oldChunkCount);
         }
-        pushToast('Mapa salvo sem perda da qualidade original.', '✦', '#4ADE80');
+        pushToast('Mapa salvo sem perda da qualidade original.', 'marca', '#4ADE80');
       } catch (err) {
         console.error('Erro ao preservar imagem original do mapa:', err);
         await deleteBattleMapChunks(uploadId, chunks.length).catch(() => {});
         setOriginalMapImages(prev => { const next = { ...prev }; delete next[mapId]; return next; });
-        pushToast('Não foi possível salvar a imagem original. Tente novamente.', '⚠', '#E8193C');
+        pushToast('Não foi possível salvar a imagem original. Tente novamente.', 'aviso', '#E8193C');
       }
     };
     reader.readAsDataURL(file); e.target.value = '';
@@ -1965,7 +1965,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     if (!formNome.trim() || !formFoto) return;
     const id=String(Date.now());
     await setDoc(docIn('battlemap_token_library',id),{nome:formNome.trim(),foto:formFoto,tipo:formTipo,size:70,sheetId:formSheetId||'',controllerSheetId:formControllerSheetId||formSheetId||'',enemyId:formEnemyId||'',createdAt:Date.now()});
-    pushToast('Token salvo na biblioteca','📚','#A855F7');
+    pushToast('Token salvo na biblioteca','pergaminho','#A855F7');
   };
   const addLibraryToken = async (tpl) => {
     if (!currentMap) return;
@@ -2089,7 +2089,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     const element=e.currentTarget,parent=element.parentElement||element,pointerId=e.pointerId;
     let down=true;const ended=()=>{down=false};window.addEventListener('pointerup',ended,{once:true});window.addEventListener('pointercancel',ended,{once:true});
     claimRef.current=true;
-    try{if(!await acquireControl(currentMap.id,token.id))return;if(!down||!mountedMapRef.current||String(mapId)!==mapIdentityRef.current){await releaseControl();return;}}catch(error){pushToast('Não foi possível controlar o token.','\u26A0','#E8A020');return;}finally{claimRef.current=false;window.removeEventListener('pointerup',ended);window.removeEventListener('pointercancel',ended);}
+    try{if(!await acquireControl(currentMap.id,token.id))return;if(!down||!mountedMapRef.current||String(mapId)!==mapIdentityRef.current){await releaseControl();return;}}catch(error){pushToast('Não foi possível controlar o token.','aviso','#E8A020');return;}finally{claimRef.current=false;window.removeEventListener('pointerup',ended);window.removeEventListener('pointercancel',ended);}
     rotationPointerRef.current = {
       tokenId: token.id,
       element: parent,
@@ -2133,7 +2133,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     setMapTokens(prev => ({ ...prev, [mapId]: tokens }));
     writeLiveTokens(mapId, [], true, [String(id)]).catch(error => {
       console.error('Erro ao excluir token:', error);
-      pushToast('Não foi possível excluir o token. Tente novamente.', '\u26A0', '#E8193C');
+      pushToast('Não foi possível excluir o token. Tente novamente.', 'aviso', '#E8193C');
     });
     if (String(selectedId) === String(id)) setSelectedId(null);
     setSelectedTokenIds(previous=>previous.filter(tokenId=>String(tokenId)!==String(id)));
@@ -2321,7 +2321,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
           if (rejected.length) rejected.forEach(result => console.error('Falha em persistência do token:', result.reason));
           releaseControl();
           if (rejected.length === results.length && results.length) {
-            pushToast('Não foi possível salvar a posição do token. Verifique a conexão.', '⚠️', '#F59E0B');
+            pushToast('Não foi possível salvar a posição do token. Verifique a conexão.', 'aviso', '#F59E0B');
           }
         });
       }
@@ -2731,7 +2731,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
         })()}
         {currentMap&&<div role="group" aria-label="Seleção múltipla de tokens" style={{display:'inline-flex',alignItems:'center',gap:5,marginLeft:'auto'}}>
           <button type="button" aria-pressed={multiSelectMode} title="Ative e arraste sobre uma área vazia do mapa para selecionar os tokens; depois arraste um token selecionado para mover o grupo" onClick={()=>{setMarquee(null);marqueeStartRef.current=null;setMultiSelectMode(value=>!value);}} style={{padding:'5px 9px',borderRadius:7,border:`1px solid ${multiSelectMode?'rgba(168,85,247,.65)':'rgba(255,255,255,.12)'}`,background:multiSelectMode?'rgba(168,85,247,.18)':'rgba(4,6,15,.55)',color:multiSelectMode?'#D8B7F3':'#9A8AA8',cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:9}}>{multiSelectMode?'▰ Arraste no mapa':'▧ Selecionar vários'}{selectedTokenIds.length?` · ${selectedTokenIds.length}`:''}</button>
-          {selectedTokenIds.length>0&&<button type="button" aria-label="Limpar seleção de tokens" title="Limpar seleção" onClick={()=>{setSelectedTokenIds([]);setSelectedId(null);}} style={{padding:'5px 7px',borderRadius:7,border:'1px solid rgba(255,255,255,.1)',background:'rgba(4,6,15,.55)',color:'#80748c',cursor:'pointer',fontSize:10}}>×</button>}
+          {selectedTokenIds.length>0&&<button type="button" aria-label="Limpar seleção de tokens" title="Limpar seleção" onClick={()=>{setSelectedTokenIds([]);setSelectedId(null);}} style={{padding:'5px 7px',borderRadius:7,border:'1px solid rgba(255,255,255,.1)',background:'rgba(4,6,15,.55)',color:'#80748c',cursor:'pointer',fontSize:10}}><Icone nome="fechar" tamanho={15} /></button>}
         </div>}
         {masterMode && currentMap?.img && !mapScreen.expanded && <button type="button" className="battlemap-screen-button in-heading" aria-pressed={false} onClick={mapScreen.toggle}>Preencher tela completa</button>}
       </div>
@@ -3636,7 +3636,7 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
                   {selectedToken.foto && <img src={selectedToken.foto} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} loading="lazy" decoding="async" />}
                 </div>
                 <input value={selectedToken.nome} onChange={e => updateToken(selectedToken.id, { nome: e.target.value })} style={{ flex: 1, fontFamily: 'Cinzel,serif', fontSize: 12 }} />
-                <button onClick={() => {setSelectedId(null);setSelectedTokenIds([]);}} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: '#5A5070', borderRadius: 5, cursor: 'pointer', padding: '3px 8px', fontSize: 11 }}>✕</button>
+                <button onClick={() => {setSelectedId(null);setSelectedTokenIds([]);}} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: '#5A5070', borderRadius: 5, cursor: 'pointer', padding: '3px 8px', fontSize: 11 }}><Icone nome="fechar" tamanho={15} /></button>
               </div>
               <label className="mapa-campo" style={{marginBottom:10}}>Ficha de referência<select value={selectedToken.enemyId?`enemy:${selectedToken.enemyId}`:(selectedToken.sheetId?`sheet:${selectedToken.sheetId}`:'')} onChange={e=>{const raw=e.target.value;const idx=raw.indexOf(':');const kind=idx>0?raw.slice(0,idx):'';const id=idx>0?raw.slice(idx+1):'';const patch={sheetId:kind==='sheet'?id:'',enemyId:kind==='enemy'?id:''};const next={...selectedToken,...patch};const source=enemyTemplateForToken(next);updateToken(selectedToken.id,{...patch,...(hasIndividualHp(next)&&source?{hp:source.hp,maxHp:source.maxHp,hpMode:'individual'}:{})});}}><option value=''>Nenhuma — HP manual</option><optgroup label='Personagens'>{sheets.map(s=><option key={`sheet_${s.id}`} value={`sheet:${s.id}`}>{s.nome||'Personagem'}</option>)}</optgroup>{masterMode&&<optgroup label='Inimigos'>{enemies.map(enemy=><option key={`enemy_${enemy.id}`} value={`enemy:${enemy.id}`}>💀 {enemy.nome||'Inimigo'} · {Number(enemy.hp||0)}/{enemyMaxHpForToken(enemy)} HP</option>)}</optgroup>}</select><span className="mapa-campo-nota">Inimigos têm HP individual. A ficha fornece a vida inicial; alterar este token não altera os demais.</span></label>
               <label className="mapa-campo" style={{marginBottom:10}}>Pessoa autorizada a mover<select value={selectedToken.controllerSheetId||selectedToken.ownerSheetId||selectedToken.sheetId||''} onChange={e=>updateToken(selectedToken.id,{controllerSheetId:e.target.value})}><option value=''>Somente o Mestre</option>{sheets.map(s=><option key={`controller_${s.id}`} value={s.id}>{s.nome||'Personagem'}</option>)}</select><span className="mapa-campo-nota">O jogador ou visitante dono desta ficha pode mover o token; o Mestre mantém controle total.</span></label>
@@ -3817,7 +3817,7 @@ function FloatingSheetPanel({ sheet, color, pos, zIndex, customAbilities, onSave
       >
         <span style={{ fontSize: 13, color }}>⠿</span>
         <span style={{ flex: 1, fontFamily: 'Cinzel,serif', fontSize: 12.5, color, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sheet.nome || 'Sem nome'}</span>
-        <button onClick={onClose} onPointerDown={e => e.stopPropagation()} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.12)', color: '#8A7A6A', cursor: 'pointer', fontSize: 11, padding: '2px 7px', borderRadius: 5 }}>✕</button>
+        <button onClick={onClose} onPointerDown={e => e.stopPropagation()} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.12)', color: '#8A7A6A', cursor: 'pointer', fontSize: 11, padding: '2px 7px', borderRadius: 5 }}><Icone nome="fechar" tamanho={15} /></button>
       </div>
       <div style={{ overflowY: 'auto', padding: 13, flex: 1 }}>
         <BattleMapCharPanel

@@ -1,4 +1,5 @@
 import CodexCard from '../../experience/CodexCard';
+import Icone from '../../core/Icone.jsx';
 import { createPortal } from 'react-dom';
 import { onSnapshot } from '../../adventure/sharedSnapshot';
 import { useEffect,useRef,useState } from "react";
@@ -147,7 +148,7 @@ function BestiarioSection({ masterMode }) {
       {expandedItem && createPortal(
         <div style={{position:'fixed',inset:0,zIndex:20000,background:'rgba(0,0,0,0.94)',display:'flex',alignItems:'flex-start',justifyContent:'center',padding:'max(24px,env(safe-area-inset-top)) 16px 40px',overflowY:'auto',backdropFilter:'none'}} onClick={()=>setExpandedId(null)}>
           <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:640,position:'relative'}}>
-            <button onClick={()=>setExpandedId(null)} style={{position:'absolute',top:-14,right:-14,zIndex:10,width:32,height:32,borderRadius:'50%',border:'1px solid rgba(255,255,255,0.2)',background:'rgba(20,10,10,0.95)',color:'#E8D8C0',cursor:'pointer',fontSize:15}}>✕</button>
+            <button onClick={()=>setExpandedId(null)} style={{position:'absolute',top:-14,right:-14,zIndex:10,width:32,height:32,borderRadius:'50%',border:'1px solid rgba(255,255,255,0.2)',background:'rgba(20,10,10,0.95)',color:'#E8D8C0',cursor:'pointer',fontSize:15}}><Icone nome="fechar" tamanho={15} /></button>
             <BestiarioCard item={expandedItem} onChange={d=>upd(expandedItem.id,d)} onDelete={()=>del(expandedItem.id)} masterMode={masterMode}/>
           </div>
         </div>,document.body

@@ -1,4 +1,5 @@
 import { SPRITES, recorteDoQuadro, spriteDe } from '../oneshot/sprites.mjs';
+import Icone from '../../core/Icone.jsx';
 import { useMemo, useState } from 'react';
 import './biblioteca-de-tokens.css';
 import { useBuscaAdiada } from '../../core/useBuscaAdiada';
@@ -74,7 +75,7 @@ export default function BibliotecaDeTokens({
     <div className="bib-tokens">
       <header className="bib-cabeca">
         <span>Biblioteca de tokens</span>
-        <button type="button" onClick={aoFechar} title="Fechar">✕</button>
+        <button type="button" onClick={aoFechar} title="Fechar"><Icone nome="fechar" tamanho={15} /></button>
       </header>
 
       {/* OS PERSONAGENS QUE ANDAM, antes da lista de sempre.

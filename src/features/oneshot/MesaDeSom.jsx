@@ -14,6 +14,7 @@
  * linha.
  */
 import React, { useState } from 'react';
+import Icone from '../../core/Icone.jsx';
 import { AMBIENTES, TOQUES } from './som.mjs';
 import './mesa-de-som.css';
 
@@ -44,7 +45,7 @@ export default function MesaDeSom({
     <aside className="msom" aria-label="Som e narração">
       <header className="msom-topo">
         <h4>Som e voz</h4>
-        <button type="button" onClick={() => setAberto(false)} aria-label="Fechar">✕</button>
+        <button type="button" onClick={() => setAberto(false)} aria-label="Fechar"><Icone nome="fechar" tamanho={15} /></button>
       </header>
 
       <div className="msom-bloco">

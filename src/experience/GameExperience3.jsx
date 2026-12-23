@@ -1,4 +1,5 @@
 import AbilityTypeBadge from './AbilityTypeBadge';
+import Icone from '../core/Icone.jsx';
 import {characterMaxVigor} from '../adventure/characterResources.mjs';
 import { onSnapshot } from '../adventure/sharedSnapshot';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -244,7 +245,7 @@ function TopContext({mode,session,combat,combatState,selectedSheet,masterMode,on
     <div className="g3-context-card">
       <span className={`g3-mode-chip mode-${mode}`}><i>{modeInfo.icon}</i>{modeInfo.label}</span>
       <div className="g3-location"><small>LOCAL ATUAL</small><b>{session?.location||`Em algum lugar de ${activeCampaign()?.world||'Cosmum'}`}</b></div>
-      <div className="g3-objective"><small>OBJETIVO</small><b>{session?.objective||'Nenhum objetivo revelado'}</b>{masterMode&&session?.objective&&<button onClick={onCompleteObjective} title="Concluir objetivo">✓</button>}</div>
+      <div className="g3-objective"><small>OBJETIVO</small><b>{session?.objective||'Nenhum objetivo revelado'}</b>{masterMode&&session?.objective&&<button onClick={onCompleteObjective} title="Concluir objetivo"><Icone nome="verificado" tamanho={15} /></button>}</div>
       {combat?.active&&<div className="g3-now"><small>AGORA</small><b>{current?.nome||combat.currentNome||'—'}</b></div>}
     </div>
     {combat?.active&&<TurnStrip combatState={combatState} selectedSheet={selectedSheet}/>} 
@@ -341,7 +342,7 @@ function DrawerShell({title,kicker,onClose,children,className=''}){
   const ref=useRef(null);
   useEffect(()=>{const previous=document.activeElement;ref.current?.querySelector('button')?.focus();return()=>{if(previous?.isConnected)previous.focus();}},[]);
   const trap=event=>{if(event.key!=='Tab')return;const nodes=[...ref.current.querySelectorAll('button:not(:disabled),input,select,textarea,[tabindex="0"]')];const first=nodes[0],last=nodes[nodes.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus()}};
-  return <aside ref={ref} role="dialog" aria-label={title} onKeyDown={trap} className={`g3-right-drawer ${className}`}><header className="g3-drawer-head"><div><small>{kicker}</small><h2>{title}</h2></div><button onClick={onClose}>✕</button></header><div className="g3-drawer-scroll">{children}</div></aside>;
+  return <aside ref={ref} role="dialog" aria-label={title} onKeyDown={trap} className={`g3-right-drawer ${className}`}><header className="g3-drawer-head"><div><small>{kicker}</small><h2>{title}</h2></div><button onClick={onClose}><Icone nome="fechar" tamanho={15} /></button></header><div className="g3-drawer-scroll">{children}</div></aside>;
 }
 
 function JournalDrawer3({journal,masterMode,addJournal,updateJournal,deleteJournal,onClose}){
@@ -386,7 +387,7 @@ function TargetingOverlay({targeting,combatState,onChoose,onCancel}){
 
 function HandoutOverlay({handout,onDismiss,masterMode,onHide}){
   if(!handout?.visible) return null;
-  return <div className="g3-handout-backdrop"><article className="g3-handout"><header><div><small>REVELAÇÃO DO MESTRE</small><h2>{handout.title||'Documento revelado'}</h2></div><button onClick={masterMode?onHide:onDismiss}>✕</button></header>{handout.imageUrl&&<img src={handout.imageUrl} alt={handout.title||'Handout'} decoding="async" loading="lazy" />}{handout.body&&<p>{handout.body}</p>}<footer><span>✦ Dinastia E</span><button onClick={onDismiss}>Guardar revelação</button></footer></article></div>;
+  return <div className="g3-handout-backdrop"><article className="g3-handout"><header><div><small>REVELAÇÃO DO MESTRE</small><h2>{handout.title||'Documento revelado'}</h2></div><button onClick={masterMode?onHide:onDismiss}><Icone nome="fechar" tamanho={15} /></button></header>{handout.imageUrl&&<img src={handout.imageUrl} alt={handout.title||'Handout'} decoding="async" loading="lazy" />}{handout.body&&<p>{handout.body}</p>}<footer><span>✦ Dinastia E</span><button onClick={onDismiss}>Guardar revelação</button></footer></article></div>;
 }
 
 function NpcFocus({npc}){
@@ -530,7 +531,7 @@ function DirectorPanel({game,session,combat,combatState,masterMode,onClose,onPat
 }
 
 function MasterQuickBar({onOpen,onNavigate,onPatchGame,currentMode}){
-  return <div className="g3-master-quickbar"><button onClick={()=>onOpen('scene')} title="Direção da cena">✦</button><button onClick={()=>onNavigate('mapabatalha')} title="Combate">⚔</button><button onClick={()=>onOpen('npc')} title="NPC em foco">👤</button><button onClick={()=>onOpen('reveal')} title="Revelações">◇</button><button className={currentMode==='danger'?'active':''} onClick={()=>onPatchGame({worldMode:currentMode==='danger'?'exploration':'danger'})} title="Alternar perigo">⚠</button></div>;
+  return <div className="g3-master-quickbar"><button onClick={()=>onOpen('scene')} title="Direção da cena">✦</button><button onClick={()=>onNavigate('mapabatalha')} title="Combate">⚔</button><button onClick={()=>onOpen('npc')} title="NPC em foco">👤</button><button onClick={()=>onOpen('reveal')} title="Revelações">◇</button><button className={currentMode==='danger'?'active':''} onClick={()=>onPatchGame({worldMode:currentMode==='danger'?'exploration':'danger'})} title="Alternar perigo"><Icone nome="aviso" tamanho={15} /></button></div>;
 }
 
 export default function GameExperience3({access,masterMode,tab,onNavigate}){

@@ -1,4 +1,5 @@
 import { onSnapshot } from '../adventure/sharedSnapshot';
+import Icone from '../core/Icone.jsx';
 import { useEffect,useRef,useState } from "react";
 import { createPortal } from "react-dom";
 import { doc,getDocFromServer,runTransaction,setDoc } from "firebase/firestore";
@@ -212,7 +213,7 @@ export default function AmbientSoundPlayer({ masterMode, immersive = false }) {
     });
 
     const catColor = SOUND_CATEGORIES.find(c => c.id === categoria)?.color || '#4ADE80';
-    pushToast(`🎵 Tocando agora: ${track.nome}`, '🎵', catColor);
+    pushToast(`🎵 Tocando agora: ${track.nome}`, 'gravacao', catColor);
   };
 
   const stopAll = async () => {
@@ -236,7 +237,7 @@ export default function AmbientSoundPlayer({ masterMode, immersive = false }) {
     // endereço inteiro no lugar do id, salvavam, apareciam na lista e não
     // tocavam. Recusar e dizer por quê é metade do conserto.
     if (!media) {
-      pushToast('Link não reconhecido. Use um endereço do YouTube ou do Spotify.', '⚠️', '#E8A020');
+      pushToast('Link não reconhecido. Use um endereço do YouTube ou do Spotify.', 'aviso', '#E8A020');
       return;
     }
     const categoria = activeCategory === ALL_CATEGORY.id ? addCategory : activeCategory;
@@ -255,7 +256,7 @@ export default function AmbientSoundPlayer({ masterMode, immersive = false }) {
       setNovoNome(''); setNovoLink('');
     } catch (error) {
       console.error('Erro ao salvar música na playlist:', error);
-      pushToast('Não foi possível salvar a música. Tente novamente.', '⚠️', '#E8193C');
+      pushToast('Não foi possível salvar a música. Tente novamente.', 'aviso', '#E8193C');
     }
   };
 
@@ -274,7 +275,7 @@ export default function AmbientSoundPlayer({ masterMode, immersive = false }) {
       setPlaylists(updated);
     } catch (error) {
       console.error('Erro ao excluir música da playlist:', error);
-      pushToast('Não foi possível excluir a música. Tente novamente.', '⚠️', '#E8193C');
+      pushToast('Não foi possível excluir a música. Tente novamente.', 'aviso', '#E8193C');
     }
   };
 
@@ -329,7 +330,7 @@ export default function AmbientSoundPlayer({ masterMode, immersive = false }) {
         <div style={{ position: 'fixed', zIndex: 4800, right: 16, bottom: 'calc(104px + env(safe-area-inset-bottom, 0px))', width: 'min(352px, calc(100vw - 32px))', padding: 8, borderRadius: 14, background: 'rgba(8,10,24,0.98)', border: '1px solid rgba(168,85,247,0.55)', boxShadow: '0 12px 38px rgba(0,0,0,0.65)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 5px 7px', color: '#C4A5FF', font: '11px Cinzel,serif' }}>
             <span>♫ Spotify · {current.nome || 'Reprodução'}</span>
-            <button onClick={() => setSpotifyPlayerOpen(false)} aria-label="Fechar player do Spotify" style={{ background: 'none', border: 0, color: '#B9A7CC', cursor: 'pointer', fontSize: 16 }}>×</button>
+            <button onClick={() => setSpotifyPlayerOpen(false)} aria-label="Fechar player do Spotify" style={{ background: 'none', border: 0, color: '#B9A7CC', cursor: 'pointer', fontSize: 16 }}><Icone nome="fechar" tamanho={15} /></button>
           </div>
           <iframe title={`Spotify: ${current.nome || 'música'}`} src={spotifySrc} width="100%" height={/^spotify:(playlist|album|show):/.test(current.spotifyUri) ? 352 : 152} style={{ border: 0, borderRadius: 10, display: 'block' }} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" />
         </div>,
@@ -363,7 +364,7 @@ export default function AmbientSoundPlayer({ masterMode, immersive = false }) {
       {open && masterMode && createPortal(
         <div className={immersive ? 'ambient-playlist-overlay immersive-playlist-overlay' : 'ambient-playlist-overlay'} style={{ position: 'fixed', top: 72, bottom: 18, left: immersive ? 16 : 'calc(var(--grim-w) + 16px)', right: immersive ? 16 : 'auto', width: immersive ? 'min(440px, calc(100vw - 32px))' : 'min(440px, calc(100vw - var(--grim-w) - 32px))', minHeight: 0, background: 'rgba(8,10,24,0.985)', border: '1px solid rgba(74,222,128,0.3)', borderRadius: 16, padding: 16, display:'flex', flexDirection:'column', boxShadow: '0 18px 52px rgba(0,0,0,0.88)', backdropFilter:'none', zIndex: 4700 }}>          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexShrink:0 }}>
             <div style={{ fontFamily: 'Cinzel,serif', fontSize: 13, color: '#4ADE80', letterSpacing: '0.1em' }}>🎼 Playlists de Ambiente</div>
-            <button onClick={() => setOpen(false)} style={{ background: 'transparent', border: 'none', color: '#5A5070', cursor: 'pointer', fontSize: 14 }}>✕</button>
+            <button onClick={() => setOpen(false)} style={{ background: 'transparent', border: 'none', color: '#5A5070', cursor: 'pointer', fontSize: 14 }}><Icone nome="fechar" tamanho={15} /></button>
           </div>
 
           <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 12, flexShrink:0 }}>

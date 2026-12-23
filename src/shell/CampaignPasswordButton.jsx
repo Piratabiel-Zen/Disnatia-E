@@ -60,13 +60,13 @@ export default function CampaignPasswordButton({ campaign, tipo = 'entrada' }) {
       if (deMestre) {
         await setDoc(globalDoc('campaigns', campaign.id), { masterPinHash: passwordHash, masterPinUpdatedAt: Date.now() }, { merge: true });
         await definirSegredosDaMesa(campaign.id, { senhaMestreHash: passwordHash });
-        pushToast('Senha de Mestre atualizada para esta mesa.', '⚔', '#C9A96E');
+        pushToast('Senha de Mestre atualizada para esta mesa.', 'combate', '#C9A96E');
       } else {
         await setDoc(globalDoc('campaigns', campaign.id), { passwordHash, passwordUpdatedAt: Date.now() }, { merge: true });
         await definirSegredosDaMesa(campaign.id, { senhaMesaHash: passwordHash });
         // Este aparelho já conhece a senha nova e não volta para a porta.
         rememberUnlock(campaign.id, passwordHash);
-        pushToast('Senha da mesa atualizada. Quem entrar agora precisa da nova.', '🔑', '#A855F7');
+        pushToast('Senha da mesa atualizada. Quem entrar agora precisa da nova.', 'marca', '#A855F7');
       }
       close();
     } catch (erro) {

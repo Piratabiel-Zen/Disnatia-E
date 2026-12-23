@@ -1,4 +1,5 @@
 import { onSnapshot } from '../adventure/sharedSnapshot';
+import Icone from '../core/Icone.jsx';
 import { lazy,Suspense,useEffect,useRef,useState } from "react";
 import { doc} from "firebase/firestore";
 import { db } from "../core/firebase";
@@ -239,7 +240,7 @@ function DiceWidget({ access }) {
         <div style={{background:'rgba(10,12,28,0.95)', border:'1px solid rgba(168,85,247,0.4)', borderRadius:16, padding:16, width:'min(360px, calc(100vw - 32px))', boxShadow:'0 10px 40px rgba(0,0,0,0.8)', backdropFilter:'none'}}>
           <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12}}>
             <div style={{fontFamily:'Cinzel,serif', fontSize:13, color:'#C8A8E8', letterSpacing:'0.1em'}}>{facesPossiveis.length === 1 ? `Reserva de d${facesPossiveis[0]}` : 'Rolagem Cósmica'}</div>
-            <button onClick={()=>{setOpen(false);setPhysicalRolling(false);}} style={{background:'transparent', border:'none', color:'#5A5070', cursor:'pointer', fontSize:14}}>✕</button>
+            <button onClick={()=>{setOpen(false);setPhysicalRolling(false);}} style={{background:'transparent', border:'none', color:'#5A5070', cursor:'pointer', fontSize:14}}><Icone nome="fechar" tamanho={15} /></button>
           </div>
           <div style={{display:'grid', gridTemplateColumns:`repeat(${Math.min(3, facesPossiveis.length)}, 1fr)`, gap:6, marginBottom:12}}>
             {facesPossiveis.map(d => <button key={d} onClick={()=>{setDice(d);setResult(null);}} style={{padding:'6px 0', borderRadius:6, border:`1px solid ${dice===d?'rgba(168,85,247,0.6)':'rgba(255,255,255,0.1)'}`, background:dice===d?'rgba(168,85,247,0.2)':'rgba(255,255,255,0.03)', color:dice===d?'#fff':'#9A8A7A', fontFamily:'Cinzel,serif', fontSize:12, cursor:'pointer', transition:'all 0.2s'}}>D{d}</button>)}
