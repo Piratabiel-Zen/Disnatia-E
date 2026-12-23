@@ -2,6 +2,7 @@ import MapSheetDock from '../../experience/MapSheetDock';
 import { hasIndividualHp, enemyTokenVitals, initializeEnemyToken } from '../../adventure/tokenVitals.mjs';
 import { createLeaseTracker } from '../../adventure/tokenLease.mjs';
 import { canControlToken } from '../../adventure/tokenAccess.mjs';
+import { camposQueMudaram, juntarPatches } from '../sheets/camposQueMudaram.mjs';
 import { tokenChanges, resolveTokenRoster, tokenOutbox } from '../../adventure/tokenPersistence.mjs';
 import { onSnapshot, onSnapshot as liveSnapshot } from '../../adventure/sharedSnapshot';
 import { useCallback,useEffect,useMemo,useRef,useState } from "react";
@@ -1846,10 +1847,25 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
   
   const activateMap = async (id) => {
     const revision = Date.now() * 1000 + Math.floor(Math.random() * 1000);
-    const tokens = mapTokensRef.current[String(id)] || [];
     const activeWrite = setDoc(docIn('config', 'battlemap_active'), { activeId: String(id), revision, updatedAt: Date.now() });
-    const tokenWrite = setDoc(docIn('config', 'battlemap_live_tokens'), { mapId: String(id), tokens, updatedAt: Date.now() });
-    try { await Promise.all([activeWrite, tokenWrite]); } catch (error) { console.error('Erro ao ativar mapa:', error); return; }
+    /*
+      A ESCRITA QUE NINGUEM LIA, REMOVIDA.
+
+      `config/battlemap_live_tokens` recebia o elenco inteiro do mapa, e
+      cada token carrega a propria foto em base64. Procurado em src,
+      tests, scripts, docs e nas regras: os unicos acertos eram esta
+      escrita e um comentario logo acima dizendo que o documento nao e
+      autoridade de elenco. Nenhum leitor, em lugar nenhum.
+
+      Custava caro e podia custar mais: dois tokens com foto pesada ja
+      passam de 1 MiB, o Firestore recusa, o Promise.all rejeita, e a
+      ativacao do mapa parava no meio com a escrita de `battlemap_active`
+      possivelmente ja feita. Quem guarda o elenco de verdade e
+      `battlemap_tokens`, um documento por token.
+
+      O documento ja gravado continua no banco. Nada sai do Firebase.
+    */
+    try { await activeWrite; } catch (error) { console.error('Erro ao ativar mapa:', error); return; }
     pushToast('Mapa liberado para os jogadores!', '🗡️', '#E8193C');
   };
   const deactivateMap = async () => {
@@ -2335,13 +2351,41 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
     ? sheets.find(f => String(f.id) === String(selectedToken.sheetId)) || null
     : null;
 
-  const saveSheet = sheet => {
-    clearTimeout(saveTimeout.current['sheet_' + sheet.id]);
-    saveTimeout.current['sheet_' + sheet.id] = setTimeout(async () => {
-      try { await setDoc(docIn('sheets', String(sheet.id)), sheet); } catch (e) { console.error(e); }
+  /*
+    A FICHA GRAVA SO O QUE MUDOU.
+
+    Antes este caminho mandava o documento inteiro, montado a partir de
+    um retrato do `onSnapshot`. Com 700ms de espera, entre o retrato e a
+    gravacao da tempo de outra pessoa mudar outro campo -- e a gravacao
+    inteira o apagava.
+
+    O caso concreto estava logo abaixo, no HP: o Mestre mexe no HP de um
+    token no mapa, o jogador tinha acabado de corrigir a pericia na
+    ficha, e a gravacao do mapa devolvia a pericia velha. Ao vivo, com as
+    duas telas abertas, que e exatamente quando acontece.
+
+    Mesma ideia de `tokenPersistence.mjs`, que ja fazia isso para tokens.
+    Os patches se acumulam durante a espera para que duas mudancas
+    rapidas em campos diferentes nao se atropelem.
+  */
+  const patchesDaFicha = useRef({});
+  const saveSheet = (id, patch) => {
+    const chave = 'sheet_' + id;
+    patchesDaFicha.current[chave] = juntarPatches(patchesDaFicha.current[chave], patch);
+    clearTimeout(saveTimeout.current[chave]);
+    saveTimeout.current[chave] = setTimeout(async () => {
+      const aMandar = patchesDaFicha.current[chave];
+      delete patchesDaFicha.current[chave];
+      if (!aMandar || !Object.keys(aMandar).length) return;
+      try { await setDoc(docIn('sheets', String(id)), aMandar, { merge: true }); } catch (e) { console.error(e); }
     }, 700);
   };
-  const updSheet = (id, data) => { setSheets(prev => prev.map(s => s.id === id ? data : s)); saveSheet(data); };
+  const updSheet = (id, data) => {
+    const antes = sheets.find(s => String(s.id) === String(id));
+    const patch = camposQueMudaram(antes, data);
+    setSheets(prev => prev.map(s => s.id === id ? data : s));
+    if (Object.keys(patch).length) saveSheet(id, patch);
+  };
   const saveCustomAb = async (sheetId, novas) => {
     if(!masterMode)throw new Error('Apenas o Mestre pode editar habilidades.');
     await setDoc(docIn('config', 'customAbilities'), {[String(sheetId)]:novas}, {merge:true});
