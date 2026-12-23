@@ -125,6 +125,21 @@ export const CAMPAIGN_THEMES = {
   // o roxo de Cosmum, o vermelho de Veneza — porque têm um mundo com cor
   // própria. Esta mesa não tem mundo: tem uma casa, uma noite e pessoas.
   //
+  // NOTA DE 2026-12: este parágrafo descreve a intenção original, e as
+  // telas seguiram outro caminho dois dias depois dele. A casca da mesa
+  // (mortalha-casca.css) trabalha em latão `#B08A53` e pergaminho
+  // `#D8C5A4`, introduzidos no commit "Refaz a tela inicial no corte da
+  // imagem de referência" — ou seja, por escolha, a partir de uma
+  // referência visual, e não por descuido.
+  //
+  // Fica registrado porque uma auditoria leu este comentário, viu latão
+  // na tela e concluiu que a mesa estava pintada com a paleta errada. A
+  // recomendação era desfazer o latão. Seguir isso teria desfeito uma
+  // decisão por causa de um comentário mais velho que ela.
+  //
+  // O que o `accent` abaixo governa é o cromo compartilhado, que continua
+  // osso. Quem for alinhar os dois: decida qual vence ANTES de mexer.
+  //
   // O acento é osso, não vermelho. Vermelho fica reservado ao dano e à visão,
   // e aparecer em botão de interface gastaria o único sinal que a mesa tem de
   // que alguma coisa está muito errada.
