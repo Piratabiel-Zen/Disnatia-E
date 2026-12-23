@@ -1,0 +1,66 @@
+/*
+  A TELA NOVA ASSENTA NO LUGAR, EM VEZ DE APARECER.
+
+  Antes a troca de aba era corte seco: a tela velha sumia e a nova ja
+  estava ali. Funciona, mas nao diz que algo aconteceu, e num site que
+  chama suas telas de "registros" a troca merece o peso de abrir um.
+
+  Escolhida entre tres propostas. As outras duas eram o corte seco e uma
+  entrada direcional, que vinha do lado para onde se andou no menu. A
+  direcional dizia mais, mas dependia de o site saber a ordem das abas:
+  errar a direcao e pior que nao ter direcao nenhuma.
+
+  Meio por cento de escala. Nao e exagero de sutileza: 0,994 esta perto
+  demais de 1 para o olho ler como zoom, e e justamente por isso que
+  funciona. O que se percebe nao e a tela crescendo, e ela parando.
+
+  Nada desliza. "Aparece subindo com fade" e o movimento mais generico
+  que existe na web, e o site ja carrega identidade demais para pedir
+  emprestado aquilo.
+*/
+.tela-assenta{
+  animation:telaAssenta .22s cubic-bezier(.22,.9,.3,1) both;
+}
+@keyframes telaAssenta{
+  from{opacity:0;transform:scale(.994)}
+  /*
+    `transform:none` NO FIM, e nao `scale(1)`.
+
+    Parecem a mesma coisa e nao sao. Com `both` o elemento guarda o
+    ultimo quadro para sempre, e um transform diferente de `none` faz
+    do elemento o bloco de referencia de todo descendente
+    `position:fixed`. Um sobreposto que deveria se ancorar na janela
+    passa a se ancorar NESTA div — e como ela envolve a tela inteira,
+    o estrago so aparece quando a pagina rola ou quando um modal abre
+    perto da borda. Com `transform:none` o elemento volta a nao ser
+    bloco de referencia de ninguem.
+
+    Nao foi medida de desempenho que trouxe esta linha: cheguei a
+    escrever aqui que ela consertava uma queda de 60 para 30 quadros na
+    cena de linhagem. Era falso duas vezes. A cena roda em
+    cenario.html, que nem passa por este embrulho, e os numeros
+    estavam contaminados por seis processos de Chrome e Vite
+    esquecidos numa maquina de dois nucleos. Fica registrado para nao
+    me enganar de novo: numero consistente tambem mente, se o que esta
+    constante for o erro.
+  */
+  to{opacity:1;transform:none}
+}
+
+/*
+  MOVIMENTO REDUZIDO: troca instantanea.
+
+  A especificidade aqui e folgada de proposito (html[...] .tela-assenta
+  = 0,2,1 contra .tela-assenta = 0,1,0), mas neste projeto a armadilha
+  de especificidade ja mordeu tres vezes. Se alguem um dia qualificar a
+  regra de cima com um atributo a mais, esta aqui precisa crescer junto.
+
+  `animation:none` sozinho nao basta: sem ele o `both` deixaria a tela
+  parada no quadro inicial, que e opacidade 0. A tela simplesmente nao
+  apareceria para quem pediu menos movimento.
+*/
+html[data-motion="reduced"] .tela-assenta{
+  animation:none;
+  opacity:1;
+  transform:none;
+}
