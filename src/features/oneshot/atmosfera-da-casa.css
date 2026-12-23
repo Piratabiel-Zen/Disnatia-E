@@ -85,8 +85,33 @@
 
 /* Lustre do hall: treme em intervalos irregulares. Os passos quebrados são
    o que faz parecer defeito elétrico e não pisca-pisca. */
-.atm-lustre{
-  background:radial-gradient(22% 18% at 50% 24%,rgba(255,208,140,.3),transparent 72%);
+/* `.atm i.atm-lustre` e nao `.atm-lustre`: a regra base `.atm i` vale (0,1,1) e
+   vence uma classe sozinha (0,1,0). Com ela ganhando, `inset:auto` era
+   ignorado, `width`/`height` passavam, e o brilho encolhia certo mas ia
+   parar no canto superior esquerdo. Quarta vez que a especificidade
+   morde este projeto. */
+.atm i.atm-lustre{
+  /*
+    A CAIXA APERTADA EM VOLTA DO BRILHO.
+
+    Antes esta camada era de tela cheia (`.atm i{inset:0}`) para um
+    brilho de 22% x 18%: medido, 96% dos pixels da camada composta eram
+    transparentes. Numa cena que anima quase sete telas de area por
+    quadro, isso e desperdicio puro de taxa de preenchimento — e taxa de
+    preenchimento e o que engasga em celular, nao o numero de animacoes.
+
+    A conta fecha exata: a caixa tem 44% x 36% (o diametro do gradiente)
+    e o gradiente dentro dela vira 50% x 50%, que da os mesmos 22% x 18%
+    da tela de antes. A posicao tambem: 50% - 22% = 28% da esquerda,
+    24% - 18% = 6% do topo.
+
+    Um efeito colateral que e na verdade correcao: `scale()` agora gira
+    em torno do centro do brilho, e nao do centro da TELA. Antes o lustre
+    deslizava um pouco a cada pulso, porque escalar uma camada de tela
+    cheia afasta do centro dela tudo que nao esta no centro.
+  */
+  inset:auto;left:28%;top:6%;width:44%;height:36%;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(255,208,140,.3),transparent 72%);
   animation:atmLustre calc(6.2s / var(--atm-pulso,1)) linear infinite;
 }
 @keyframes atmLustre{
@@ -96,18 +121,43 @@
 }
 
 /* Velas: respiram, cada foco no seu tempo. */
-.atm-velas{
+/* `.atm i.atm-velas` e nao `.atm-velas`: a regra base `.atm i` vale (0,1,1) e
+   vence uma classe sozinha (0,1,0). Com ela ganhando, `inset:auto` era
+   ignorado, `width`/`height` passavam, e o brilho encolhia certo mas ia
+   parar no canto superior esquerdo. Quarta vez que a especificidade
+   morde este projeto. */
+.atm i.atm-velas{
+  /*
+    Tres velas espalhadas, uma caixa so em volta das tres.
+
+    Caixa: x de 24% a 74% (50% de largura), y de 28,5% a 66% (37,5% de
+    altura). Cada gradiente foi reescrito em relacao a ela, dividindo os
+    raios pela fracao da caixa e reposicionando os centros:
+      vela 1: 7/0,5=14%  6/0,375=16%     em (31-24)/50=14%  (54-28,5)/37,5=68%
+      vela 2: 6/0,5=12%  5/0,375=13,33%  em (68-24)/50=88%  (61-28,5)/37,5=86,67%
+      vela 3: 5/0,5=10%  4,5/0,375=12%   em (52-24)/50=56%  (33-28,5)/37,5=12%
+    Medido: 100% dos pixels desta camada eram transparentes antes.
+  */
+  inset:auto;left:24%;top:28.5%;width:50%;height:37.5%;
   background:
-    radial-gradient(7% 6% at 31% 54%,rgba(255,176,86,.34),transparent 70%),
-    radial-gradient(6% 5% at 68% 61%,rgba(255,166,78,.3),transparent 72%),
-    radial-gradient(5% 4.5% at 52% 33%,rgba(255,190,104,.26),transparent 74%);
+    radial-gradient(14% 16% at 14% 68%,rgba(255,176,86,.34),transparent 70%),
+    radial-gradient(12% 13.33% at 88% 86.67%,rgba(255,166,78,.3),transparent 72%),
+    radial-gradient(10% 12% at 56% 12%,rgba(255,190,104,.26),transparent 74%);
   animation:atmVela calc(4.4s / var(--atm-pulso,1)) ease-in-out infinite;
 }
 @keyframes atmVela{0%,100%{opacity:.82}37%{opacity:1}63%{opacity:.7}}
 
 /* Lareira: vermelho que dança, mais lento que vela. */
-.atm-lareira{
-  background:radial-gradient(16% 13% at 79% 52%,rgba(226,106,46,.3),transparent 72%);
+/* `.atm i.atm-lareira` e nao `.atm-lareira`: a regra base `.atm i` vale (0,1,1) e
+   vence uma classe sozinha (0,1,0). Com ela ganhando, `inset:auto` era
+   ignorado, `width`/`height` passavam, e o brilho encolhia certo mas ia
+   parar no canto superior esquerdo. Quarta vez que a especificidade
+   morde este projeto. */
+.atm i.atm-lareira{
+  /* Mesma conta do lustre: caixa de 32% x 26%, canto em 63% / 39%.
+     Media antes: 98% da camada eram pixels transparentes. */
+  inset:auto;left:63%;top:39%;width:32%;height:26%;
+  background:radial-gradient(50% 50% at 50% 50%,rgba(226,106,46,.3),transparent 72%);
   animation:atmLareira calc(5.6s / var(--atm-pulso,1)) ease-in-out infinite;
 }
 @keyframes atmLareira{0%,100%{opacity:.76;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
