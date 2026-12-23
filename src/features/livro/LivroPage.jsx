@@ -7,6 +7,7 @@ import { db } from "../../core/firebase";
 import { compressImage } from "../../core/media";
 import { MILESTONES,ENTITIES_DATA,ARTEFATOS_DATA,getArtifactPowers,ArtifactGlyph } from "../../data/gameData";
 import { col, docIn } from '../../core/campaign';
+import { patchAoInscrever, patchAoRemover, formularioVazio } from './habilidadesDeArtefato.mjs';
 import PrologueSection from '../prologue/ProloguePage';
 import '../../styles/livro-ancestral.css';
 
@@ -322,21 +323,42 @@ function LibroSection({masterMode}){
   const [artefatosUnlocked,setArtefatosUnlocked]=useState({});
   const [coordRevealed,setCoordRevealed]=useState(false);
   const [artefatosHabs,setArtefatosHabs]=useState({});
+  // Sem esta flag, inscrever um poder antes do primeiro retrato chegar
+  // gravava `{}` por cima dos poderes de todos os artefatos. O padrão é o
+  // mesmo `loaded` que SheetsPage já usa antes de mostrar a lista.
+  const [habsCarregadas,setHabsCarregadas]=useState(false);
   const [formHab,setFormHab]=useState({});
 
   useEffect(()=>{
     const u1=onSnapshot(docIn('config','entities'),snap=>{if(snap.exists())setUnlocked(snap.data().unlocked||{});});
     const u2=onSnapshot(docIn('config','artefatos'),snap=>{if(snap.exists())setArtefatosUnlocked(snap.data().unlocked||{});});
     const u3=onSnapshot(docIn('config','prophecy'),snap=>{if(snap.exists())setCoordRevealed(snap.data().coordRevealed||false);});
-    const u4=onSnapshot(docIn('config','artefatos_habilidades'),snap=>{if(snap.exists())setArtefatosHabs(snap.data()||{});});
+    // Documento ausente também é estado carregado: é um livro sem poder
+    // inscrito, e inscrever o primeiro é seguro. Já num erro de leitura a
+    // flag fica falsa de propósito — gravar sem saber o que há no banco é
+    // justamente o que apagava poder do Gabriel.
+    const u4=onSnapshot(docIn('config','artefatos_habilidades'),snap=>{if(snap.exists())setArtefatosHabs(snap.data()||{});setHabsCarregadas(true);},erro=>{console.error('Poderes de artefato não carregaram:',erro);});
     return()=>{u1();u2();u3();u4();};
   },[]);
 
   const toggleUnlock=async id=>{const updated={...unlocked,[id]:!unlocked[id]};await setDoc(docIn('config','entities'),{unlocked:updated});};
   const toggleArtefato=async id=>{const updated={...artefatosUnlocked,[id]:!artefatosUnlocked[id]};await setDoc(docIn('config','artefatos'),{unlocked:updated});};
   const toggleCoord=async()=>setDoc(docIn('config','prophecy'),{coordRevealed:!coordRevealed});
-  const saveHab=async artefatoId=>{const nova=formHab[artefatoId];if(!nova?.nome)return;const next={...artefatosHabs,[artefatoId]:[...(artefatosHabs[artefatoId]||[]),{...nova,id:Date.now()}]};await setDoc(docIn('config','artefatos_habilidades'),next);setFormHab(p=>({...p,[artefatoId]:{nome:'',descricao:'',custo:'',dano:'',cooldown:''}}));};
-  const deleteHab=async(artefatoId,habId)=>{const next={...artefatosHabs,[artefatoId]:(artefatosHabs[artefatoId]||[]).filter(h=>h.id!==habId)};await setDoc(docIn('config','artefatos_habilidades'),next);};
+  // O patch leva só a chave do artefato tocado, com {merge:true}. Antes ia
+  // o documento inteiro sem merge: duas abas do Mestre abertas e a segunda
+  // a salvar desfazia a inscrição da primeira. Mesmo caminho de
+  // `config/customAbilities` em SheetsPage.
+  const saveHab=async artefatoId=>{
+    const patch=patchAoInscrever(artefatosHabs,artefatoId,formHab[artefatoId],habsCarregadas);
+    if(!patch)return;
+    await setDoc(docIn('config','artefatos_habilidades'),patch,{merge:true});
+    setFormHab(p=>({...p,[artefatoId]:formularioVazio()}));
+  };
+  const deleteHab=async(artefatoId,habId)=>{
+    const patch=patchAoRemover(artefatosHabs,artefatoId,habId,habsCarregadas);
+    if(!patch)return;
+    await setDoc(docIn('config','artefatos_habilidades'),patch,{merge:true});
+  };
   const isEntityRevealed=(ent,i)=>i<2||!!unlocked[ent.id];
 
   const tabs=[
@@ -414,7 +436,10 @@ function LibroSection({masterMode}){
       {art.risco&&<><div className="livro-section-label">Risco</div><div className="livro-note" style={{textAlign:'left',borderColor:'rgba(125,48,81,.55)',color:'#78364f'}}>{art.risco}</div></>}
       <div className="livro-section-label">Poderes registrados</div>
       {powers.length===0?<div className="livro-copy" style={{fontStyle:'italic'}}>Nenhum poder foi inscrito nesta página.</div>:powers.map(h=><div className="livro-engraved" key={h.id} style={{textAlign:'left',marginBottom:8}}><strong>{h.nome}{h.custo!==undefined&&h.custo!==''?(Number(h.custo)===0?' · Sem custo':` · ${h.custo} VC`):''}</strong><span>{h.dano&&`⚔ ${h.dano} · `}{h.cooldown&&h.cooldown!=='—'&&`⏱ ${h.cooldown} · `}{h.descricao}</span>{masterMode&&!h.builtIn&&<button onClick={()=>deleteHab(art.id,h.id)} style={{...parchmentBtn,float:'right',marginTop:5}}>Remover</button>}</div>)}
-      {masterMode&&<div style={{marginTop:12,borderTop:'1px solid rgba(91,55,24,.28)',paddingTop:12}}><input value={formHab[art.id]?.nome||''} onChange={e=>setFormHab(p=>({...p,[art.id]:{...p[art.id],nome:e.target.value}}))} placeholder="Nome do poder" style={parchmentInput}/><textarea value={formHab[art.id]?.descricao||''} onChange={e=>setFormHab(p=>({...p,[art.id]:{...p[art.id],descricao:e.target.value}}))} placeholder="Descrição" rows={2} style={parchmentInput}/><div style={{display:'flex',gap:6}}><input value={formHab[art.id]?.dano||''} onChange={e=>setFormHab(p=>({...p,[art.id]:{...p[art.id],dano:e.target.value}}))} placeholder="Dano" style={parchmentInput}/><input value={formHab[art.id]?.custo||''} onChange={e=>setFormHab(p=>({...p,[art.id]:{...p[art.id],custo:e.target.value}}))} placeholder="VC" style={parchmentInput}/><input value={formHab[art.id]?.cooldown||''} onChange={e=>setFormHab(p=>({...p,[art.id]:{...p[art.id],cooldown:e.target.value}}))} placeholder="Recarga" style={parchmentInput}/></div><button onClick={()=>saveHab(art.id)} style={parchmentBtn}>Inscrever poder</button></div>}
+      {/* O formulário só depois do primeiro retrato: escrever sem saber o
+          que já está no banco é o que apagava poder. Mesma condição que
+          SheetsPage usa com `loaded` antes de mostrar a lista. */}
+      {masterMode&&habsCarregadas&&<div style={{marginTop:12,borderTop:'1px solid rgba(91,55,24,.28)',paddingTop:12}}><input value={formHab[art.id]?.nome||''} onChange={e=>setFormHab(p=>({...p,[art.id]:{...p[art.id],nome:e.target.value}}))} placeholder="Nome do poder" style={parchmentInput}/><textarea value={formHab[art.id]?.descricao||''} onChange={e=>setFormHab(p=>({...p,[art.id]:{...p[art.id],descricao:e.target.value}}))} placeholder="Descrição" rows={2} style={parchmentInput}/><div style={{display:'flex',gap:6}}><input value={formHab[art.id]?.dano||''} onChange={e=>setFormHab(p=>({...p,[art.id]:{...p[art.id],dano:e.target.value}}))} placeholder="Dano" style={parchmentInput}/><input value={formHab[art.id]?.custo||''} onChange={e=>setFormHab(p=>({...p,[art.id]:{...p[art.id],custo:e.target.value}}))} placeholder="VC" style={parchmentInput}/><input value={formHab[art.id]?.cooldown||''} onChange={e=>setFormHab(p=>({...p,[art.id]:{...p[art.id],cooldown:e.target.value}}))} placeholder="Recarga" style={parchmentInput}/></div><button onClick={()=>saveHab(art.id)} style={parchmentBtn}>Inscrever poder</button></div>}
     </div>:<div className="livro-locked"><div style={{fontSize:54}}>◇</div><p>Nome, origem e poder foram apagados desta página.</p></div>
   ]};
 

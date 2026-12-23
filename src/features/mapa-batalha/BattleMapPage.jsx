@@ -6,7 +6,7 @@ import { camposQueMudaram, juntarPatches } from '../sheets/camposQueMudaram.mjs'
 import { tokenChanges, resolveTokenRoster, tokenOutbox } from '../../adventure/tokenPersistence.mjs';
 import { onSnapshot, onSnapshot as liveSnapshot } from '../../adventure/sharedSnapshot';
 import { useCallback,useEffect,useMemo,useRef,useState } from "react";
-import { addDoc,collection,deleteDoc,doc,getDocFromServer,getDocs,runTransaction,query,serverTimestamp,setDoc,where } from "firebase/firestore";
+import { addDoc,collection,deleteDoc,doc,getDocFromServer,getDocs,runTransaction,query,serverTimestamp,setDoc,where,writeBatch } from "firebase/firestore";
 import { db } from "../../core/firebase";
 import './tokens-vivos.css';
 import './talisma.css';
@@ -24,6 +24,7 @@ import { fitMapWithReference } from '../../adventure/mapFit.mjs';
 import { tokenIdsInMarquee } from '../../adventure/tokenSelection.mjs';
 import '../../experience/map-fullscreen.css';
 import { col, docIn } from '../../core/campaign';
+import { lotesDeChunks, TAMANHO_DO_CHUNK } from './lotesDeEnvio.mjs';
 import CosmicSelectionRing from '../../experience/CosmicSelectionRing';
 import MapAtmosphere from './MapAtmosphere';
 import { listaDeAtmosferas } from './atmosferas.mjs';
@@ -1772,18 +1773,29 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
     catch(error){console.error('Erro ao reordenar mapas:',error);pushToast('Não foi possível salvar a nova ordem dos mapas.','⚠️','#E8A020');}
   };
 
-  const splitBattleMapOriginal = (dataUrl, chunkSize = 480000) => {
+  const splitBattleMapOriginal = (dataUrl, chunkSize = TAMANHO_DO_CHUNK) => {
     const value = String(dataUrl || '');
     const chunks = [];
     for (let offset = 0; offset < value.length; offset += chunkSize) chunks.push(value.slice(offset, offset + chunkSize));
     return chunks;
   };
 
+  // Limpeza dos pedaços de uma arte substituída, em lotes pelo mesmo motivo
+  // do envio: eram até 50 idas e voltas em série, uma por pedaço. Apagar não
+  // carrega dado, então aqui o teto que vale é o de escritas por lote, não o
+  // de tamanho da requisição — manter o mesmo tamanho de lote do envio deixa
+  // uma regra só para entender. Falha de lote continua ignorada: esta
+  // limpeza nunca pode travar quem chamou, e apagar o que já não existe não
+  // dá erro no Firestore.
   const deleteBattleMapChunks = async (mapId, uploadId, chunkCount) => {
     if (!uploadId || !chunkCount) return;
-    for (let index = 0; index < Number(chunkCount || 0); index++) {
-      const chunkId = `${uploadId}_${String(index).padStart(4, '0')}`;
-      await deleteDoc(docIn('battlemap_media_chunks', chunkId)).catch(() => {});
+    const total = Number(chunkCount || 0);
+    for (const lote of lotesDeChunks(total)) {
+      const batch = writeBatch(db);
+      for (let index = lote.inicio; index < lote.fim; index++) {
+        batch.delete(docIn('battlemap_media_chunks', `${uploadId}_${String(index).padStart(4, '0')}`));
+      }
+      await batch.commit().catch(() => {});
     }
   };
 
@@ -1899,11 +1911,19 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
       pushToast('Salvando mapa na qualidade original…', '✦', '#A855F7');
       try {
         const preview = await makeBattleMapPreview(original);
-        for (let index = 0; index < chunks.length; index++) {
-          const chunkId = `${uploadId}_${String(index).padStart(4, '0')}`;
-          await setDoc(docIn('battlemap_media_chunks', chunkId), {
-            mapId, uploadId, index, data: chunks[index], updatedAt: Date.now(),
-          });
+        // Lotes pequenos, um commit por lote: um `setDoc` por pedaço eram até
+        // 50 idas e voltas em série, e um `writeBatch` único com os 50 pedaços
+        // (~24 MB) estouraria o teto de tamanho de requisição do Firestore. É o
+        // mesmo meio-termo que CronicasPage usa para as imagens de crônica. Os
+        // metadados só são publicados depois que todos os lotes passam.
+        for (const lote of lotesDeChunks(chunks.length)) {
+          const batch = writeBatch(db);
+          for (let index = lote.inicio; index < lote.fim; index++) {
+            batch.set(docIn('battlemap_media_chunks', `${uploadId}_${String(index).padStart(4, '0')}`), {
+              mapId, uploadId, index, data: chunks[index], updatedAt: Date.now(),
+            });
+          }
+          await batch.commit();
         }
         const patch = {
           img: preview,
