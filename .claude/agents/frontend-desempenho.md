@@ -15,7 +15,10 @@ vendor-three          421 KB      SheetComponents      100 KB
 ```
 
 Telas comuns ficam entre 20 e 50 KB. O mapa abre entre 1,3 e 1,5s até o
-primeiro token, 21 MB de memória, 27 assinaturas vivas.
+primeiro token. Para memória e assinaturas vivas, leia
+`tests/browser/linha-de-base-depois.json` e confira a DATA — não repita
+número daqui. Este arquivo já trouxe "27 assinaturas" em prosa e um
+agente o citou como medição; o arquivo dizia 25, de quatro dias antes.
 
 ## O que já foi feito, para você não refazer
 

@@ -1787,7 +1787,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
   // uma regra só para entender. Falha de lote continua ignorada: esta
   // limpeza nunca pode travar quem chamou, e apagar o que já não existe não
   // dá erro no Firestore.
-  const deleteBattleMapChunks = async (mapId, uploadId, chunkCount) => {
+  const deleteBattleMapChunks = async (uploadId, chunkCount) => {
     if (!uploadId || !chunkCount) return;
     const total = Number(chunkCount || 0);
     for (const lote of lotesDeChunks(total)) {
@@ -1836,7 +1836,7 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
   const deleteMap = async (id) => {
     const doomed = mapsRef.current.find(m => String(m.id) === String(id));
     if (doomed?.imgUploadId && doomed?.imgChunkCount) {
-      await deleteBattleMapChunks(String(id), String(doomed.imgUploadId), Number(doomed.imgChunkCount)).catch(() => {});
+      await deleteBattleMapChunks(String(doomed.imgUploadId), Number(doomed.imgChunkCount)).catch(() => {});
     }
     setOriginalMapImages(prev => { const next = { ...prev }; delete next[String(id)]; return next; });
     await deleteDoc(docIn('battlemaps', String(id)));
@@ -1938,12 +1938,12 @@ function BattleMapSection({ masterMode, playerSheetId, access }) {
         setMaps(prev => prev.map(m => String(m.id) === mapId ? { ...m, ...patch } : m));
         await setDoc(docIn('battlemaps', mapId), patch, { merge: true });
         if (oldUploadId && oldUploadId !== uploadId && oldChunkCount) {
-          await deleteBattleMapChunks(mapId, oldUploadId, oldChunkCount);
+          await deleteBattleMapChunks(oldUploadId, oldChunkCount);
         }
         pushToast('Mapa salvo sem perda da qualidade original.', '✦', '#4ADE80');
       } catch (err) {
         console.error('Erro ao preservar imagem original do mapa:', err);
-        await deleteBattleMapChunks(mapId, uploadId, chunks.length).catch(() => {});
+        await deleteBattleMapChunks(uploadId, chunks.length).catch(() => {});
         setOriginalMapImages(prev => { const next = { ...prev }; delete next[mapId]; return next; });
         pushToast('Não foi possível salvar a imagem original. Tente novamente.', '⚠', '#E8193C');
       }

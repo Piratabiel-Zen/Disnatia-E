@@ -60,8 +60,13 @@ precisam ser escritas do zero.
 ## Como você entrega
 
 Meça antes de propor: conte leituras, conte listeners vivos, veja o
-tamanho dos documentos. A linha de base atual é 27 assinaturas vivas no
-mapa. Diga o número de antes e o de depois, sempre.
+tamanho dos documentos. Diga o número de antes e o de depois, sempre.
+
+**Nunca repita número que você não mediu.** Para assinaturas vivas,
+abertura e memória, leia `tests/browser/linha-de-base-depois.json` e
+confira a DATA do arquivo. Este parágrafo já trouxe um "27 assinaturas"
+em prosa, e um agente o citou como se tivesse medido — o arquivo dizia
+25 e era de quatro dias antes. Número em prosa envelhece calado.
 
 Nunca peça senha, token ou chave em texto. Nunca grave credencial em
 arquivo. O acesso ao GitHub já está concedido e é permanente.
