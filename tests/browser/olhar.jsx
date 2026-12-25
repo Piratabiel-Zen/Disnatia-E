@@ -16,7 +16,6 @@ import { createRoot } from 'react-dom/client';
    dá número errado em silêncio. */
 import '../../src/styles/global.css';
 import '../../src/styles/identidade-da-mesa.css';
-import '../../src/styles/troca-de-tela.css';
 import '../../src/styles/livro.css';
 import '../../src/experience/experience.css';
 import '../../src/experience/access.css';
@@ -85,9 +84,7 @@ const qual = params.get('pagina') || 'cronicas';
       <div className="immersive-stage">
         <main className="immersive-content" style={{ minHeight: '100vh' }}>
           <div className={`page-stage page-stage-${qual}`}>
-            <div className="tela-assenta">
               <Pagina masterMode={mestre} access={{ role: mestre ? 'master' : 'player', sheetId: 'necro' }} playerSheetId="necro" />
-            </div>
           </div>
         </main>
       </div>

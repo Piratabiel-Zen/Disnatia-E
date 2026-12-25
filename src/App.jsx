@@ -11,7 +11,6 @@ import { ATMOSPHERES } from "./data/gameData";
 import "./styles/global.css";
 /* Depois do global, para encostar nas regras dele e não ser sobrescrita. */
 import "./styles/identidade-da-mesa.css";
-import "./styles/troca-de-tela.css";
 import "./styles/livro.css";
 import "./experience/experience.css";
 import "./experience/access.css";
