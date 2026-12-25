@@ -174,14 +174,9 @@ export default function AuthenticatedSession({access,playerSheetId,tab,masterMod
                   )}
                 </>
               ) : (
-                /* A chave e a aba: sem ela a animacao nao reroda quando duas
-                   abas compartilham o mesmo componente. Nao custa remontagem
-                   extra, porque trocar de aba ja troca o componente. */
-                <div className="tela-assenta" key={tab}>
-                  <Suspense fallback={<PageSkeleton/>}>
-                    <ActivePage masterMode={masterMode} playerSheetId={playerSheetId} access={access} onNavigate={navigate}/>
-                  </Suspense>
-                </div>
+                <Suspense fallback={<PageSkeleton/>}>
+                  <ActivePage masterMode={masterMode} playerSheetId={playerSheetId} access={access} onNavigate={navigate}/>
+                </Suspense>
               )}
             </div>
           </main>
