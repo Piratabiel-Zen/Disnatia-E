@@ -1,7 +1,11 @@
 import AbilityTypeBadge from './AbilityTypeBadge';
 import { camposQueMudaram, juntarPatches } from '../features/sheets/camposQueMudaram.mjs';
+import {
+  comSobrescrito, desvincularDoBestiario, estadoDoLimite, inimigoResolvido,
+  LIMITE_DE_INIMIGOS, vincularAoBestiario,
+} from '../features/inimigos/reaproveitarInimigo.mjs';
 import { useEffect, useRef, useState } from 'react';
-import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from '../core/firebase';
 import { compressImage } from '../core/media';
 import { RestrictedAccess, hpColor } from '../core/ui';
@@ -163,22 +167,89 @@ function AbilityEditor({ enemy, onChange }) {
   );
 }
 
-function EnemySheet({ enemy, onChange, onDelete, revealedArtefatos, artefatosHabs }) {
+/**
+ * A faixa do vínculo com o bestiário.
+ *
+ * Um campo só no documento, `bestiarioId`. Nome, tipo, nível e foto
+ * passam a vir da criatura catalogada em vez de serem digitados de novo
+ * aqui — e a foto, que é base64 dentro do documento, para de ser
+ * guardada duas vezes. Ficha sem o campo continua como sempre foi.
+ */
+function VinculoBestiario({ enemy, criatura, lista, aoPedirLista, aoVincular, aoSoltar, color }) {
+  const [abrindo,setAbrindo] = useState(false);
+  const vinculado = Boolean(enemy.bestiarioId);
+  if (vinculado) {
+    return (
+      <div className="enemy-form-field wide">
+        <label>Vínculo com o bestiário</label>
+        <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',padding:'7px 10px',borderRadius:7,border:`1px solid ${color}33`,background:`${color}0b`}}>
+          <span style={{font:'9px Cinzel,serif',color}}>✦ {criatura?.nome || 'Criatura do bestiário'}</span>
+          <small style={{font:'9px Crimson Text,serif',color:'#786a76'}}>
+            {criatura ? 'Nome, tipo, nível e foto acompanham o bestiário.' : 'Criatura ainda carregando ou não encontrada. A ficha segue mostrando o que tem.'}
+          </small>
+          <button type="button" onClick={aoSoltar} style={{marginLeft:'auto',padding:'4px 9px',borderRadius:6,border:'1px solid rgba(255,255,255,.12)',background:'rgba(255,255,255,.03)',color:'#8b7b88',cursor:'pointer',font:'8px Cinzel,serif'}}>Soltar do bestiário</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="enemy-form-field wide">
+      <label>Vínculo com o bestiário</label>
+      {!abrindo
+        ? <button type="button" onClick={()=>{setAbrindo(true);aoPedirLista();}} style={{padding:'7px 11px',borderRadius:7,border:`1px solid ${color}44`,background:`${color}0d`,color,cursor:'pointer',font:'9px Cinzel,serif'}}>✦ Vincular a uma criatura catalogada</button>
+        : <select
+            defaultValue=""
+            onChange={e=>{const escolhida=(lista||[]).find(c=>String(c.id)===e.target.value);if(escolhida)aoVincular(escolhida);}}
+          >
+            <option value="">{lista ? 'Escolha a criatura...' : 'Abrindo o tomo...'}</option>
+            {(lista||[]).map(c=><option key={c.id} value={String(c.id)}>{c.nome || 'Criatura sem nome'}{c.tipo?` · ${c.tipo}`:''}</option>)}
+          </select>}
+      <small style={{font:'9px Crimson Text,serif',color:'#786a76',display:'block',marginTop:5}}>Vinculada, a ficha deixa de guardar nome, tipo, nível e foto próprios — e para de pagar a imagem duas vezes.</small>
+    </div>
+  );
+}
+
+/** Campo que está vindo do bestiário: aparece em vez do formulário, com
+    um atalho para o Mestre divergir só nesta ficha quando precisar. */
+function CampoHerdado({ rotulo, valor, color, aoEditar, largo=false }) {
+  return (
+    <div className={largo ? 'enemy-form-field wide' : 'enemy-form-field'}>
+      <label>{rotulo}</label>
+      <div style={{display:'flex',alignItems:'center',gap:7,padding:'6px 9px',borderRadius:7,border:`1px dashed ${color}33`,background:'rgba(255,255,255,.015)'}}>
+        <span style={{font:'11px Crimson Text,serif',color:'#C8B8A0',flex:1,minWidth:0,overflow:'hidden',textOverflow:'ellipsis'}}>{String(valor ?? '—') || '—'}</span>
+        <small style={{font:'7px Cinzel,serif',letterSpacing:'.12em',color:`${color}99`}}>BESTIÁRIO</small>
+        <button type="button" title="Editar só nesta ficha" onClick={aoEditar} style={{padding:'2px 7px',borderRadius:5,border:'1px solid rgba(255,255,255,.12)',background:'rgba(255,255,255,.03)',color:'#8b7b88',cursor:'pointer',font:'7px Cinzel,serif'}}>Editar aqui</button>
+      </div>
+    </div>
+  );
+}
+
+function EnemySheet({ enemy, onChange, onDelete, revealedArtefatos, artefatosHabs, criatura, listaBestiario, aoPedirListaBestiario }) {
   const [tab,setTab] = useState('geral');
   const photoRef = useRef(null);
   const color = enemyColor(enemy);
   const cls = classFor(enemy);
+  /* `visao` é só para DESENHAR. O que se grava é sempre `enemy` cru: se a
+     visão resolvida fosse salva, o nome e a foto da criatura voltariam
+     para dentro do documento do inimigo na primeira edição, e a
+     duplicação que o vínculo acabou voltaria pela porta dos fundos. */
+  const visao = inimigoResolvido(enemy, criatura) || enemy;
+  const herdados = new Set(visao.camposHerdados || []);
   const maxHp = maxHpFor(enemy);
   const hp = Math.max(0,Math.min(maxHp,Number(enemy.hp || 0)));
   const maxVigos = maxVigosFor(enemy);
   const currentVigos = currentVigosFor(enemy);
   const abilities = mergedAbilities(enemy);
   const f = (k,v) => onChange({...enemy,[k]:v});
+  /* Editar um campo herdado é um ato explícito: o valor passa a ser desta
+     ficha e `sobrescritos` registra que ele não segue mais o bestiário. */
+  const fCampo = (k,v) => (herdados.has(k) ? onChange(comSobrescrito(enemy,k,v)) : f(k,v));
+  const assumirCampo = k => onChange(comSobrescrito(enemy,k,visao[k]));
 
   const handlePhoto = e => {
     const file=e.target.files?.[0]; if(!file) return;
     const reader=new FileReader();
-    reader.onload=async ev=>f('foto',await compressImage(ev.target.result,1000,1000,.8));
+    reader.onload=async ev=>fCampo('foto',await compressImage(ev.target.result,1000,1000,.8));
     reader.readAsDataURL(file); e.target.value='';
   };
   const setBaseHp = value => {
@@ -206,10 +277,10 @@ function EnemySheet({ enemy, onChange, onDelete, revealedArtefatos, artefatosHab
       <div className="enemy-sheet-accent"/>
       <div className="enemy-sheet-header">
         <button className="enemy-sheet-avatar" onClick={()=>photoRef.current?.click()} title="Trocar imagem">
-          {enemy.foto?<img src={enemy.foto} alt="" loading="lazy" decoding="async" />:<span>{cls?.icon || '💀'}</span>}
+          {visao.foto?<img src={visao.foto} alt="" loading="lazy" decoding="async" />:<span>{cls?.icon || '💀'}</span>}
         </button>
         <input ref={photoRef} type="file" accept="image/*" onChange={handlePhoto} style={{display:'none'}}/>
-        <div className="enemy-sheet-title"><h3>{enemy.nome || 'Inimigo sem nome'}</h3><p>{cls ? `${cls.icon} ${cls.name}` : '◌ Sem classe'} · Nv {enemy.nivel || 1}{enemy.tipo?` · ${enemy.tipo}`:''}</p></div>
+        <div className="enemy-sheet-title"><h3>{visao.nome || 'Inimigo sem nome'}</h3><p>{cls ? `${cls.icon} ${cls.name}` : '◌ Sem classe'} · Nv {visao.nivel || 1}{visao.tipo?` · ${visao.tipo}`:''}</p></div>
         <ThreatMeter level={enemy.perigo}/>
         <div className="enemy-sheet-meta"><span>{abilities.length} habilidades</span><span>{hp}/{maxHp} HP</span><span style={{color}}>{currentVigos}/{maxVigos} VC</span></div>
       </div>
@@ -221,9 +292,21 @@ function EnemySheet({ enemy, onChange, onDelete, revealedArtefatos, artefatosHab
           <section className="enemy-sheet-panel" style={{'--enemy-color':color}}>
             <h4>Identidade & origem</h4>
             <div className="enemy-form-grid">
-              <div className="enemy-form-field wide"><label>Nome</label><input value={enemy.nome||''} onChange={e=>f('nome',e.target.value)} placeholder="Nome do inimigo"/></div>
-              <div className="enemy-form-field"><label>Tipo / origem</label><input value={enemy.tipo||''} onChange={e=>f('tipo',e.target.value)} placeholder="Humano, entidade..."/></div>
-              <div className="enemy-form-field"><label>Nível</label><input type="number" min="1" max="30" value={enemy.nivel||1} onChange={e=>f('nivel',Math.max(1,Math.min(30,Number(e.target.value)||1)))}/></div>
+              <VinculoBestiario
+                enemy={enemy} criatura={criatura} lista={listaBestiario} color={color}
+                aoPedirLista={aoPedirListaBestiario}
+                aoVincular={escolhida=>onChange(vincularAoBestiario(enemy,escolhida))}
+                aoSoltar={()=>onChange(desvincularDoBestiario(enemy,criatura))}
+              />
+              {herdados.has('nome')
+                ? <CampoHerdado rotulo="Nome" valor={visao.nome} color={color} largo aoEditar={()=>assumirCampo('nome')}/>
+                : <div className="enemy-form-field wide"><label>Nome</label><input value={enemy.nome||''} onChange={e=>f('nome',e.target.value)} placeholder="Nome do inimigo"/></div>}
+              {herdados.has('tipo')
+                ? <CampoHerdado rotulo="Tipo / origem" valor={visao.tipo} color={color} aoEditar={()=>assumirCampo('tipo')}/>
+                : <div className="enemy-form-field"><label>Tipo / origem</label><input value={enemy.tipo||''} onChange={e=>f('tipo',e.target.value)} placeholder="Humano, entidade..."/></div>}
+              {herdados.has('nivel')
+                ? <CampoHerdado rotulo="Nível" valor={visao.nivel} color={color} aoEditar={()=>assumirCampo('nivel')}/>
+                : <div className="enemy-form-field"><label>Nível</label><input type="number" min="1" max="30" value={enemy.nivel||1} onChange={e=>f('nivel',Math.max(1,Math.min(30,Number(e.target.value)||1)))}/></div>}
               <div className="enemy-form-field wide"><label>Classe</label><select value={enemy.classe||''} onChange={e=>setClass(e.target.value)}><option value="">◌ Sem classe · habilidades próprias</option>{CLASSES.map(c=><option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}</select></div>
               <div className="enemy-form-field"><label>Perigo</label><select value={enemy.perigo||'Médio'} onChange={e=>f('perigo',e.target.value)}>{DANGER_LEVELS.map(x=><option key={x} value={x}>{x}</option>)}</select></div>
               <div className="enemy-form-field"><label>Alcance</label><input value={enemy.alcance||''} onChange={e=>f('alcance',e.target.value)} placeholder={cls?.alcance||'Ex: 3m'}/></div>
@@ -304,6 +387,36 @@ export default function EnemySheetExperience({ masterMode }) {
 
   useEffect(()=>{if(loaded&&enemies.length&&!enemies.some(e=>String(e.id)===String(activeId)))setActiveId(String(enemies[0].id));},[loaded,enemies,activeId]);
 
+  /* AS CRIATURAS VINCULADAS, UMA LEITURA CADA.
+     Escutar `bestiario` inteiro ao vivo aqui traria a foto em base64 de
+     toda criatura catalogada para dentro desta tela — mais peso do que o
+     vínculo economiza. Então são leituras avulsas, só dos ids de fato
+     vinculados, guardadas num ref para não repetir. A ficha acompanha o
+     bestiário a cada abertura da tela, não a cada tecla digitada lá. */
+  const [criaturas,setCriaturas] = useState({});
+  const criaturasPedidas = useRef({});
+  useEffect(()=>{
+    const ids=[...new Set(enemies.map(e=>e.bestiarioId).filter(Boolean).map(String))];
+    ids.forEach(async id=>{
+      if(criaturasPedidas.current[id])return;
+      criaturasPedidas.current[id]=true;
+      try{
+        const snap=await getDoc(docIn('bestiario',id));
+        if(snap.exists())setCriaturas(prev=>({...prev,[id]:{id:snap.id,...snap.data()}}));
+      }catch(e){console.error(e);}
+    });
+  },[enemies]);
+
+  /* A lista para escolher a criatura só é lida quando o Mestre pede. */
+  const [listaBestiario,setListaBestiario] = useState(null);
+  const pedirListaBestiario = async () => {
+    if(listaBestiario)return;
+    try{
+      const snap=await getDocs(col('bestiario'));
+      setListaBestiario(snap.docs.map(d=>({id:d.id,...d.data()})));
+    }catch(e){console.error(e);}
+  };
+
   /* So o campo que mudou, com merge. Terceira porta: esta tela e o mapa
      escrevem no mesmo documento de inimigo, e gravar inteiro a partir de
      um retrato velho apaga o que o outro acabou de mudar. */
@@ -320,16 +433,28 @@ export default function EnemySheetExperience({ masterMode }) {
     }, 650);
   };
   const update = (id,data) => {const antes=enemies.find(e=>String(e.id)===String(id));const patch=camposQueMudaram(antes,data);setEnemies(prev=>prev.map(e=>String(e.id)===String(id)?data:e));if(Object.keys(patch).length)save(id,patch);};
-  const add = async()=>{if(enemies.length>=15)return;const enemy=makeEnemy(Date.now());await setDoc(docIn('enemies',String(enemy.id)),enemy);setActiveId(String(enemy.id));};
+  /* O teto não some, mas para de ser um botão que não faz nada: avisa
+     antes de chegar e explica quando chega. Ele protege o carregamento —
+     quatro telas escutam `enemies` inteiro ao vivo e cada retrato
+     embutido pesa. O motivo está escrito em `reaproveitarInimigo.mjs`. */
+  const limite = estadoDoLimite(enemies.length, LIMITE_DE_INIMIGOS);
+  const add = async()=>{if(!limite.podeCriar)return;const enemy=makeEnemy(Date.now());await setDoc(docIn('enemies',String(enemy.id)),enemy);setActiveId(String(enemy.id));};
   const remove = async id=>{await deleteDoc(docIn('enemies',String(id)));setActiveId(null);};
   const active=enemies.find(e=>String(e.id)===String(activeId));
+  /* A criatura vinculada: a lida avulsa, ou a que acabou de ser escolhida
+     na lista — assim o vínculo aparece na hora, sem esperar a releitura. */
+  const criaturaDe = inimigo => (!inimigo?.bestiarioId ? null
+    : criaturas[String(inimigo.bestiarioId)]
+      || (listaBestiario||[]).find(c=>String(c.id)===String(inimigo.bestiarioId))
+      || null);
   const revealedArtefatos=ARTEFATOS_DATA.filter(a=>artefatosUnlocked[a.id]);
 
   return <div className="enemy-sheet-page">
     <div className="enemy-sheet-head"><div className="enemy-sheet-kicker">As forças que desafiam os portadores</div><h2>Fichas dos Inimigos</h2><div style={{font:'9px Cinzel,serif',color:'#5e5059',marginTop:7}}>✦ Mesmo padrão das fichas de personagem · controle exclusivo do Mestre</div></div>
     {!loaded?<div className="enemy-empty">Conectando às forças do cosmos...</div>:<>
-      <div className="enemy-icon-strip">{enemies.map(e=><EnemyIcon key={e.id} enemy={e} active={String(e.id)===String(activeId)} onClick={()=>setActiveId(String(e.id))}/>)}{enemies.length<15&&<button className="enemy-create-button" onClick={add}>＋ Criar Inimigo</button>}</div>
-      {active?<EnemySheet enemy={active} onChange={d=>update(active.id,d)} onDelete={()=>remove(active.id)} revealedArtefatos={revealedArtefatos} artefatosHabs={artefatosHabs}/>:<div className="enemy-empty">{enemies.length?'Selecione um inimigo acima para abrir a ficha.':'Nenhum inimigo registrado. Crie a primeira ficha acima.'}</div>}
+      <div className="enemy-icon-strip">{enemies.map(e=><EnemyIcon key={e.id} enemy={inimigoResolvido(e,criaturas[String(e.bestiarioId)])||e} active={String(e.id)===String(activeId)} onClick={()=>setActiveId(String(e.id))}/>)}{limite.podeCriar&&<button className="enemy-create-button" onClick={add}>＋ Criar Inimigo</button>}</div>
+      {limite.aviso&&<div role="status" aria-live="polite" style={{maxWidth:620,margin:'0 auto 14px',padding:'9px 13px',borderRadius:9,border:`1px solid ${limite.podeCriar?'rgba(232,160,32,.28)':'rgba(232,25,60,.28)'}`,background:limite.podeCriar?'rgba(232,160,32,.06)':'rgba(232,25,60,.06)',font:'10px/1.7 Crimson Text,serif',color:'#9a8a96',textAlign:'center'}}>{limite.aviso}</div>}
+      {active?<EnemySheet enemy={active} onChange={d=>update(active.id,d)} onDelete={()=>remove(active.id)} revealedArtefatos={revealedArtefatos} artefatosHabs={artefatosHabs} criatura={criaturaDe(active)} listaBestiario={listaBestiario} aoPedirListaBestiario={pedirListaBestiario}/>:<div className="enemy-empty">{enemies.length?'Selecione um inimigo acima para abrir a ficha.':'Nenhum inimigo registrado. Crie a primeira ficha acima.'}</div>}
     </>}
   </div>;
 }

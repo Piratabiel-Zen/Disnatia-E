@@ -27,8 +27,13 @@ import { cenaNova, areaNova, COLECOES } from './cena.mjs';
 
 /** Cópia funda de verdade. Sem structuredClone, que não existe em todo
     navegador que esta mesa usa, e sem JSON.parse(JSON.stringify()), que
-    come `undefined` e data. */
-function copiaFunda(valor) {
+    come `undefined` e data.
+
+    Exportada porque a cópia de ficha de inimigo
+    (`src/features/inimigos/reaproveitarInimigo.mjs`) precisa da mesma
+    garantia. Duas implementações de cópia funda no mesmo repositório é
+    como uma delas fica rasa sem ninguém perceber. */
+export function copiaFunda(valor) {
   if (Array.isArray(valor)) return valor.map(copiaFunda);
   if (valor && typeof valor === 'object') {
     const saida = {};
