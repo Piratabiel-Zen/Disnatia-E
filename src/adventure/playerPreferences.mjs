@@ -25,15 +25,23 @@ export function savePreferences(patch) {
   window.dispatchEvent(new CustomEvent('dinastia:preferences', { detail: value }));
   return value;
 }
+/**
+ * Por que a habilidade não pode ser usada agora. Texto vazio = pode.
+ *
+ * A RECARGA SAIU DAQUI. Esta função devolvia "Em recarga: N turno(s)" lendo
+ * `sheet.cooldowns[key]`, e quem zerava esse contador era o console de
+ * combate, que foi retirado: a rodada nunca chegava. Toda ficha que ainda
+ * tiver recarga gravada do motor antigo ficaria com a habilidade negada para
+ * sempre, sem botão nenhum na tela que a destravasse. O número continua
+ * gravado no banco — nada sai de lá — e deixou de barrar qualquer uso.
+ * Ver adventure/usoDeHabilidade.mjs.
+ */
 export function abilityAvailability(ability, sheet, { combat = false, myTurn = true, busy = false } = {}) {
-  const key = String(ability?.id || ability?.name || ability?.nome || 'habilidade');
   const cost = Math.max(0, Number(ability?.cost ?? ability?.custo ?? 0) || 0);
-  const cooldown = Math.max(0, Number(sheet?.cooldowns?.[key] || 0));
   if (busy) return 'Enviando ação';
   if (ability?.tipoHab === 'passiva') return 'Habilidade passiva';
   if (ability?._locked || Number(ability?.req || 1) > Number(sheet?.nivel || 1)) return 'Nível insuficiente';
   if (combat && !myTurn) return 'Aguarde seu turno';
-  if (cooldown) return `Em recarga: ${cooldown} turno(s)`;
   if (Number(sheet?.vigos || 0) < cost) return 'VC insuficiente';
   return '';
 }

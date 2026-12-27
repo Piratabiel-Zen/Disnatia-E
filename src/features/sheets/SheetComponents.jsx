@@ -1,6 +1,7 @@
 import AbilityTypeBadge from "../../experience/AbilityTypeBadge";
 import CharacterVigorPoints from "../../experience/CharacterVigorPoints";
 import {abilityType,replaceCustomAbility} from "../../adventure/abilityPresentation.mjs";
+import {fichaDepoisDoUso,temVigorPara} from "../../adventure/usoDeHabilidade.mjs";
 import {ArtifactSheetPanel} from "../../experience/ArtifactPowers";
 import { useEffect,useRef,useState } from "react";
 import { compressImage } from "../../core/media";
@@ -487,59 +488,54 @@ function ArtefatoFichaPanel(props) { return <ArtifactSheetPanel {...props}/>; }
 
 const newCustomAbility=()=>({id:Date.now()+Math.random(),nome:'',custo:2,cooldown:'—',dano:'',descricao:'',tipoHab:'normal',req:1,aliadoRequerido:'',amplificacao:''});
 
-function CooldownBadge({ abilityId, cooldownText, sheetCooldowns, onUpdate, abilityCost, currentVigos, onSpendVC, abilityName, characterName, actorId, color, abilityType }) {
-  const cd = sheetCooldowns?.[abilityId] || 0;
-  const isActive = cd > 0;
+/* O BOTÃO DE USAR UMA HABILIDADE
+ *
+ * Isto se chamava `CooldownBadge` e tinha dois estados: o botão "⚡ Usar" e,
+ * depois do uso, uma faixa "Faltam N rodadas" com um botão −1. A faixa saiu:
+ * ninguém conta rodadas neste site desde que o console de combate foi retirado,
+ * então ela trancava a habilidade esperando uma rodada que nunca chegava.
+ * O motivo inteiro está em adventure/usoDeHabilidade.mjs.
+ *
+ * O texto da recarga não sumiu da ficha — ele continua logo acima, ao lado do
+ * custo, como a REGRA que a mesa aplica na conversa. O que sumiu é a trava.
+ */
+function AbilityUseButton({ abilityId, abilityCost, currentVigos, onSpendVC, abilityName, characterName, actorId, color, abilityType }) {
   const cost = abilityCost || 0;
-  const hasCooldown = cooldownText && cooldownText !== '—' && cooldownText !== '';
-  const hasEnoughVC = cost === 0 || (currentVigos >= cost);
+  const hasEnoughVC = temVigorPara({ vigos: currentVigos }, { custo: cost });
 
   const activate = (e) => {
     e.stopPropagation();
     if (!hasEnoughVC) return;
-    const parsed = hasCooldown ? (parseInt(String(cooldownText).replace(/\D/g, '')) || 1) : 0;
-    // Atualiza Vigor e cooldown em uma única mudança de ficha. Antes, as duas
-    // atualizações consecutivas usavam a mesma ficha antiga e a segunda podia
-    // apagar o cooldown recém-criado.
-    if (onSpendVC) onSpendVC(cost, abilityId, parsed);
-    else if (hasCooldown) onUpdate(abilityId, parsed);
+    // Zero no terceiro argumento: nenhuma recarga nasce. Os três lugares que
+    // montam a ficha nova (os dois daqui e o do mapa de batalha) só escrevem
+    // em `cooldowns` quando esse número é maior que zero.
+    onSpendVC?.(cost, abilityId, 0);
     if (abilityName && characterName) {
       logAbilityUsed(characterName, abilityName, cost);
       window.dispatchEvent(new CustomEvent('dinastia:ability-used',{detail:{id:`sheet_ability_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,actorId,actorName:characterName,abilityName,cost,color,abilityType,icon:'marca'}}));
     }
   };
 
-  const decrement = (e) => { e.stopPropagation(); onUpdate(abilityId, Math.max(0, cd - 1)); };
-
-  if (!isActive) {
-    if (!hasEnoughVC) {
-      return (
-        <span style={{
-          fontSize: 9, padding: '2px 8px', borderRadius: 4,
-          border: '1px solid rgba(232,25,60,0.3)', background: 'rgba(232,25,60,0.07)',
-          color: 'rgba(232,25,60,0.75)', fontFamily: 'Cinzel,serif', letterSpacing: '0.05em',
-        }}>
-          Vigor insuficiente
-        </span>
-      );
-    }
+  if (!hasEnoughVC) {
     return (
-      <button onClick={activate} title={`Usar — gasta ${cost} VC`} className="ability-use-button" data-ability-tier={String(abilityType||'normal')} style={{'--ability-color':color}}>⚡ Usar</button>
+      <span style={{
+        fontSize: 9, padding: '2px 8px', borderRadius: 4,
+        border: '1px solid rgba(232,25,60,0.3)', background: 'rgba(232,25,60,0.07)',
+        color: 'rgba(232,25,60,0.75)', fontFamily: 'Cinzel,serif', letterSpacing: '0.05em',
+      }}>
+        Vigor insuficiente
+      </span>
     );
   }
-
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'linear-gradient(90deg,rgba(232,100,0,0.16),rgba(168,85,247,0.10))', border: '1px solid rgba(232,100,0,0.45)', borderRadius: 8, padding: '6px 9px', animation: 'cooldownIn 0.25s ease', boxShadow:'0 0 12px rgba(232,100,0,.08)' }}>
-      <span style={{ fontSize: 11 }}>⏳</span>
-      <span style={{ fontSize: 9, color: 'rgba(232,190,150,0.75)', fontFamily:'Cinzel,serif' }}>Faltam</span>
-      <span style={{ fontSize: 12, fontFamily: 'Cinzel,serif', color: '#FF8A3D', fontWeight: 900 }}>{cd}</span>
-      <span style={{ fontSize: 9, color: 'rgba(232,190,150,0.65)' }}>rodada{cd !== 1 ? 's' : ''}</span>
-      <button onClick={decrement} title="Avançar 1 rodada" style={{ background: 'rgba(74,222,128,0.10)', border: '1px solid rgba(74,222,128,.22)', color: '#7EE6A1', cursor: 'pointer', borderRadius: 4, fontSize: 11, padding: '0 5px', lineHeight: 1.5 }}>−1</button>
-    </div>
+    <button onClick={activate} title={`Usar — gasta ${cost} VC`} className="ability-use-button" data-ability-tier={String(abilityType||'normal')} style={{'--ability-color':color}}>⚡ Usar</button>
   );
 }
 
-function HabilidadesPanel({cls, sheet, customAbilities, masterMode, onSaveCustomAbilities, sheetCooldowns, onUpdateCooldown, currentVigos, onSpendVC, characterName}) {
+/* `sheetCooldowns` e `onUpdateCooldown` ainda chegam aqui vindos do mapa de
+   batalha e não são mais desestruturados: a contagem por rodadas saiu. Quando
+   o painel do mapa for mexido, os dois somem de lá também. */
+function HabilidadesPanel({cls, sheet, customAbilities, masterMode, onSaveCustomAbilities, currentVigos, onSpendVC, characterName}) {
   const [open,setOpen]=useState(false);
   const [form,setForm]=useState(newCustomAbility());
   const [editingId,setEditingId]=useState(null);
@@ -551,9 +547,6 @@ function HabilidadesPanel({cls, sheet, customAbilities, masterMode, onSaveCustom
   const handleEdit=a=>{if(!masterMode||saving)return;setEditingId(a.id);setForm({...newCustomAbility(),...a,nome:a.nome||a.name||'',descricao:a.descricao||a.desc||'',custo:a.custo??a.cost??0,tipoHab:abilityType(a)});setSaveError('');requestAnimationFrame(()=>{editorRef.current?.scrollIntoView({block:'nearest',behavior:'auto'});editorRef.current?.querySelector('input')?.focus();});};
   const nivel = Number(sheet?.nivel) || 1;
   const classCustom = Array.isArray(customAbilities) ? customAbilities.filter(Boolean) : [];
-  const activeCooldownEntries = Object.entries(sheetCooldowns || {})
-    .filter(([, turns]) => Number(turns) > 0)
-    .map(([id, turns]) => ({ id, turns: Number(turns) }));
 
   const handleSave=async()=>{
     if(!masterMode||saving||!form.nome.trim())return;
@@ -581,11 +574,11 @@ function HabilidadesPanel({cls, sheet, customAbilities, masterMode, onSaveCustom
     const type=abilityType(a,isSpecial?'especial':'normal');
     const isPassiva=type==='passiva';
     const isCombined = isCustom && a.tipoHab === 'combinada';
+    // O texto da recarga continua à vista, ao lado do custo: é a regra que a
+    // mesa aplica. O que ele não faz mais é trancar o botão.
     const cdText = a.cooldown || a.tempo || '—';
-    const hasCd = cdText && cdText !== '—' && cdText !== '';
     return(
     <div key={abilityId} className="ability-row" data-ability-tier={isCombined?'combinada':type} style={{ '--ability-color':color, background:isCombined?'radial-gradient(ellipse at 12% 0%,rgba(255,225,125,.19),transparent 62%),linear-gradient(125deg,rgba(64,30,104,.32),rgba(18,12,32,.96))':(isSpecial||isCustom?`${color}09`:'rgba(255,255,255,0.02)'), border:isCombined?'1px solid rgba(255,225,125,.78)':`1px solid ${isSpecial||isCustom?color+'22':'rgba(255,255,255,0.06)'}`, borderRadius:8,padding:'9px 12px',display:'flex',gap:10,alignItems:'flex-start', opacity:locked?0.45:1, position:'relative', transition: 'opacity 0.2s', boxShadow:isCombined?'0 0 10px rgba(255,216,115,.35), inset 0 0 18px rgba(168,85,247,.14)':undefined, animation:isCombined?'bannerGlow 2.2s ease-in-out infinite':undefined }}>
-      {(sheetCooldowns?.[abilityId]||0) > 0 && !isPassiva && <div style={{ position:'absolute',inset:0,borderRadius:8,pointerEvents:'none', background:'rgba(232,100,0,0.06)', border:'1px solid rgba(232,100,0,0.25)', zIndex:0 }}/>}
       <div style={{flex:1,position:'relative',zIndex:1}}>
         <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:3,flexWrap:'wrap'}}>
           {(isSpecial||isCustom)&&<span style={{fontSize:10,color}}><Icone nome="marca" tamanho={15}/></span>}
@@ -601,12 +594,9 @@ function HabilidadesPanel({cls, sheet, customAbilities, masterMode, onSaveCustom
         <div style={{fontSize:11,color:`${color}BB`,fontFamily:'Cinzel,serif'}}>{Number(a.cost||a.custo||0)} VC</div>
         <div style={{fontSize:10,color:'rgba(255,255,255,0.18)'}}><Icone nome="relogio" tamanho={14}/> {cdText}</div>
         {a.req&&!isCustom&&<div style={{fontSize:10,color:'rgba(255,255,255,0.16)'}}>Nív {Number(a.req)||1}+</div>}
-        {!locked && !isPassiva && onUpdateCooldown && (
-  <CooldownBadge
+        {!locked && !isPassiva && onSpendVC && (
+  <AbilityUseButton
     abilityId={abilityId}
-    cooldownText={cdText}
-    sheetCooldowns={sheetCooldowns}
-    onUpdate={onUpdateCooldown}
     abilityCost={Number(a.cost || a.custo || 0)}
     currentVigos={currentVigos ?? 0}
     onSpendVC={onSpendVC}
@@ -630,23 +620,14 @@ function HabilidadesPanel({cls, sheet, customAbilities, masterMode, onSaveCustom
       <button onClick={()=>setOpen(o=>!o)} style={{width:'100%',padding:'12px 16px',display:'flex',alignItems:'center',gap:10,background:open?`${color}08`:'rgba(255,255,255,0.02)',border:'none',cursor:'pointer',textAlign:'left'}}>
         <span style={{fontSize:15,color}}>{cls.icon}</span>
         <span style={{fontFamily:'Cinzel,serif',fontSize:13,color:'#C8B8A0',fontWeight:600,flex:1}}>Habilidades — {cls.name}</span>
-        <span style={{fontSize:10,color:activeCooldownEntries.length?'#FF9A52':`${color}66`,fontFamily:'Cinzel,serif',fontWeight:activeCooldownEntries.length?700:400}}>
-          {activeCooldownEntries.length ? `⏳ ${activeCooldownEntries.length} em recarga` : (classCustom.length>0?`+${classCustom.length} nova${classCustom.length>1?'s':''}`:'')}
+        <span style={{fontSize:10,color:`${color}66`,fontFamily:'Cinzel,serif'}}>
+          {classCustom.length>0?`+${classCustom.length} nova${classCustom.length>1?'s':''}`:''}
         </span>
         <span style={{color:`${color}88`,fontSize:11,transform:open?'rotate(90deg)':'none',transition:'transform 0.3s'}}>▶</span>
       </button>
-      {activeCooldownEntries.length > 0 && (
-        <div style={{padding:'8px 12px',display:'flex',gap:6,flexWrap:'wrap',background:'rgba(232,100,0,0.055)',borderTop:'1px solid rgba(232,100,0,0.16)',borderBottom:open?'1px solid rgba(232,100,0,0.12)':'none'}}>
-          {activeCooldownEntries.map(({id,turns}) => (
-            <button key={id} onClick={(e)=>{e.stopPropagation();onUpdateCooldown?.(id,Math.max(0,turns-1));}} title="Clique para reduzir uma rodada" style={{display:'flex',alignItems:'center',gap:5,padding:'4px 7px',borderRadius:6,border:'1px solid rgba(255,138,61,.36)',background:'rgba(255,138,61,.10)',color:'#FFD0AF',cursor:'pointer',fontFamily:'Cinzel,serif',fontSize:9}}>
-              <span style={{maxWidth:150,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{id}</span>
-              <strong style={{color:'#FF9A52',fontSize:11}}>{turns}</strong>
-              <span>rodada{turns!==1?'s':''}</span>
-              <span style={{color:'#7EE6A1'}}>−1</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {/* Aqui ficava a faixa laranja de recargas em andamento, cada uma com um
+          −1 para "avançar uma rodada". Saiu junto com a trava: ver
+          adventure/usoDeHabilidade.mjs. */}
       {open&&(
         <div className="sheet-inner-scroll" style={{padding:'0 14px 14px'}}>
           <div style={{height:8}}/>
@@ -921,9 +902,6 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
   const photoInputRef=useRef(null);
   const [levelUpData, setLevelUpData] = useState(null);
   const [sheetTab, setSheetTab] = useState('geral');
-  // Cooldowns agora vivem na própria ficha (Firestore) — permite indicador no Modo Mestre
-  const sheetCooldowns = sheet.cooldowns || {};
-  const handleUpdateCooldown = (abilityId, turns) => { f('cooldowns', { ...sheetCooldowns, [abilityId]: turns }); };
   const sheetTabsList = SHEET_TABS.filter(t => t.id === 'geral' || t.id === 'combate');
   const handlePhotoFile=async e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=async ev=>{const compressed=await compressImage(ev.target.result,900,900,0.75);f('foto',compressed);};reader.readAsDataURL(file);};
   const attrBonus=val=>Math.floor(val/2);
@@ -1109,7 +1087,10 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
           <div style={{background:`${sheetColor}09`,border:`1px solid ${sheetColor}24`,borderRadius:10,padding:'10px 12px',maxWidth:220}}>
             <div style={{fontSize:9,letterSpacing:'0.25em',color:sheetColor,fontFamily:'Cinzel,serif',marginBottom:6,textTransform:'uppercase'}}>Vigor Cósmico</div>
             <VigosWithLocked value={sheet.vigos||0} nivel={sheet.nivel||1} color={sheetColor} onChange={v=>f('vigos',v)}/>
-            <div style={{fontSize:9,color:'rgba(255,255,255,0.18)',marginTop:4}}>+2 por turno</div>
+            {/* "+2 por turno" saiu daqui. Era a mesma promessa do motor morto:
+                quem daria os 2 era o avanço de turno, que não existe mais. A
+                regra continua escrita nas Regras, onde é regra de mesa; aqui
+                ela parecia recarga automática. Os pontos se mexem na mão. */}
             {sheet.nivel>=8&&sheet.nivel<18&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}><Icone nome="marca" tamanho={14}/> +1 VC (Nv 8)</div>}
             {sheet.nivel>=18&&sheet.nivel<23&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}><Icone nome="marca" tamanho={14}/> +2 VC (Nv 8 e 18)</div>}
               {sheet.nivel>=23&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}>{'\u2726'} +3 VC (Nv 8, 18 e 23)</div>}
@@ -1144,10 +1125,8 @@ function MobileSheetFull({sheet, onChange, masterMode, customAbilities, onSaveCu
           customAbilities={customAbilities}
           masterMode={masterMode}
           onSaveCustomAbilities={onSaveCustomAbilities}
-          sheetCooldowns={sheetCooldowns}
-          onUpdateCooldown={handleUpdateCooldown}
           currentVigos={sheet.vigos ?? 0}
-          onSpendVC={(cost, abilityId, turns) => onChange({ ...sheet, vigos: Math.max(0, (sheet.vigos ?? 0) - cost), cooldowns: { ...(sheet.cooldowns || {}), ...(turns > 0 ? { [abilityId]: turns } : {}) } })}
+          onSpendVC={custo => onChange(fichaDepoisDoUso(sheet, { custo }))}
           characterName={sheet.nome || 'Personagem'}
         />
 
@@ -1298,8 +1277,6 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
   const attrPoints=sheet.attrPoints||0;
   const photoInputRef=useRef(null);
   const [levelUpData,setLevelUpData]=useState(null);
-  const sheetCooldowns=sheet.cooldowns||{};
-  const handleUpdateCooldown=(abilityId,turns)=>{f('cooldowns',{...sheetCooldowns,[abilityId]:turns});};
   const handlePhotoFile=async e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=async ev=>{const compressed=await compressImage(ev.target.result,900,900,0.75);f('foto',compressed);};reader.readAsDataURL(file);};
   const attrBonus=val=>Math.floor(val/2);
 
@@ -1497,7 +1474,7 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
             <div style={{background:`${sheetColor}09`,border:`1px solid ${sheetColor}24`,borderRadius:10,padding:'10px 12px'}}>
               <div style={{fontSize:9,letterSpacing:'0.25em',color:sheetColor,fontFamily:'Cinzel,serif',marginBottom:6,textTransform:'uppercase'}}>Vigor Cósmico</div>
               <VigosWithLocked value={sheet.vigos||0} nivel={sheet.nivel||1} color={sheetColor} onChange={v=>f('vigos',v)}/>
-              <div style={{fontSize:9,color:'rgba(255,255,255,0.18)',marginTop:4}}>+2 por turno</div>
+              {/* Sem "+2 por turno": ver a mesma nota na ficha compacta. */}
               {sheet.nivel>=8&&sheet.nivel<18&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}><Icone nome="marca" tamanho={14}/> +1 VC (Nv 8)</div>}
               {sheet.nivel>=18&&sheet.nivel<23&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}><Icone nome="marca" tamanho={14}/> +2 VC (Nv 8 e 18)</div>}
               {sheet.nivel>=23&&<div style={{fontSize:8,color:'rgba(255,200,0,0.5)',marginTop:2,fontFamily:'Cinzel,serif'}}>{'\u2726'} +3 VC (Nv 8, 18 e 23)</div>}
@@ -1546,9 +1523,8 @@ function SheetFull({sheet, onChange, masterMode, customAbilities, onSaveCustomAb
 <HabilidadesPanel
   cls={cls} sheet={sheet} customAbilities={customAbilities}
   masterMode={masterMode} onSaveCustomAbilities={onSaveCustomAbilities}
-  sheetCooldowns={sheetCooldowns} onUpdateCooldown={handleUpdateCooldown}
   currentVigos={sheet.vigos??0}
-  onSpendVC={(cost, abilityId, turns)=>onChange({ ...sheet, vigos:Math.max(0,(sheet.vigos??0)-cost), cooldowns:{ ...(sheet.cooldowns||{}), ...(turns>0?{[abilityId]:turns}:{}) } })}
+  onSpendVC={custo=>onChange(fichaDepoisDoUso(sheet,{custo}))}
   characterName={sheet.nome||'Personagem'}
 />
 
@@ -1684,4 +1660,4 @@ function FamiliaresPanel({ sheet, onChange, masterMode, color }) {
   </div>;
 }
 
-export {PersonalityTags,ObjetivosPessoais,AttrDots,VigosDots,VigosWithLocked,StatusPanel,AttrBonusStrip,resolveEquipIcon,CompactEquipSlot,CharSilhouette,CollapsibleSection,EquipamentoPanel,ArtefatoFichaPanel,CooldownBadge,HabilidadesPanel,SummonCard,InvocacoesPanel,useIsMobile,MobileSheetFull,SheetFull,newSheet};
+export {PersonalityTags,ObjetivosPessoais,AttrDots,VigosDots,VigosWithLocked,StatusPanel,AttrBonusStrip,resolveEquipIcon,CompactEquipSlot,CharSilhouette,CollapsibleSection,EquipamentoPanel,ArtefatoFichaPanel,AbilityUseButton,HabilidadesPanel,SummonCard,InvocacoesPanel,useIsMobile,MobileSheetFull,SheetFull,newSheet};

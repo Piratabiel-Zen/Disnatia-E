@@ -35,8 +35,10 @@ import './adventure/adventure.css';
 import {
   PlayerAccessGate,
   loadStoredAccess,
+  saveStoredAccess,
   clearStoredAccess,
 } from "./experience/PlayerAccess";
+import { comandoDeMestreAindaVale, motivoDaQuedaDoComando, senhaDeMestreMudouDepois } from "./experience/comandoDaMesa.mjs";
 import { isMobileViewport, blockedOnThisDevice } from "./adventure/viewport.mjs";
 import { isUnlocked } from "./core/campaignPassword.mjs";
 import { campaignHasTab } from "./core/campaignModules.mjs";
@@ -97,11 +99,19 @@ export default function App(){
      Ver adventure/palcoAutomatico.mjs. */
   usePalco(quality);
   const [tab,setTab]=useState('session');
-  const [masterMode,setMasterMode]=useState(false);
   const [atmosphere,setAtmosphere]=useState('neutro');
   // A campanha é resolvida antes de tudo: ela decide quais dados o site lê.
   const [campaign,setCampaign]=useState(()=>restoreCampaignFromStorage());
   const [access,setAccess]=useState(()=>(campaign?loadStoredAccess():null));
+  /* O MODO MESTRE VOLTA JUNTO COM O ACESSO.
+     Ele nascia `false` em todo carregamento, e como a porta expulsa quem tem
+     `role:'master'` sem `masterMode`, um F5 no meio da sessão mandava o Mestre
+     digitar a senha de novo. O papel já estava guardado por mesa; o que
+     faltava era conferi-lo. Prazo de validade e troca de senha estão em
+     experience/comandoDaMesa.mjs — o comando não volta para sempre. */
+  const [masterMode,setMasterMode]=useState(()=>comandoDeMestreAindaVale(access,campaign));
+  // Por que este aparelho voltou para a porta. Vazio = ninguém foi expulso.
+  const [avisoDaPorta,setAvisoDaPorta]=useState(()=>motivoDaQuedaDoComando(access,campaign));
 
   useEffect(()=>{
     if(!campaign)return;
@@ -117,8 +127,20 @@ export default function App(){
     if(!campaign?.id)return;
     const unsub=onSnapshot(globalDoc('campaigns',campaign.id),snap=>{
       const record={...campaign,...(snap.exists()?snap.data():{}),id:campaign.id};
+      /* A senha de Mestre trocada em OUTRO aparelho: o registro de mesa que
+         este aqui tinha guardado é anterior à troca, então a conferência da
+         restauração não teria como saber. Quando o carimbo novo chega, o
+         comando GUARDADO vence na hora — e quem está com o comando na mão
+         nesta tela segue até o fim da sessão, porque na prática ele é o
+         Mestre que acabou de trocar a própria senha. A senha nova é pedida no
+         próximo carregamento. Lido do armazenamento, e não do estado, para
+         não depender de um `access` preso neste efeito. */
+      const guardado=loadStoredAccess();
+      if(senhaDeMestreMudouDepois(guardado,record)) saveStoredAccess({...guardado,ts:0});
       if(!isUnlocked(record)){
         clearStoredAccess();clearStoredCampaign();
+        // Era mudo: a pessoa aparecia na lista de mesas sem entender por quê.
+        setAvisoDaPorta('A senha desta mesa mudou. Peça a nova ao Mestre para entrar de novo.');
         setAccess(null);setMasterMode(false);setTab('session');setCampaign(null);
       }
     },()=>{});
@@ -218,14 +240,20 @@ export default function App(){
     clearStoredAccess();
     setAccess(null);
     setMasterMode(false);
+    setAvisoDaPorta('');
     setTab('session');
   },[]);
 
   const chooseCampaign = useCallback(record => {
     const chosen = setActiveCampaign(record);
-    setMasterMode(false);
+    // Depois de `setActiveCampaign`: a chave do acesso é por mesa, e antes
+    // disso `loadStoredAccess` leria a chave da mesa anterior. Quem era
+    // Mestre desta mesa há pouco volta como Mestre dela, e só dela.
+    const guardado = loadStoredAccess();
+    setMasterMode(comandoDeMestreAindaVale(guardado, chosen));
+    setAvisoDaPorta(motivoDaQuedaDoComando(guardado, chosen));
     setTab('session');
-    setAccess(loadStoredAccess());
+    setAccess(guardado);
     setCampaign(chosen);
   },[]);
 
@@ -242,14 +270,35 @@ export default function App(){
     clearStoredCampaign();
     setAccess(null);
     setMasterMode(false);
+    setAvisoDaPorta('');
     setTab('session');
     setCampaign(null);
   },[]);
+
+  /* Quem voltou para a porta merece saber por quê. Antes isto era mudo: a
+     pessoa estava dentro, a senha mudou, e de repente ela estava na lista de
+     mesas achando que o site tinha dado pau. Some ao fechar. */
+  const aviso = posicao => (avisoDaPorta ? (
+    <div role="status" style={{
+      maxWidth:420,margin:'14px auto 0',padding:'10px 14px',borderRadius:9,
+      border:'1px solid rgba(232,25,60,0.38)',background:'rgba(32,12,16,0.94)',
+      color:'#F0B8C2',fontSize:13.5,lineHeight:1.45,textAlign:'center',
+      ...posicao,
+    }}>
+      {avisoDaPorta}
+      <button type="button" onClick={()=>setAvisoDaPorta('')} style={{
+        display:'block',margin:'7px auto 0',background:'transparent',border:'none',
+        color:'rgba(240,184,194,0.6)',font:"11px 'Cinzel',Georgia,serif",
+        letterSpacing:'0.12em',cursor:'pointer',
+      }}>FECHAR</button>
+    </div>
+  ) : null);
 
   if (!campaign) {
     return (
       <div style={{height:'100vh',overflow:'auto',background:'#07050F',color:'#C8B8A0',fontFamily:"'Crimson Text',Georgia,serif"}}>
         <ToastContainer/><Confirmacao/>
+        {aviso()}
         <Suspense fallback={<div role="status" className="lazy-page-skeleton">Reunindo as mesas...</div>}>
           <CampaignGate onChoose={chooseCampaign}/>
         </Suspense>
@@ -265,6 +314,10 @@ export default function App(){
         <ToastContainer/><Confirmacao/>
         <RealtimeBroadcasts/>
         <EnhancedSoundscape/>
+        {/* Acima da porta: `.access-gate` é fixa com z-index 5000, e um aviso
+            desenhado como irmão dela ficaria escondido atrás. */}
+        {aviso({position:'fixed',zIndex:5001,top:14,left:'50%',
+                transform:'translateX(-50%)',width:'min(420px,92vw)',margin:0})}
         <PlayerAccessGate access={access} onAccess={setAccess} onLogout={logout} masterMode={masterMode} setMasterMode={setMasterMode} campaign={campaign} onLeaveCampaign={leaveCampaign}/>
       </div>
     );

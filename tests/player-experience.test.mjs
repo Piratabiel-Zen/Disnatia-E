@@ -17,12 +17,14 @@ test('local preferences clamp volume and reject invalid or corrupted choices', (
     assert.equal(normalizePreferences({ motion: escolha }).motion, escolha);
   }
 });
-test('mouse and shortcuts share level, turn, cooldown, resource and busy constraints', () => {
+test('mouse and shortcuts share level, turn, resource and busy constraints', () => {
   const skill = { id: 'fire', cost: 3, req: 2 };
   const sheet = { nivel: 2, vigos: 3 };
   assert.equal(abilityAvailability(skill, sheet, { combat: true, myTurn: false }), 'Aguarde seu turno');
   assert.equal(abilityAvailability(skill, sheet, { busy: true }), 'Enviando ação');
-  assert.equal(abilityAvailability(skill, { ...sheet, cooldowns: { fire: 2 } }), 'Em recarga: 2 turno(s)');
+  // A recarga por rodadas saiu desta lista: ninguém a zerava, então ela
+  // negava a habilidade para sempre. Ver recarga-que-nunca-chega.test.mjs.
+  assert.equal(abilityAvailability(skill, { ...sheet, cooldowns: { fire: 2 } }), '');
   assert.equal(abilityAvailability(skill, { ...sheet, vigos: 2 }), 'VC insuficiente');
   assert.equal(abilityAvailability({ ...skill, tipoHab: 'passiva' }, sheet), 'Habilidade passiva');
   assert.equal(abilityAvailability(skill, sheet), '');
