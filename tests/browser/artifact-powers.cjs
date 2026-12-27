@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');const assert=require('node:assert/strict');
 (async()=>{
- const browser=await chromium.launch({executablePath:'/tmp/dinastia-chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote']});
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||process.env.CHROME||'/tmp/dinastia-chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote']});
  const context=await browser.newContext({viewport:{width:1280,height:900}});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:4179/?artifact');await page.getByRole('button',{name:'Usar Voo de Serafim',exact:true}).waitFor();
  await page.getByRole('button',{name:'Usar Voo de Serafim',exact:true}).click();await page.getByRole('status').filter({hasText:'Voo de Serafim utilizado.'}).waitFor();
@@ -10,7 +10,25 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  await page.waitForFunction(()=>window.__testStore.get('sheets/necro').vigos===5);
  await peer.waitForFunction(()=>window.__testStore.get('sheets/necro').vigos===5);
  assert.equal(await page.evaluate(()=>window.__testStore.get('sheets/necro').cooldowns['artifact:artefato-2:dodge']),3);
- assert.equal(await page.getByRole('button',{name:'Em recarga: 3 turno(s)',exact:true}).isDisabled(),true);
+ /*
+  ESTE TESTE DEFENDIA UM DEFEITO.
+
+  Ele exigia o botao "Em recarga: 3 turno(s)" desabilitado. Esse botao
+  esperava rodadas que NAO EXISTEM MAIS: o console de combate foi
+  retirado, `config/combat.active` so liga dentro de `nextTurn`, e nao ha
+  caminho na interface para iniciar combate. A habilidade ficava presa
+  para sempre, e so destravava com um clique em -1 a mao.
+
+  Removida a trava, este `assert` reprovava quem consertasse -- o mesmo
+  que ja aconteceu com o teste que exigia a div que derrubou os mapas.
+
+  A garantia certa e esta: o numero de recarga CONTINUA GRAVADO no banco
+  (nada sai do Firebase, e a mesa aplica a regra na conversa), mas ele
+  nao tranca mais nada.
+ */
+ assert.equal(await page.evaluate(()=>window.__testStore.get('sheets/necro').cooldowns['artifact:artefato-2:dodge']),3);
+ assert.equal(await page.getByRole('button',{name:'Usar Intocável',exact:true}).isDisabled(),false);
+ assert.equal(await page.locator('button').filter({hasText:/Em recarga/}).count(),0);
  await page.evaluate(()=>window.__testStore.set('sheets/necro',{...window.__testStore.get('sheets/necro'),agilidade:7,cooldowns:{},equip_mao_dir:{agilidade:99}}));
  await page.waitForFunction(()=>[...document.querySelectorAll('.artifact-powers button')].every(b=>b.disabled));
  assert.match(await page.locator('.artifact-requirements').innerText(),/\+3 Agilidade/);
