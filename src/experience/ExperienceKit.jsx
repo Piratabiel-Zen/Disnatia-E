@@ -34,7 +34,22 @@ const NAV_GROUPS = [
   { id:'session', label:'Sessão', icon:'✦', items:[{id:'session',label:'Sessão Atual',icon:'✦'},{id:'mapabatalha',label:'Mapa de Batalha',icon:'🗡️'}] },
   { id:'character', label:'Personagem', icon:'◆', items:[{id:'fichas',label:'Fichas',icon:'📋'},{id:'classes',label:'Classes',icon:'⚔️'}] },
   { id:'world', label:'Mundo', icon:'◈', items:[{id:'mapamundi',label:'Mapa Múndi',icon:'🌍'},{id:'personagens',label:'Personagens',icon:'👤'},{id:'bestiario',label:'Bestiário',icon:'🐉'}] },
-  { id:'knowledge', label:'Conhecimento', icon:'◇', items:[{id:'livro',label:'Livro da Mandíbula',icon:'✦'},{id:'cronicas',label:'Crônicas',icon:'🗒️'},{id:'regras',label:'Regras',icon:'📖'}] },
+  // O ARQUIVO ENTROU AQUI, e estava preso no CAIN sem motivo de projeto.
+  //
+  // A revelação progressiva — guardar, liberar para a mesa, liberar para uma
+  // pessoa só — já existe inteira em core/acesso.mjs, e a mesa que mais
+  // acumula mundo era justamente a que não tinha a tela de "o Mestre revelou
+  // mais um pedaço". O que precisou mudar não foi a navegação: foi o papel e
+  // o endereço de entrega, em features/documentos/quemAbreOArquivo.mjs.
+  //
+  // "Arquivo" e não "Documentos" porque é assim que a própria tela se chama, e
+  // porque "Documentos" numa barra de navegação soa a pasta do computador.
+  //
+  // O Mural NÃO veio junto, de propósito: ele é a parede de linha e alfinete
+  // de uma investigação com Pecados e pistas, e a Dinastia E não conduz assim.
+  // Trazer a parede sem a investigação seria uma aba vazia esperando alguém
+  // inventar para que serve.
+  { id:'knowledge', label:'Conhecimento', icon:'◇', items:[{id:'livro',label:'Livro da Mandíbula',icon:'✦'},{id:'documentos',label:'Arquivo',icon:'▤'},{id:'cronicas',label:'Crônicas',icon:'🗒️'},{id:'regras',label:'Regras',icon:'📖'}] },
   { id:'master', label:'Mesa do Mestre', icon:'⚔', masterOnly:true, items:[{id:'inimigos',label:'Inimigos',icon:'💀'},{id:'visitantes',label:'Visitantes',icon:'\u2726'}] },
 ];
 

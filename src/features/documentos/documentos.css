@@ -137,3 +137,42 @@
   letter-spacing:.1em;text-transform:uppercase;color:#6E6658;
 }
 .arquivo-falha{color:#C4414F;line-height:1.55}
+
+/* ───────────────────────── O PONTO DE NOVIDADE ─────────────────────────
+
+   Um ponto e nada mais. A tentação aqui é um selo "NOVO" em caixa alta, e
+   ele estragaria duas coisas: a altura da linha da lista — a densidade das
+   fichas é sagrada e esta lista segue a mesma régua — e o tom, porque
+   etiqueta de loja não combina com arquivo de investigação.
+
+   6px de diâmetro com uma aura de box-shadow em vez de um ponto maior:
+   sombra NÃO OCUPA CAIXA, então a linha da lista não cresce 1px sequer. É
+   a mesma razão de não usar padding nem borda aqui — a altura da linha
+   fica exatamente onde estava antes do ponto existir.
+
+   `margin-left:auto` encosta no fim da linha porque .arquivo-item é flex —
+   o ponto vem depois do título e fica na borda, longe do ícone do tipo,
+   que é a outra marca redonda da linha. */
+.arquivo-ponto{
+  flex:0 0 auto;align-self:center;margin-left:auto;
+  width:6px;height:6px;border-radius:50%;
+  background:var(--contraste-claro-mesa,#D4AC6E);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--contraste-mesa,#A98045) 22%,transparent);
+  text-decoration:none; /* é um <u>: o sublinhado padrão vira um risco solto */
+  animation:arquivo-ponto-pulso 2.6s ease-in-out infinite;
+}
+@keyframes arquivo-ponto-pulso{
+  0%,100%{opacity:1}
+  50%{opacity:.55}
+}
+
+/* Linha com novidade: só a borda esquerda muda de peso. Nada de fundo
+   diferente, que brigaria com .aberto e com .guardado — as duas já usam
+   fundo, e três estados de fundo na mesma linha não se distinguem. */
+.arquivo-item[data-novo="sim"]{border-left-color:var(--contraste-claro-mesa,#D4AC6E)}
+
+/* A PARADA REPETE O CAMINHO INTEIRO DA REGRA QUE LIGA.
+   .arquivo-ponto é (0,1,0) e html[data-motion="reduced"] .arquivo-ponto é
+   (0,2,1): ganha. O ponto continua lá, parado — quem pediu menos movimento
+   pediu menos movimento, não menos aviso. */
+html[data-motion="reduced"] .arquivo-ponto{animation:none;opacity:1}

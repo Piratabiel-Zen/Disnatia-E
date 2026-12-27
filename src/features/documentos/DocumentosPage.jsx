@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onSnapshot } from '../../adventure/sharedSnapshot';
 import { deleteDoc, setDoc } from 'firebase/firestore';
-import { col, docIn } from '../../core/campaign';
+import { col, docIn, isPrimaryCampaign } from '../../core/campaign';
+import { colecaoDeFichas, sistemaTemAba, termo } from '../../core/sistemas/index.mjs';
 import { documentosVisiveis, ehMestre, resumoDaLiberacao } from '../../core/acesso.mjs';
 import { useMembro } from '../acesso/useMembro';
 import { observarLiberados } from '../acesso/observarLiberados';
+import { enderecoDaFicha, nomesPorEndereco, quemAbreOArquivo } from './quemAbreOArquivo.mjs';
+import { useMarcaDeNovidade } from './useMarcaDeNovidade';
 import {
   TIPOS_DE_DOCUMENTO, alternarPessoa, anotar, buscarDocumentos, compartilharComAMesa,
   documentoNovo, guardar, liberarParaTodos, notaDe, ordenarParaJogador,
@@ -24,13 +27,31 @@ import Icone from '../../core/Icone.jsx';
  * em cima, porque é para isso que ele abre esta aba. Do lado do jogador é uma
  * caixa de entrada: o que chegou por último vem primeiro.
  *
- * O que está guardado nem chega ao navegador do jogador — quem recusa é o
- * servidor. A lista filtrada aqui existe para a tela não oferecer o que seria
- * negado, não como a defesa.
+ * No CAIN o que está guardado nem chega ao navegador do jogador — quem recusa
+ * é o servidor. A lista filtrada aqui existe para a tela não oferecer o que
+ * seria negado, não como a defesa.
+ *
+ * NA DINASTIA E A DEFESA DO SERVIDOR NÃO EXISTE AINDA, e isso está explicado
+ * por inteiro em `quemAbreOArquivo.mjs`: a coleção sem prefixo cai no bloco
+ * aberto das regras. O Mestre vê um aviso dizendo isso, porque prometer
+ * segredo que o banco não guarda é pior que não prometer.
+ *
+ * O PONTO DE NOVIDADE mora em `marcaDeNovidade.mjs` — marca o que chegou
+ * desde a última vez que esta pessoa olhou, sem custar escrita no banco.
  */
-export default function DocumentosPage() {
-  const { membro, carregando } = useMembro();
+export default function DocumentosPage({ masterMode = false, access = null }) {
+  const { membro: registro, carregando, campanha } = useMembro();
+  const primaria = isPrimaryCampaign();
+  // O papel vem do registro de membro no CAIN e da senha de Mestre na Dinastia
+  // E, onde o registro diz 'mestre' para todo visitante. Ver quemAbreOArquivo.
+  const membro = useMemo(
+    () => quemAbreOArquivo({ membro: registro, primaria, masterMode, access }),
+    [registro, primaria, masterMode, access],
+  );
   const [documentos, setDocumentos] = useState([]);
+  // Lista vazia porque a escuta ainda não respondeu é diferente de lista vazia
+  // de verdade, e a marca de novidade depende dessa diferença.
+  const [recebeu, setRecebeu] = useState(false);
   const [fichas, setFichas] = useState([]);
   const [busca, setBusca] = useState('');
   // O filtro espera o dedo parar; a letra no campo, não.
@@ -44,29 +65,54 @@ export default function DocumentosPage() {
   useEffect(() => {
     if (!membro) return undefined;
     setFalha('');
-    return observarLiberados('documentos', membro, setDocumentos, erro => {
+    setRecebeu(false);
+    return observarLiberados('documentos', membro, lidos => {
+      setDocumentos(lidos);
+      setRecebeu(true);
+    }, erro => {
       console.error('Erro ao abrir o arquivo:', erro);
-      setFalha('O servidor recusou a leitura do arquivo. Recarregue a página; se continuar, avise o Admin da mesa.');
+      setFalha(`O servidor recusou a leitura do arquivo. Recarregue a página; se continuar, avise o ${termo(campanha, 'mestre', 'Mestre')} da mesa.`);
     });
-  }, [membro?.uid, membro?.papel]);
+  }, [membro?.uid, membro?.papel, campanha?.id]);
 
   // Quem recebe um documento sai das FICHAS, não de uma lista de contas.
   //
   // A mesa não pensa em uid nem em e-mail: ela pensa em personagem. "Isto
   // chega ao Álvaro" é a frase que o Mestre tem na cabeça, e o Álvaro é uma
-  // ficha. A conta por trás é só o endereço de entrega — por isso a liberação
-  // continua sendo gravada pelo uid do dono da ficha, que é o que as regras
-  // do servidor sabem conferir.
-  useEffect(() => onSnapshot(col('fichas'), snap => {
+  // ficha. A conta por trás é só o endereço de entrega.
+  //
+  // A COLEÇÃO SAI DO SISTEMA, não de uma string fixa. `col('fichas')` é a
+  // ficha de exorcista do CAIN; a Dinastia E guarda as dela em `sheets`.
+  // Escrito à mão, o Mestre da Dinastia E abriria a lista "quem recebe" vazia
+  // e não teria como saber por quê.
+  const colecaoFichas = colecaoDeFichas(campanha);
+  useEffect(() => onSnapshot(col(colecaoFichas), snap => {
     setFichas(snap.docs.map(d => ({ ...d.data(), id: d.id })));
-  }, () => {}), []);
+  }, () => {}), [colecaoFichas]);
 
   // Os cartões do mural entram aqui só para saber o que já está pendurado —
   // pendurar duas vezes o mesmo documento enche a parede de repetição.
+  //
+  // A ESCUTA SÓ EXISTE ONDE EXISTE MURAL. Numa mesa sem a aba, era uma
+  // assinatura viva numa coleção que nunca teria um documento: custo de
+  // conexão permanente para responder a uma pergunta que ninguém faz.
+  //
+  // A conta é conservadora de propósito. A mesa principal com certeza não tem
+  // a aba — é a única coisa que se sabe sem depender de dado gravado. Uma mesa
+  // sem `sistema` declarado (criada antes de o campo existir) MANTÉM o botão:
+  // responder "não tem Mural" por falta de registro tiraria do Admin do
+  // Arquivo de Veneza um botão que hoje funciona, e perder função é pior que
+  // uma assinatura a mais.
+  const temMural = primaria
+    ? false
+    : (sistemaTemAba(campanha, 'investigacao') || !campanha?.sistema);
   const [cartoes, setCartoes] = useState([]);
-  useEffect(() => onSnapshot(col('mural_cartoes'), snap => {
-    setCartoes(snap.docs.map(d => ({ ...d.data(), id: d.id })));
-  }, () => {}), []);
+  useEffect(() => {
+    if (!temMural) return undefined;
+    return onSnapshot(col('mural_cartoes'), snap => {
+      setCartoes(snap.docs.map(d => ({ ...d.data(), id: d.id })));
+    }, () => {});
+  }, [temMural]);
 
   const pendurarNoMural = useCallback(async doc => {
     const cartao = cartaoDeDocumento(doc, {
@@ -84,11 +130,24 @@ export default function DocumentosPage() {
   }, []);
 
   const mestre = ehMestre(membro);
+  // A lista inteira que chega a esta pessoa, ANTES da busca. A marca de
+  // novidade come esta, e não a filtrada: com a busca por dentro, digitar
+  // "carta" faria a poda da visita jogar fora todo id que não fosse carta —
+  // e na abertura seguinte metade do arquivo voltaria marcada.
+  const visiveis = useMemo(() => documentosVisiveis(documentos, membro), [documentos, membro]);
   const lista = useMemo(() => {
-    const visiveis = documentosVisiveis(documentos, membro);
-    const filtrados = buscarDocumentos(visiveis, busca);
+    // `buscaAdiado`, não `busca`: a espera do dedo era calculada e jogada
+    // fora, então cada letra refiltrava e reordenava o arquivo inteiro.
+    const filtrados = buscarDocumentos(visiveis, buscaAdiado);
     return mestre ? ordenarParaMestre(filtrados) : ordenarParaJogador(filtrados);
-  }, [documentos, membro, busca, mestre]);
+  }, [visiveis, buscaAdiado, mestre]);
+
+  // O PONTO: o que foi liberado depois da última vez que esta pessoa olhou.
+  // Guardado no navegador, por mesa e por pessoa. Não custa leitura nem
+  // escrita no Firestore, e some ao abrir o documento.
+  const { novos, verDocumento } = useMarcaDeNovidade({
+    documentos: visiveis, quem: membro, mestre, recebeu,
+  });
 
   if (carregando) return <div className="pagina-aviso">Abrindo o arquivo…</div>;
   if (!membro) {
@@ -100,13 +159,12 @@ export default function DocumentosPage() {
     );
   }
 
-  // Fichas já entregues a alguém: só essas podem receber documento, porque
-  // uma ficha sem dono não tem para onde entregar.
-  const comDono = fichas.filter(f => String(f.dono || '').trim());
+  // Fichas com endereço de entrega. No CAIN é a conta amarrada à ficha; na
+  // Dinastia E é o id da ficha, que é por onde o jogador entra na mesa.
+  const semNome = `${termo(campanha, 'personagem', 'personagem')} sem nome`;
+  const comDono = fichas.filter(f => enderecoDaFicha(f, primaria));
   const semDono = fichas.length - comDono.length;
-  const nomePorUid = Object.fromEntries(
-    comDono.map(f => [String(f.dono), f.nome || 'exorcista sem nome']),
-  );
+  const nomePorUid = nomesPorEndereco(fichas, primaria, semNome);
   const atual = lista.find(d => d.id === aberto) || null;
 
   return (
@@ -148,19 +206,29 @@ export default function DocumentosPage() {
           {lista.map(d => {
             const tipo = tipoDoDocumento(d);
             const guardado = !d.liberadoParaTodos && !(d.liberadoPara?.length);
+            const novo = novos.has(d.id);
             return (
               <li key={d.id}>
                 <button
                   type="button"
                   className={`arquivo-item${aberto === d.id ? ' aberto' : ''}${guardado ? ' guardado' : ''}`}
                   style={{ '--cor': guardado ? '#5A5048' : '#A98045' }}
-                  onClick={() => setAberto(aberto === d.id ? null : d.id)}
+                  data-novo={novo ? 'sim' : undefined}
+                  onClick={() => {
+                    // Abrir é o que apaga o ponto. Fechar de volta não o
+                    // traz: já foi lido.
+                    if (aberto !== d.id) verDocumento(d.id);
+                    setAberto(aberto === d.id ? null : d.id);
+                  }}
                 >
                   <i><Icone nome={tipo.icone} tamanho={18}/></i>
                   <span>
                     <b>{d.titulo || 'Sem título'}</b>
                     {mestre && <em>{resumoDaLiberacao(d, nomePorUid)}</em>}
                   </span>
+                  {/* O ponto. Texto junto para quem usa leitor de tela: um
+                      ponto decorativo não se lê em voz alta. */}
+                  {novo && <u className="arquivo-ponto" aria-label="Chegou depois da sua última visita" title="Chegou depois da sua última visita"/>}
                 </button>
               </li>
             );
@@ -188,19 +256,34 @@ export default function DocumentosPage() {
                     type="button" data-ligado={atual.liberadoParaTodos ? 'sim' : 'nao'}
                     onClick={() => salvar(atual.liberadoParaTodos ? guardar(atual) : liberarParaTodos(atual))}
                   >A mesa inteira</button>
-                  {comDono.map(f => (
-                    <button
-                      key={f.id} type="button"
-                      data-ligado={atual.liberadoPara?.includes(String(f.dono)) ? 'sim' : 'nao'}
-                      title={`Entregar só a ${f.nome || 'esta ficha'}`}
-                      onClick={() => salvar(alternarPessoa(atual, String(f.dono)))}
-                    >{f.nome || 'Exorcista sem nome'}</button>
-                  ))}
+                  {comDono.map(f => {
+                    const endereco = enderecoDaFicha(f, primaria);
+                    return (
+                      <button
+                        key={f.id} type="button"
+                        data-ligado={atual.liberadoPara?.includes(endereco) ? 'sim' : 'nao'}
+                        title={`Entregar só a ${f.nome || 'esta ficha'}`}
+                        onClick={() => salvar(alternarPessoa(atual, endereco))}
+                      >{f.nome || semNome}</button>
+                    );
+                  })}
                 </div>
-                <p className="arquivo-nota-mestre">
-                  Guardado é o padrão. O que está guardado não chega ao navegador de ninguém —
-                  quem recusa é o servidor, não a tela.
-                </p>
+                {/* A MESMA FRASE NÃO VALE NAS DUAS MESAS, e dizer que vale
+                    seria a pior linha do site: o Mestre confiaria o segredo a
+                    uma tela que não o guarda. Ver quemAbreOArquivo.mjs. */}
+                {primaria ? (
+                  <p className="arquivo-nota-mestre arquivo-nota-aviso">
+                    Guardado é o padrão, e nesta mesa quem esconde é só a tela: os documentos da
+                    Dinastia E ficam em coleção sem prefixo, que as regras do servidor ainda deixam
+                    aberta. Quem souber abrir o console do navegador lê o arquivo inteiro. Serve para
+                    conduzir a revelação; não serve para segredo que doeria vazar.
+                  </p>
+                ) : (
+                  <p className="arquivo-nota-mestre">
+                    Guardado é o padrão. O que está guardado não chega ao navegador de ninguém —
+                    quem recusa é o servidor, não a tela.
+                  </p>
+                )}
                 {comDono.length === 0 && (
                   <p className="arquivo-nota-mestre">
                     {fichas.length === 0
@@ -228,8 +311,12 @@ export default function DocumentosPage() {
 
               {/* Pendurar na parede não copia nem move o documento: cria um
                   cartão que o aponta, com a MESMA plateia. Senão alfinetar
-                  viraria atalho para revelar o que estava guardado. */}
-              {jaNoMural(atual, cartoes) ? (
+                  viraria atalho para revelar o que estava guardado.
+
+                  SÓ ONDE EXISTE PAREDE. O Mural é aba do CAIN; a Dinastia E
+                  não tem essa tela. O botão ali criaria um cartão que ninguém
+                  nunca veria — um clique que não faz nada e não avisa. */}
+              {temMural && (jaNoMural(atual, cartoes) ? (
                 <span className="arquivo-ja-no-mural">Já está no mural</span>
               ) : (
                 <button
@@ -237,7 +324,7 @@ export default function DocumentosPage() {
                   onClick={() => pendurarNoMural(atual)}
                   title="Cria um cartão no mural apontando para este documento"
                 >Pendurar no mural</button>
-              )}
+              ))}
             </div>
 
             <label className="arquivo-anotacao">

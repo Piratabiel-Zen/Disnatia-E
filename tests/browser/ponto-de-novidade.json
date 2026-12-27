@@ -1,0 +1,24 @@
+{
+  "quando": "2026-12-27T03:18:22.808Z",
+  "itens": 32,
+  "alturasComPonto": [
+    43.59
+  ],
+  "alturasSemPonto": [
+    43.59
+  ],
+  "ponto": {
+    "largura": "6px",
+    "altura": "6px",
+    "animacao": "arquivo-ponto-pulso",
+    "duracao": "2.6s",
+    "transform": "none"
+  },
+  "animados": 12,
+  "errosJS": [],
+  "reduzido": {
+    "animacao": "none",
+    "opacidade": "1",
+    "largura": "6px"
+  }
+}
