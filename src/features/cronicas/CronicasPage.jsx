@@ -7,7 +7,7 @@ import { compressImage,compressImageSmall } from "../../core/media";
 import { btnStyle } from "../../core/ui";
 import { col, docIn } from '../../core/campaign';
 import Icone from '../../core/Icone.jsx';
-const newEntry=id=>({id,titulo:'',sessao:'',data:new Date().toLocaleDateString('pt-BR'),mestre:'Gabriel Marcondes',participantes:'',conteudo:'',imagens:[]});
+const newEntry=id=>({id,titulo:'',sessao:'',data:new Date().toLocaleDateString('pt-BR'),mestre:'',participantes:'',conteudo:'',imagens:[]});
 
 function ChronicleArchive({masterMode,archive}){
   const isOva=archive==='ovas';
@@ -189,33 +189,26 @@ const removeImage = async (entry, idx) => {
   const selectedImages = selectedEntry?.imagens || [];
   const bannerImage = imageThumbSrc(selectedImages[0]) || '';
   const narrativeLines = (selectedEntry?.conteudo || '').split(/\n+/).map(t=>t.trim()).filter(Boolean);
-  const arcTitle = selectedEntry?.arco || 'Pequeninis';
-  const actTitle = selectedEntry?.ato || 'Ato III';
+  /* Nada aqui cai para valor de reserva: campo vazio significa seção
+     omitida na tela, nunca um dado de outra mesa fazendo as vezes. */
+  const arcTitle = String(selectedEntry?.arco || '').trim();
+  const actTitle = String(selectedEntry?.ato || '').trim();
   const sessionTitle = selectedEntry?.titulo || 'Crônica sem título';
   const sessionNumber = selectedEntry?.sessao || '—';
-  const sessionQuote = selectedEntry?.frase || 'Toda aventura deixa um eco na história.';
-  const sessionLocation = selectedEntry?.local || arcTitle;
-  const sessionMaster = selectedEntry?.mestre || 'Gabriel Marcondes';
-  const sessionDuration = selectedEntry?.duracao || 'Duração não informada';
-  // CRONICAS CLEAN SESSION META 2026-09-15
-  const legacyParticipants = ['Ignácio','Jansen','Kenai','Elyon','Mateeo'];
-  const hasParticipantsField = !!selectedEntry && Object.prototype.hasOwnProperty.call(selectedEntry,'participantes');
+  const sessionQuote = String(selectedEntry?.frase || '').trim();
+  const sessionLocation = String(selectedEntry?.local || '').trim();
+  const sessionMaster = String(selectedEntry?.mestre || '').trim();
+  const sessionDuration = String(selectedEntry?.duracao || '').trim();
+  const bannerTag = [arcTitle,actTitle].filter(Boolean).map(t=>t.toUpperCase()).join(' · ');
   const participantNames = (Array.isArray(selectedEntry?.participantes)
     ? selectedEntry.participantes
-    : hasParticipantsField
-      ? String(selectedEntry?.participantes || '').split(/[,;]/)
-      : legacyParticipants
+    : String(selectedEntry?.participantes || '').split(/[,;]/)
   ).map(name=>String(name||'').trim()).filter(Boolean);
   const participantPalette = ['#58D9FF','#E8193C','#E8A020','#A855F7','#4ADE80','#F472B6','#22D3EE','#F59E0B'];
+  /* A cor sai do próprio nome: sem tabela de nomes conhecidos, qualquer
+     elenco ganha cor estável sem precisar estar escrito no código. */
   const participantColor = (name,index) => {
-    const normalized = String(name||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-    const known = normalized.includes('ignacio') ? '#58D9FF'
-      : normalized.includes('jansen') ? '#E8193C'
-      : normalized.includes('kenai') ? '#E8A020'
-      : normalized.includes('elyon') ? '#A855F7'
-      : (normalized.includes('mateeo') || normalized.includes('matheus')) ? '#4ADE80'
-      : '';
-    if (known) return known;
+    const normalized = String(name||'').normalize('NFD').replace(/\p{Mn}/gu,'').toLowerCase();
     let hash = 0; for (const ch of normalized) hash = ((hash << 5) - hash + ch.charCodeAt(0)) | 0;
     return participantPalette[Math.abs(hash || index) % participantPalette.length];
   };
@@ -235,14 +228,11 @@ const removeImage = async (entry, idx) => {
                 <div style={{display:'flex',gap:11,alignItems:'center'}}><div style={{width:42,height:42,borderRadius:'50%',border:'1px solid rgba(216,180,254,.25)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:22,background:'rgba(124,58,237,.08)'}}>📖</div><div><div style={{fontFamily:'Cinzel Decorative,serif',fontSize:18,color:'#e6d6c8'}}>{isOva?'OVA':'Crônicas'}</div><div style={{fontSize:11,color:'#82778B',lineHeight:1.4,marginTop:2}}>Registros das aventuras<br/>e memórias de cada sessão.</div></div></div>
               </div>
               <div style={{padding:'17px 13px 12px',overflowY:'auto'}}>
-                <div style={{fontFamily:'Cinzel,serif',fontSize:10,letterSpacing:'.14em',color:'#b58be8',margin:'0 5px 8px'}}>ARCO ATUAL</div>
-                <div style={{fontFamily:'Cinzel,serif',fontSize:20,color:'#e6cfae',padding:'0 5px 13px'}}>{arcTitle}</div>
+                {arcTitle&&<><div style={{fontFamily:'Cinzel,serif',fontSize:10,letterSpacing:'.14em',color:'#b58be8',margin:'0 5px 8px'}}>ARCO ATUAL</div>
+                <div style={{fontFamily:'Cinzel,serif',fontSize:20,color:'#e6cfae',padding:'0 5px 13px'}}>{arcTitle}</div></>}
                 <div className="chronicles-session-list">
                   {entries.map(entry=>{const active=entry.id===selectedEntry.id;return <button key={entry.id} className="chronicles-session-button" onClick={()=>{setOpen(entry.id);setEditingChronicle(false);}} style={{border:active?'1px solid rgba(168,85,247,.58)':'1px solid transparent',background:active?'linear-gradient(90deg,rgba(124,58,237,.2),rgba(76,29,149,.08))':'transparent',boxShadow:active?'inset 3px 0 0 #8b5cf6,0 0 18px rgba(124,58,237,.08)':'none',color:active?'#e8dafa':'#93859c'}}><span style={{width:10,height:10,borderRadius:'50%',marginTop:5,flexShrink:0,background:active?'#8b5cf6':'transparent',border:`1px solid ${active?'#a78bfa':'#806e83'}`,boxShadow:active?'0 0 8px #7c3aed':'none'}}/><span style={{minWidth:0,flex:1}}><span style={{display:'block',fontFamily:'Cinzel,serif',fontSize:12,color:active?'#f0e4f8':'#b6a7b5'}}>Sessão {entry.sessao||'—'}</span><span style={{display:'block',fontSize:11,color:active?'#a99ab0':'#685e70',marginTop:3,lineHeight:1.35,whiteSpace:'normal'}}>{entry.titulo||'(Sem título)'}</span></span></button>})}
                 </div>
-                <div style={{height:1,background:'rgba(255,255,255,.055)',margin:'17px 5px'}}/>
-                <div style={{fontFamily:'Cinzel,serif',fontSize:10,letterSpacing:'.14em',color:'#b58be8',margin:'0 5px 10px'}}>OUTROS ARCOS</div>
-                {['O Castelo','Trem Maglev','Salar de Uyuni','Thermas dos Laranjais'].map(x=><div key={x} style={{padding:'9px 6px',fontFamily:'Cinzel,serif',fontSize:12,color:'#af9daa'}}>{x}</div>)}
               </div>
               {masterMode&&<div style={{marginTop:'auto',padding:13,borderTop:'1px solid rgba(255,255,255,.05)',display:'grid',gap:7}}><button onClick={add} style={{...btnStyle('#A855F7'),width:'100%'}}>{isOva?'+ Nova OVA':'+ Nova Crônica'}</button><button onClick={()=>setEditingChronicle(v=>!v)} style={{...btnStyle('#C8A8E8'),width:'100%'}}>{editingChronicle?'Fechar edição':'Editar crônica'}</button></div>}
             </aside>
@@ -250,7 +240,7 @@ const removeImage = async (entry, idx) => {
             <main className="chronicles-panel chronicles-main">
               <div className="chronicles-banner">
                 {bannerImage&&<img loading="lazy" decoding="async" src={bannerImage} alt=""/>}
-                <div style={{position:'absolute',zIndex:2,left:29,top:19,fontFamily:'Cinzel,serif',fontSize:11,letterSpacing:'.12em',color:'#c7a0f3'}}><Icone nome="marca" tamanho={14}/> {arcTitle.toUpperCase()} · {actTitle.toUpperCase()}</div>
+                {bannerTag&&<div style={{position:'absolute',zIndex:2,left:29,top:19,fontFamily:'Cinzel,serif',fontSize:11,letterSpacing:'.12em',color:'#c7a0f3'}}><Icone nome="marca" tamanho={14}/> {bannerTag}</div>}
                 <div style={{position:'absolute',zIndex:2,left:29,right:26,bottom:20}}>
                   <div style={{fontFamily:'Cinzel,serif',fontSize:14,color:'#d9b77c',marginBottom:7}}>{isOva?'Episódio':'Sessão'} {sessionNumber}</div>
                   <h1 style={{fontFamily:'Cinzel Decorative,serif',fontSize:34,lineHeight:1.14,color:'#eee5dc',margin:0,textShadow:'0 3px 18px rgba(0,0,0,.9)',maxWidth:720}}>{sessionTitle}</h1>
@@ -258,8 +248,8 @@ const removeImage = async (entry, idx) => {
               </div>
               <div className="chronicles-reading">
                 <div style={{display:'flex',gap:18,flexWrap:'wrap',padding:'15px 0 12px',fontSize:12,color:'#aa9178',borderBottom:'1px solid rgba(255,255,255,.045)'}}><span><Icone nome="foto" tamanho={14}/> {selectedEntry.data}</span><span><Icone nome="pagina" tamanho={14}/> {selectedWords} palavras</span><span><Icone nome="relogio" tamanho={14}/> ~ {selectedMinutes} min de leitura</span></div>
-                <div style={{fontFamily:'Crimson Text,Georgia,serif',fontStyle:'italic',fontSize:16,color:'#d6b78b',padding:'17px 0 13px'}}>“{sessionQuote}”</div>
-                <div style={{height:3,borderRadius:4,background:'rgba(255,255,255,.07)',overflow:'hidden',marginBottom:22}}><div style={{width:'32%',height:'100%',background:'linear-gradient(90deg,#7c3aed,#a855f7)',boxShadow:'0 0 12px rgba(168,85,247,.6)'}}/></div>
+                {sessionQuote&&<div style={{fontFamily:'Crimson Text,Georgia,serif',fontStyle:'italic',fontSize:16,color:'#d6b78b',padding:'17px 0 13px'}}>“{sessionQuote}”</div>}
+                <div style={{height:1,background:'rgba(255,255,255,.055)',marginTop:17,marginBottom:22}}/>
                 <div className="chronicles-story">{narrativeLines.length?narrativeLines.map((line,i)=>{const dialogue=/^[—-]/.test(line);return <p key={i} className={dialogue?'dialogue':''}>{line}</p>}):<p style={{fontStyle:'italic',color:'#655b6c'}}>Esta crônica ainda não possui narrativa.</p>}</div>
                 {selectedImages.length>0&&<section style={{marginTop:24,padding:'13px',border:'1px solid rgba(216,180,254,.12)',borderRadius:11,background:'rgba(255,255,255,.012)'}}><div style={{fontFamily:'Cinzel,serif',fontSize:10,letterSpacing:'.13em',color:'#c59bf3',marginBottom:10}}><Icone nome="marca" tamanho={14}/> MEMÓRIAS DA SESSÃO</div><div className="chronicles-memory-grid">{selectedImages.slice(0,8).map((img,i)=><div key={img?.id||i} className="chronicles-memory-cell"><button className="chronicles-memory" onClick={()=>showImage(img)} aria-label="Ampliar imagem"><img loading="lazy" decoding="async" className="chronicles-memory-thumb" src={imageThumbSrc(img)} alt=""/></button><div style={{fontSize:10,color:'#87798b',textAlign:'center',marginTop:5}}>Memória {i+1}</div></div>)}</div></section>}
               </div>
@@ -277,11 +267,9 @@ const removeImage = async (entry, idx) => {
             </main>
 
             <aside className="chronicles-panel chronicles-right">
-              <section className="chronicles-side-section"><div style={{fontFamily:'Cinzel,serif',fontSize:18,color:'#e1c08d',marginBottom:13}}>{isOva?'Episódio':'Sessão'} {sessionNumber}</div><div className="chronicles-chip"><Icone nome="foto" tamanho={14}/> <span>{selectedEntry.data}</span></div><div className="chronicles-chip"><Icone nome="relogio" tamanho={14}/> <span>{sessionDuration}</span></div><div className="chronicles-chip"><Icone nome="alvo" tamanho={14}/> <span>{sessionLocation}</span></div><div className="chronicles-chip"><Icone nome="peao" tamanho={14}/> <span>{sessionMaster}</span></div></section>
-              <section className="chronicles-side-section chronicles-participants-section"><div className="chronicles-side-title">PERSONAGENS PRESENTES</div><div className="chronicles-participants-list">{participantNames.length?participantNames.map((name,i)=>{const color=participantColor(name,i);return <div className="chronicles-participant" key={name+'_'+i} title={name}><div className="chronicles-participant-orb" style={{'--participant-color':color}}>{participantInitial(name)}</div><small>{name}</small></div>}):<span className="chronicles-empty-participants">Nenhum personagem informado.</span>}</div>{masterMode&&<div className="chronicles-participants-hint">Edite os participantes em “Editar crônica”.</div>}</section>
-              <section className="chronicles-side-section"><div style={{fontFamily:'Cinzel,serif',fontSize:10,letterSpacing:'.13em',color:'#c49af1',marginBottom:11}}>LOCALIZAÇÃO</div><div style={{display:'flex',gap:10,alignItems:'center'}}><span style={{fontSize:22,color:'#a855f7'}}><Icone nome="alvo" tamanho={15}/></span><div><div style={{fontFamily:'Cinzel,serif',fontSize:13,color:'#d7bd91'}}>{sessionLocation}</div><div style={{fontSize:11,color:'#847888',marginTop:3}}>{arcTitle}</div></div></div></section>
-              
-              <section className="chronicles-side-section"><div style={{fontFamily:'Cinzel,serif',fontSize:10,letterSpacing:'.13em',color:'#c49af1',marginBottom:12}}>LINHA DO TEMPO</div><div className="chronicles-timeline">{narrativeLines.slice(0,5).map((line,i)=><div className="chronicles-timeline-row" key={i}><div className="chronicles-timeline-dot">{i+1}</div><div>{line.length>75?line.slice(0,75)+'…':line}</div></div>)}</div></section>
+              <section className="chronicles-side-section"><div style={{fontFamily:'Cinzel,serif',fontSize:18,color:'#e1c08d',marginBottom:13}}>{isOva?'Episódio':'Sessão'} {sessionNumber}</div><div className="chronicles-chip"><Icone nome="foto" tamanho={14}/> <span>{selectedEntry.data}</span></div>{sessionDuration&&<div className="chronicles-chip"><Icone nome="relogio" tamanho={14}/> <span>{sessionDuration}</span></div>}{sessionLocation&&<div className="chronicles-chip"><Icone nome="alvo" tamanho={14}/> <span>{sessionLocation}</span></div>}{sessionMaster&&<div className="chronicles-chip"><Icone nome="peao" tamanho={14}/> <span>{sessionMaster}</span></div>}</section>
+              {participantNames.length>0&&<section className="chronicles-side-section chronicles-participants-section"><div className="chronicles-side-title">PERSONAGENS PRESENTES</div><div className="chronicles-participants-list">{participantNames.map((name,i)=>{const color=participantColor(name,i);return <div className="chronicles-participant" key={name+'_'+i} title={name}><div className="chronicles-participant-orb" style={{'--participant-color':color}}>{participantInitial(name)}</div><small>{name}</small></div>})}</div>{masterMode&&<div className="chronicles-participants-hint">Edite os participantes em “Editar crônica”.</div>}</section>}
+              {sessionLocation&&<section className="chronicles-side-section"><div style={{fontFamily:'Cinzel,serif',fontSize:10,letterSpacing:'.13em',color:'#c49af1',marginBottom:11}}>LOCALIZAÇÃO</div><div style={{display:'flex',gap:10,alignItems:'center'}}><span style={{fontSize:22,color:'#a855f7'}}><Icone nome="alvo" tamanho={15}/></span><div><div style={{fontFamily:'Cinzel,serif',fontSize:13,color:'#d7bd91'}}>{sessionLocation}</div>{arcTitle&&<div style={{fontSize:11,color:'#847888',marginTop:3}}>{arcTitle}</div>}</div></div></section>}
             </aside>
           </div>
         )}
