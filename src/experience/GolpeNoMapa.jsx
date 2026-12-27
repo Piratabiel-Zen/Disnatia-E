@@ -3,7 +3,8 @@ import { query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { col } from '../core/campaign';
 import {
   intensidadeDoGolpe, medidasDoGolpe, vetorDoGolpe, faixaDaMesa,
-  chaveDoGolpe, rolagemDaAcao, TEMPOS,
+  chaveDoGolpe, rolagemDaAcao, ritmoDoGolpe, duracaoDoGolpe, alturaDoNumero,
+  TEMPOS, RITMO_CURTO,
 } from './golpe.mjs';
 import './golpe-no-mapa.css';
 
@@ -73,9 +74,27 @@ import './golpe-no-mapa.css';
  * Quando não há golpe, o componente devolve `null`: nenhum nó, nenhuma
  * animação viva, custo zero. É o que o pedido chama de não "manter efeitos
  * ativos em telas fechadas".
+ *
+ * ═══════════════════════════════════════════════════════════════════
+ * DOIS REGISTROS DE TEMPO
+ * ═══════════════════════════════════════════════════════════════════
+ *
+ * A primeira vez que uma habilidade aparece na sessão, ela toca inteira.
+ * Da segunda em diante, a versão curta. O 20 natural nunca encurta.
+ *
+ * Isso não é economia de tempo de máquina, é de paciência: o que faz a
+ * mesa achar o golpe lento não é a cena ser longa, é o vigésimo custar o
+ * mesmo que o primeiro. Quem decide é `ritmoDoGolpe`, com memória de aba
+ * — nada vai para o banco.
  */
 
-const VAZIO = { chave: '', acao: null, rolagem: null, acertou: null };
+const VAZIO = { chave: '', acao: null, rolagem: null, acertou: null, ritmo: 'completo', vida: 0 };
+
+/* Um rabicho depois da duração declarada, para o último quadro não ser
+   cortado no meio do próprio desaparecimento. Sem ele, a diferença de
+   alguns milissegundos entre o relógio da folha e o do JavaScript aparece
+   como um pisca na saída. */
+const RABICHO = 160;
 
 export default function GolpeNoMapa({ moldura, tokens = [], sistema, ligado = true, aoAtingir }) {
   const [cena, setCena] = useState(VAZIO);
@@ -153,10 +172,17 @@ export default function GolpeNoMapa({ moldura, tokens = [], sistema, ligado = tr
           jaMostrados.current = new Set([...jaMostrados.current].slice(-160));
         }
         const dadoDaVez = Number(rolagem?.total ?? rolagem?.valor ?? rolagem?.resultado);
-        const { acertou: acertouAgora } = intensidadeDoGolpe(
+        const { acertou: acertouAgora, absurdo: absurdoAgora } = intensidadeDoGolpe(
           acao.abilityType, dadoDaVez, faixaDaMesa(sistemaRef.current),
         );
-        setCena({ chave, acao, rolagem, acertou: acertouAgora });
+        /* O ritmo é decidido AQUI, uma vez, e guardado: `ritmoDoGolpe`
+           marca a habilidade como vista, e perguntar de novo a cada
+           renderização faria a estreia durar um quadro só. */
+        const ritmo = ritmoDoGolpe(acao, { absurdo: absurdoAgora });
+        const vida = duracaoDoGolpe({
+          absurdo: absurdoAgora, esperaDado: false, curto: ritmo === 'curto',
+        }) + RABICHO;
+        setCena({ chave, acao, rolagem, acertou: acertouAgora, ritmo, vida });
         return;
       }
     }
@@ -172,9 +198,9 @@ export default function GolpeNoMapa({ moldura, tokens = [], sistema, ligado = tr
      depois, e isso é limite de custo e de leitura ao mesmo tempo. */
   useEffect(() => {
     if (!cena.chave) return undefined;
-    const t = window.setTimeout(() => setCena(VAZIO), 2400);
+    const t = window.setTimeout(() => setCena(VAZIO), cena.vida || 2400);
     return () => window.clearTimeout(t);
-  }, [cena.chave]);
+  }, [cena.chave, cena.vida]);
 
   /* Avisa o mapa na hora do contato, para o ALVO reagir.
      Quem desenha o token é o mapa, e o token tem transform inline — então
@@ -184,21 +210,25 @@ export default function GolpeNoMapa({ moldura, tokens = [], sistema, ligado = tr
   avisar.current = aoAtingir;
   useEffect(() => {
     if (!cena.chave || !cena.acao?.targetId || !avisar.current) return undefined;
+    /* Na versão curta a cena inteira toca nesta fração — inclusive o
+       instante do contato. Avisar o mapa no tempo cheio faria o alvo
+       reagir depois de o golpe já ter passado por ele. */
+    const compasso = cena.ritmo === 'curto' ? RITMO_CURTO : 1;
     const quando = window.setTimeout(() => {
       avisar.current?.({
         id: String(cena.acao.targetId),
         acertou: cena.acertou !== false,
       });
-    }, cena.acertou === false ? 300 : TEMPOS.ateOContato);
+    }, Math.round((cena.acertou === false ? 300 : TEMPOS.ateOContato) * compasso));
     return () => window.clearTimeout(quando);
-  }, [cena.chave, cena.acao?.targetId, cena.acertou]);
+  }, [cena.chave, cena.acao?.targetId, cena.acertou, cena.ritmo]);
 
   if (!ligado || !cena.chave || !moldura) return null;
 
   const { acao, rolagem } = cena;
   const valorDoDado = Number(rolagem?.total ?? rolagem?.valor ?? rolagem?.resultado);
   const faixa = faixaDaMesa(sistema);
-  const { forca, absurdo, acertou } = intensidadeDoGolpe(acao.abilityType, valorDoDado, faixa);
+  const { forca, absurdo, acertou, perto } = intensidadeDoGolpe(acao.abilityType, valorDoDado, faixa);
   const medidas = medidasDoGolpe(forca, absurdo);
 
   /* Onde cada um está, em pixels da moldura do mapa. Os tokens vivem em
@@ -213,6 +243,9 @@ export default function GolpeNoMapa({ moldura, tokens = [], sistema, ligado = tr
 
   const de = aondeEsta(String(acao.actorId || '').replace(/^p_/, ''), acao.actorX, acao.actorY);
   const para = aondeEsta(acao.targetId, acao.targetX, acao.targetY);
+  /* O tamanho do alvo decide a que altura o número flutua: sobre um token
+     grande, a folga fixa cairia dentro do retrato dele. */
+  const tamanhoDoAlvo = tokens.find(t => String(t.id) === String(acao.targetId))?.size;
 
   /* Sem os dois lados não há golpe a desenhar. Acontece quando ninguém
      escolheu alvo, e aí o anúncio de habilidade que já existia continua
@@ -232,6 +265,19 @@ export default function GolpeNoMapa({ moldura, tokens = [], sistema, ligado = tr
     '--empurrao-y': `${v.uy * medidas.empurrao}px`,
     '--lado-x': `${-v.uy * 17}px`,
     '--lado-y': `${v.ux * 17}px`,
+    /* O número: corpo, altura acima da cabeça do alvo, e para que lado
+       ele escorrega quando o golpe não pega. */
+    '--corpo': `${medidas.corpoDoNumero}px`,
+    '--alto': `${alturaDoNumero(medidas.corpoDoNumero, tamanhoDoAlvo)}px`,
+    '--passou-x': `${v.ux * 30}px`,
+    '--passou-y': `${v.uy * 30}px`,
+    /* Quão perto a falha chegou, de 0 a 1. Só a falha usa: é com ele que
+       o corpo do número separa "nem perto" de "passei raspando", que na
+       escala da força estavam a dois pixels um do outro. */
+    '--perto': acertou === false ? Number(perto ?? 0).toFixed(3) : 1,
+    /* O compasso da cena inteira, numa variável só: a folha multiplica
+       toda duração e todo atraso por ela. */
+    '--ritmo': cena.ritmo === 'curto' ? RITMO_CURTO : 1,
     '--anel': medidas.anel,
     '--cor': acao.color || '#A855F7',
   };
@@ -243,6 +289,7 @@ export default function GolpeNoMapa({ moldura, tokens = [], sistema, ligado = tr
       style={estilo}
       data-acertou={acertou === false ? 'nao' : 'sim'}
       data-absurdo={absurdo ? 'sim' : undefined}
+      data-ritmo={cena.ritmo === 'curto' ? 'curto' : 'completo'}
       aria-hidden="true"
     >
       <i className="gnm-lanca" />
@@ -262,6 +309,25 @@ export default function GolpeNoMapa({ moldura, tokens = [], sistema, ligado = tr
             ))}
           </span>
         </>
+      )}
+      {/*
+        O NÚMERO.
+
+        É o valor do DADO, que é o que a mesa viu cair — nada de dano, PV
+        ou conta de jogo: este componente não calcula nenhum e não vai
+        começar agora. O corpo dele sai da mesma força que governa a
+        lança, as fagulhas e o anel, então um 20 de ultimate chega com o
+        dobro do tamanho de um 12 comum sem nenhuma regra própria.
+
+        NA FALHA ELE TAMBÉM APARECE, e isso é o ponto. A curva de
+        `intensidadeDoGolpe` já distingue "passei raspando" de "nem
+        perto", e até aqui essa diferença era invisível: a falha não
+        desenhava nada além da lança passando. Com o número, o corpo
+        menor do 1 ao lado do corpo maior do 10 mostra na tela uma
+        diferença que o modelo já calculava e ninguém via.
+      */}
+      {Number.isFinite(valorDoDado) && (
+        <span className="gnm-numero"><b>{valorDoDado}</b></span>
       )}
       {absurdo && (
         <>

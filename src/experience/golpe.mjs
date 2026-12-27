@@ -78,10 +78,10 @@ export function intensidadeDoGolpe(habilidade, valorDoDado, faixa = FAIXA_PADRAO
      zero, e zero é um valor de dado perfeitamente plausível — ele cairia
      na falha em vez de em "ainda não rolaram". O teste pegou isto. */
   if (valorDoDado === null || valorDoDado === undefined || valorDoDado === '') {
-    return Object.freeze({ forca: base * 0.75, absurdo: false, acertou: null });
+    return Object.freeze({ forca: base * 0.75, absurdo: false, acertou: null, perto: 1 });
   }
   const d = Number(valorDoDado);
-  if (!Number.isFinite(d)) return Object.freeze({ forca: base * 0.75, absurdo: false, acertou: null });
+  if (!Number.isFinite(d)) return Object.freeze({ forca: base * 0.75, absurdo: false, acertou: null, perto: 1 });
 
   /* Na falha a força cai junto com o dado: um 1 sai mais fraco que um 10.
      Serve para a mesa sentir a diferença entre "quase" e "nem perto" — e
@@ -103,11 +103,25 @@ export function intensidadeDoGolpe(habilidade, valorDoDado, faixa = FAIXA_PADRAO
     const quaoPerto = Math.max(0, d - 1) / Math.max(1, minimoParaAcertar - 1);
     const piso = acertoMaisFraco * 0.3;
     const teto = acertoMaisFraco * 0.8;
-    return Object.freeze({ forca: piso + quaoPerto * (teto - piso), absurdo: false, acertou: false });
+    /*
+      `perto` É A FALHA EM ESTADO LEGÍVEL.
+
+      A força da falha vive num pedaço minúsculo da escala (de 0,06 a
+      0,17), e toda medida que sai dela chega à tela achatada: entre um 1
+      e um 10 o corpo do número muda dois pixels, que ninguém enxerga. A
+      diferença existe no modelo e morria na renderização.
+
+      Então a falha devolve TAMBÉM onde ela caiu dentro da própria faixa,
+      de 0 a 1. Não é outra curva nem outra regra: é a mesma conta, numa
+      escala em que a tela consegue mostrá-la.
+    */
+    return Object.freeze({
+      forca: piso + quaoPerto * (teto - piso), absurdo: false, acertou: false, perto: quaoPerto,
+    });
   }
 
   if (d >= maximo) {
-    return Object.freeze({ forca: Math.min(1, base * 1.35), absurdo: true, acertou: true });
+    return Object.freeze({ forca: Math.min(1, base * 1.35), absurdo: true, acertou: true, perto: 1 });
   }
 
   const dentroDaFaixa = (d - minimoParaAcertar) / Math.max(1, maximo - 1 - minimoParaAcertar);
@@ -115,6 +129,7 @@ export function intensidadeDoGolpe(habilidade, valorDoDado, faixa = FAIXA_PADRAO
     forca: base * (0.5 + dentroDaFaixa * 0.5),
     absurdo: false,
     acertou: true,
+    perto: 1,
   });
 }
 
@@ -144,6 +159,24 @@ export function medidasDoGolpe(forca, absurdo = false) {
 }
 
 /**
+ * A que altura o número flutua, acima da cabeça do alvo.
+ *
+ * Ele NÃO nasce em cima do rosto: um algarismo plantado sobre o retrato
+ * esconde justamente quem levou o golpe, e esse erro já foi cometido e
+ * corrigido uma vez neste projeto. Ele também não cai por baixo, que é
+ * onde moram o nome e a vida do token — no "V I N T E" a sobreposição com
+ * o nome só foi resolvida empurrando a peça para longe dele.
+ *
+ * Então: acima, com folga que cresce junto com o corpo do número.
+ */
+export function alturaDoNumero(corpoDoNumero, tamanhoDoToken = 70) {
+  const t = Number(tamanhoDoToken);
+  const meioDoToken = Number.isFinite(t) && t > 0 ? t / 2 : 35;
+  const corpo = Math.max(0, Number(corpoDoNumero) || 0);
+  return Math.round(meioDoToken + 22 + corpo * 0.62);
+}
+
+/**
  * Quanto tempo a apresentação inteira leva, em milissegundos.
  *
  * Existe para quem chama saber quando a cena acabou sem cronometrar na
@@ -162,11 +195,84 @@ export const TEMPOS = Object.freeze({
   esperaPeloDado: 620,
 });
 
-export function duracaoDoGolpe({ absurdo = false, esperaDado = true } = {}) {
+/**
+ * O SEGUNDO REGISTRO DE TEMPO.
+ *
+ * Final Fantasy IX resolveu isto em 2000 e ninguém melhorou desde: a
+ * invocação inteira na primeira vez, a versão curta nas seguintes. O que
+ * cansa a mesa não é a cena ser longa — é o vigésimo golpe custar o mesmo
+ * que o primeiro.
+ *
+ * Um número só comanda o encurtamento, aqui e na folha: a cena toda toca
+ * nesta fração do tempo. Dois relógios separados (um na folha, outro no
+ * componente) sairiam de sincronia na primeira vez que alguém mexesse num
+ * deles, e o resultado seria a cena sumindo no meio do próprio quadro.
+ */
+export const RITMO_CURTO = 0.55;
+
+export function duracaoDoGolpe({ absurdo = false, esperaDado = true, curto = false } = {}) {
   const base = TEMPOS.ateOContato + TEMPOS.resultado;
   const extra = absurdo ? TEMPOS.ondaDoAbsurdo - TEMPOS.resultado + TEMPOS.pausaDoAbsurdo : 0;
+  /* O absurdo NUNCA encurta, e por uma razão de desenho: ele é raro por
+     construção, então nunca é ele que cansa. Encurtar o 20 natural seria
+     cortar exatamente o momento pelo qual a mesa esperou.
+
+     A versão curta também não espera o dado: na segunda vez a mesa já
+     sabe o que a habilidade faz, e o que ela quer é o resultado. */
+  if (curto && !absurdo) return Math.round(base * RITMO_CURTO);
   return base + Math.max(0, extra) + (esperaDado ? TEMPOS.esperaPeloDado : 0);
 }
+
+/**
+ * ═══════════════════════════════════════════════════════════════════
+ * O QUE JÁ APARECEU NESTA ABA
+ * ═══════════════════════════════════════════════════════════════════
+ *
+ * Memória de UMA aba, como em `alvoDoGolpe.mjs`, e pelo mesmo motivo: não
+ * é sincronização. Nada disto vai para o banco, atravessa a rede ou
+ * sobrevive a um F5 — e não deve. Se a pessoa recarregou, a cena completa
+ * de novo é um presente, não um defeito; e se duas pessoas estão na mesa,
+ * cada tela conta a própria história, porque quem cansa é quem OLHOU.
+ */
+const jaVistasNaSessao = new Set();
+
+/**
+ * Como esta habilidade é reconhecida da próxima vez.
+ *
+ * Pelo NOME, não por quem usou: o que cansa é ver a mesma cena, e a cena
+ * é da habilidade. "Lâmina Cósmica" do Ignácio e a do Kenai são a mesma
+ * apresentação, e a segunda já é repetição para quem assiste.
+ */
+export function assinaturaDaHabilidade(acao) {
+  const nome = String(acao?.abilityName || '').trim().toLowerCase();
+  const tipo = String(acao?.abilityType || '').trim().toLowerCase();
+  return nome ? `${tipo}|${nome}` : '';
+}
+
+/**
+ * Esta apresentação toca inteira ou na versão curta?
+ *
+ * Consulta E marca: quem pergunta está prestes a mostrar. Separar as duas
+ * coisas convidaria a perguntar sem marcar, e aí a primeira vez nunca
+ * acabaria.
+ */
+export function ritmoDoGolpe(acao, { absurdo = false } = {}) {
+  const assinatura = assinaturaDaHabilidade(acao);
+  /* Sem nome não há o que lembrar — e, na dúvida, a cena completa, que é
+     o pior caso de tempo e o melhor de leitura. */
+  if (!assinatura) return 'completo';
+  const estreia = !jaVistasNaSessao.has(assinatura);
+  /* O absurdo marca também: depois de um 20, o 15 seguinte já é
+     repetição. O que ele não faz é encurtar a si mesmo. */
+  jaVistasNaSessao.add(assinatura);
+  if (jaVistasNaSessao.size > 400) {
+    jaVistasNaSessao.delete(jaVistasNaSessao.values().next().value);
+  }
+  return estreia || absurdo ? 'completo' : 'curto';
+}
+
+/** Zera a memória da aba. Existe para o teste e para a troca de mesa. */
+export function esquecerRitmos() { jaVistasNaSessao.clear(); }
 
 /**
  * O vetor do golpe, de quem bate até o alvo.

@@ -14,9 +14,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  PESO_DA_HABILIDADE, FAIXA_PADRAO, TEMPOS,
-  faixaDaMesa, intensidadeDoGolpe, medidasDoGolpe, duracaoDoGolpe,
+  PESO_DA_HABILIDADE, FAIXA_PADRAO, TEMPOS, RITMO_CURTO,
+  faixaDaMesa, intensidadeDoGolpe, medidasDoGolpe, duracaoDoGolpe, alturaDoNumero,
   vetorDoGolpe, chaveDoGolpe, rolagemDaAcao, JANELA_DO_DADO,
+  assinaturaDaHabilidade, ritmoDoGolpe, esquecerRitmos,
 } from '../src/experience/golpe.mjs';
 
 /* ═══════════ A FRONTEIRA: ISTO NÃO É REGRA ═══════════ */
@@ -231,6 +232,131 @@ test('o dado só conta para a habilidade da mesma pessoa, logo depois', () => {
     'passou da janela: é outra jogada');
   assert.equal(rolagemDaAcao(acao, { sheetId: 'ignacio', ts: 2000 }), true,
     'a pessoa pode vir em sheetId e o tempo em ts');
+});
+
+/* ═══════════ O NÚMERO ═══════════ */
+
+test('a falha diz quão perto chegou, numa escala que a tela mostra', () => {
+  /*
+    A força da falha vive entre 0,06 e 0,17. Toda medida tirada dela
+    chega achatada: entre um 1 e um 10 o corpo do número muda dois
+    pixels, que ninguém enxerga a um metro da tela. `perto` é a mesma
+    conta numa escala utilizável — não é outra curva.
+  */
+  assert.equal(intensidadeDoGolpe('comum', 1).perto, 0, 'o pior dado está no chão da faixa');
+  const dez = intensidadeDoGolpe('comum', 10).perto;
+  assert.ok(dez > 0.8 && dez <= 1, `um 10 quase acerta: ${dez}`);
+  for (let d = 2; d <= 10; d++) {
+    assert.ok(intensidadeDoGolpe('comum', d).perto > intensidadeDoGolpe('comum', d - 1).perto,
+      `d${d} tinha de estar mais perto que d${d - 1}`);
+  }
+  /* Fora da falha ele não significa nada, e vale 1 para quem multiplicar
+     por ele não precisar saber disso. */
+  assert.equal(intensidadeDoGolpe('comum', 15).perto, 1);
+  assert.equal(intensidadeDoGolpe('comum', 20).perto, 1);
+  assert.equal(intensidadeDoGolpe('comum', null).perto, 1);
+});
+
+test('o número flutua acima da cabeça do alvo, nunca sobre o rosto', () => {
+  /*
+    Um algarismo plantado no retrato esconde justamente quem levou o
+    golpe — erro já cometido e corrigido uma vez neste projeto. Por
+    baixo também não dá: é onde moram o nome e a vida do token, e foi
+    exatamente ali que o "V I N T E" se sobrepôs ao nome.
+  */
+  const tokenComum = 70;
+  const alto = alturaDoNumero(45, tokenComum);
+  assert.ok(alto > tokenComum / 2 + 20,
+    `${alto}px não tira o número de cima de um token de ${tokenComum}px`);
+  /* Token maior empurra o número mais para cima; número maior também. */
+  assert.ok(alturaDoNumero(45, 140) > alturaDoNumero(45, 70));
+  assert.ok(alturaDoNumero(45, 70) > alturaDoNumero(21, 70));
+  /* Tamanho ausente ou estragado não pode devolver NaN nem zero: zero
+     põe o número no meio do rosto. */
+  for (const ruim of [undefined, null, 0, -30, 'grande', NaN]) {
+    const r = alturaDoNumero(30, ruim);
+    assert.ok(Number.isFinite(r) && r > 30, `tamanho ${ruim} deu ${r}`);
+  }
+});
+
+/* ═══════════ DOIS REGISTROS DE TEMPO ═══════════ */
+
+test('a segunda vez da mesma habilidade toca a versão curta', () => {
+  /*
+    "O vigésimo golpe custar o mesmo que o primeiro" é o que produz a
+    sensação de lentidão — não a cena ser longa. Final Fantasy IX
+    resolveu assim: completa uma vez, curta nas seguintes.
+  */
+  esquecerRitmos();
+  const corte = { abilityName: 'Corte Espiral', abilityType: 'especial' };
+  assert.equal(ritmoDoGolpe(corte), 'completo', 'a estreia toca inteira');
+  assert.equal(ritmoDoGolpe(corte), 'curto');
+  assert.equal(ritmoDoGolpe(corte), 'curto');
+  assert.equal(ritmoDoGolpe({ abilityName: 'Sopro de Cinzas', abilityType: 'especial' }), 'completo',
+    'habilidade nova é estreia de novo');
+});
+
+test('o absurdo nunca encurta, e mesmo assim conta como visto', () => {
+  esquecerRitmos();
+  const lamina = { abilityName: 'Lâmina Cósmica', abilityType: 'ultimate' };
+  assert.equal(ritmoDoGolpe(lamina, { absurdo: true }), 'completo', 'a estreia num 20');
+  assert.equal(ritmoDoGolpe(lamina, { absurdo: true }), 'completo',
+    'um 20 é raro por construção: nunca é ele que cansa a mesa');
+  assert.equal(ritmoDoGolpe(lamina), 'curto',
+    'mas depois de aparecer, a versão comum dela já é repetição');
+});
+
+test('a mesma habilidade de outra pessoa não é estreia', () => {
+  /* O que cansa é ver a mesma CENA. Ela é da habilidade, não de quem
+     usou: a Lâmina Cósmica do Ignácio e a do Kenai são a mesma. */
+  esquecerRitmos();
+  const a = { abilityName: 'Lâmina Cósmica', abilityType: 'ultimate', actorId: 'ignacio' };
+  const b = { abilityName: 'Lâmina Cósmica', abilityType: 'ultimate', actorId: 'kenai' };
+  assert.equal(assinaturaDaHabilidade(a), assinaturaDaHabilidade(b));
+  assert.equal(ritmoDoGolpe(a), 'completo');
+  assert.equal(ritmoDoGolpe(b), 'curto');
+});
+
+test('habilidade sem nome toca inteira, em vez de quebrar', () => {
+  /* Sem nome não há o que lembrar. Na dúvida, a cena completa: é o pior
+     caso de tempo e o melhor de leitura. */
+  esquecerRitmos();
+  assert.equal(assinaturaDaHabilidade({}), '');
+  assert.equal(assinaturaDaHabilidade(null), '');
+  assert.equal(ritmoDoGolpe({}), 'completo');
+  assert.equal(ritmoDoGolpe({}), 'completo');
+});
+
+test('isto é memória de aba, não sincronização', () => {
+  /* Mesmo motivo de `alvoDoGolpe.mjs`: o pedido diz para não inventar
+     camada nova de sincronização. O que já apareceu nesta aba não vai
+     para o banco, não atravessa a rede e não sobrevive a um F5 — e não
+     deve: quem recarregou merece a cena inteira de novo. */
+  const fonte = readFileSync(new URL('../src/experience/golpe.mjs', import.meta.url), 'utf8');
+  for (const proibido of ['firebase', 'firestore', 'onSnapshot', 'setDoc', 'docIn', 'localStorage']) {
+    assert.ok(!fonte.includes(proibido), `${proibido} apareceu: a memória de aba virou banco`);
+  }
+});
+
+test('a versão curta cabe entre 600 e 900ms', () => {
+  /* Curta demais e a mesa não vê nada; longa demais e não resolveu o
+     problema que existe para resolver. */
+  const curto = duracaoDoGolpe({ curto: true });
+  assert.ok(curto >= 600 && curto <= 900, `${curto}ms está fora da faixa pedida`);
+  assert.ok(curto < duracaoDoGolpe({ esperaDado: false }), 'a curta tem de ser menor que a cheia');
+  assert.ok(RITMO_CURTO > 0 && RITMO_CURTO < 1);
+});
+
+test('a versão curta não espera o dado', () => {
+  /* Na segunda vez a mesa já sabe o que a habilidade faz: o que ela
+     quer é o resultado. */
+  assert.equal(duracaoDoGolpe({ curto: true, esperaDado: true }),
+    duracaoDoGolpe({ curto: true, esperaDado: false }));
+});
+
+test('o 20 ignora o pedido de encurtar', () => {
+  assert.equal(duracaoDoGolpe({ curto: true, absurdo: true, esperaDado: false }),
+    duracaoDoGolpe({ curto: false, absurdo: true, esperaDado: false }));
 });
 
 test('a janela do dado é generosa, de propósito', () => {

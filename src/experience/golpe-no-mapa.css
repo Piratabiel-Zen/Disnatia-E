@@ -34,6 +34,15 @@
   · com movimento reduzido, cai para uma versão sem deslocamento e sem
     partícula — mas o resultado continua legível, que é o que não pode
     sumir em modo nenhum.
+
+  O COMPASSO (`--ritmo`)
+
+  Toda duração e todo atraso desta folha são multiplicados por `--ritmo`,
+  que o componente escreve: 1 na primeira vez que a habilidade aparece na
+  sessão, `RITMO_CURTO` nas seguintes. É um número só porque dois
+  relógios — um aqui, outro no JavaScript — sairiam de sincronia na
+  primeira vez que alguém mexesse num deles, e o defeito apareceria como
+  a cena sumindo no meio do próprio quadro.
 */
 
 .gnm{
@@ -65,7 +74,7 @@
   box-shadow:
     0 0 26px color-mix(in srgb,var(--cor) 85%,transparent),
     0 0 64px color-mix(in srgb,var(--cor) 45%,transparent);
-  animation:gnmLancar .26s cubic-bezier(.35,0,.25,1) 180ms both;
+  animation:gnmLancar calc(.26s * var(--ritmo,1)) cubic-bezier(.35,0,.25,1) calc(180ms * var(--ritmo,1)) both;
 }
 /* 260ms é o mínimo em que o rastro vira rastro: abaixo disso o olho não
    acompanha o trajeto, e um rastro que não se vê não é rastro. */
@@ -77,7 +86,7 @@
 }
 /* No erro a lança PASSA do alvo e some depois dele. */
 .gnm[data-acertou="nao"] .gnm-lanca{
-  animation:gnmPassar .52s cubic-bezier(.3,0,.5,1) 180ms both;
+  animation:gnmPassar calc(.52s * var(--ritmo,1)) cubic-bezier(.3,0,.5,1) calc(180ms * var(--ritmo,1)) both;
 }
 @keyframes gnmPassar{
   0%{opacity:0;transform:rotate(var(--angulo)) scaleX(.03) scaleY(.4)}
@@ -95,7 +104,7 @@
   box-shadow:
     0 0 20px color-mix(in srgb,var(--cor) 80%,transparent),
     inset 0 0 14px color-mix(in srgb,var(--cor) 55%,#FFFFFF);
-  animation:gnmBater .38s cubic-bezier(.1,.8,.3,1) 330ms both;
+  animation:gnmBater calc(.38s * var(--ritmo,1)) cubic-bezier(.1,.8,.3,1) calc(330ms * var(--ritmo,1)) both;
 }
 @keyframes gnmBater{
   0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}
@@ -111,8 +120,8 @@
   position:absolute;width:3px;height:3px;border-radius:50%;opacity:0;
   background:color-mix(in srgb,var(--cor) 35%,#FFFFFF);
   box-shadow:0 0 6px var(--cor);
-  animation:gnmFagulhar .5s cubic-bezier(.15,.8,.3,1) both;
-  animation-delay:calc(330ms + var(--i) * 9ms);
+  animation:gnmFagulhar calc(.5s * var(--ritmo,1)) cubic-bezier(.15,.8,.3,1) both;
+  animation-delay:calc((330ms + var(--i) * 9ms) * var(--ritmo,1));
 }
 @keyframes gnmFagulhar{
   0%{opacity:1;transform:translate(0,0) scale(1)}
@@ -130,16 +139,92 @@
   width:40px;height:40px;border-radius:50%;
   transform:translate(-50%,-50%);opacity:0;
   border:2px solid color-mix(in srgb,var(--cor) 40%,#FFFFFF);
-  animation:gnmOnda .85s cubic-bezier(.1,.75,.25,1) 330ms both;
+  animation:gnmOnda calc(.85s * var(--ritmo,1)) cubic-bezier(.1,.75,.25,1) calc(330ms * var(--ritmo,1)) both;
 }
 .gnm-onda-b{
   border-color:color-mix(in srgb,var(--cor) 70%,transparent);
-  animation-duration:1.15s;animation-delay:420ms;
+  animation-duration:calc(1.15s * var(--ritmo,1));animation-delay:calc(420ms * var(--ritmo,1));
 }
 @keyframes gnmOnda{
   0%{opacity:.95;transform:translate(-50%,-50%) scale(.3)}
   70%{opacity:.35}
   100%{opacity:0;transform:translate(-50%,-50%) scale(26)}
+}
+
+/* ───────── O NÚMERO ─────────
+   O valor do dado, que é o que a mesa viu cair. Era a peça paga que
+   ficara na gaveta: `corpoDoNumero` já era calculado e cobrado em teste,
+   e nenhum algarismo chegava à tela.
+
+   ONDE ELE FICA: acima da cabeça do alvo, nunca sobre o rosto — um
+   algarismo plantado no retrato esconde justamente quem levou o golpe. E
+   nunca por baixo, que é onde moram o nome e a vida do token.
+
+   COMO ELE ENTRA: cai de cima junto com o impacto, passa do lugar,
+   volta, e apaga parado. O exagero é curto de propósito; o que dá peso é
+   o CORPO, que sai da mesma força de tudo o mais.
+
+   O quadro final é `transform:none`. Com `both` o elemento guarda o
+   último quadro, e transform diferente de `none` o transforma no bloco
+   de referência de qualquer `position:fixed` que caia dentro — defeito
+   que aparece longe, rolando a página ou num modal junto da borda. */
+.gnm-numero{
+  left:var(--para-x);
+  top:calc(var(--para-y) - var(--alto,64px));
+  transform:translate(-50%,-50%);
+  line-height:1;white-space:nowrap;
+}
+.gnm-numero b{
+  display:block;
+  font-family:'Cinzel Decorative','Cinzel',Georgia,serif;
+  font-size:var(--corpo,28px);font-weight:700;letter-spacing:.02em;
+  color:#FFF4E2;opacity:0;
+  /* Brilho por `text-shadow`, nunca por `filter`: medi neste projeto que
+     a EXISTÊNCIA de um filtro num elemento animado custa mais que o raio
+     dele, e aqui o elemento anima do começo ao fim. */
+  text-shadow:
+    0 0 9px color-mix(in srgb,var(--cor) 90%,transparent),
+    0 0 24px color-mix(in srgb,var(--cor) 55%,transparent),
+    0 2px 3px rgba(0,0,0,.75);
+  animation:gnmNumero calc(.78s * var(--ritmo,1)) cubic-bezier(.12,.82,.26,1) calc(330ms * var(--ritmo,1)) both;
+}
+@keyframes gnmNumero{
+  0%{opacity:0;transform:translateY(-34px) scale(.6)}
+  15%{opacity:1;transform:translateY(6px) scale(1.15)}
+  29%{opacity:1;transform:translateY(-3px) scale(.97)}
+  42%{opacity:1;transform:none}
+  74%{opacity:1;transform:none}
+  100%{opacity:0;transform:none}
+}
+
+/* NA FALHA ele sai por outro caminho, e a diferença é de leitura, não de
+   enfeite:
+
+   · outro peso e nenhum brilho — ninguém confunde com acerto;
+   · entra DESLIZANDO na direção do golpe, em vez de cair de cima: o
+     acerto bate, a falha passa raspando, e o movimento diz qual foi;
+   · o corpo abre a faixa que a força comprime, então um 1 chega
+     visivelmente menor que um 10. É assim que a mesa enxerga a diferença
+     entre "nem perto" e "passei raspando" que o modelo já calculava e
+     ninguém via.
+
+   O deslocamento está na ENTRADA e não na saída de propósito: assim o
+   quadro final continua sendo `transform:none`, e o elemento não fica
+   guardando um transform que vira bloco de referência de `fixed`. */
+.gnm[data-acertou="nao"] .gnm-numero b{
+  font-family:'Cinzel',Georgia,serif;font-weight:400;
+  /* O corpo da falha abre a faixa que a força comprime: um 1 sai
+     visivelmente menor que um 10, e a mesa enxerga o que o modelo já
+     calculava. Declaração estática, não quadro-chave — nada disto anima. */
+  font-size:calc(var(--corpo,28px) * (.84 + .28 * var(--perto,1)));
+  color:#A99EB4;text-shadow:0 1px 2px rgba(0,0,0,.6);
+  animation:gnmNumeroFalho calc(.62s * var(--ritmo,1)) cubic-bezier(.3,.05,.45,1) calc(300ms * var(--ritmo,1)) both;
+}
+@keyframes gnmNumeroFalho{
+  0%{opacity:0;transform:translate(calc(var(--passou-x,0px) * -.9),calc(var(--passou-y,0px) * -.9 - 12px)) scale(.86)}
+  26%{opacity:.92;transform:translate(calc(var(--passou-x,0px) * -.45),calc(var(--passou-y,0px) * -.45 - 5px)) scale(.98)}
+  62%{opacity:.8;transform:none}
+  100%{opacity:0;transform:none}
 }
 
 /* ───────── SEM MOVIMENTO ─────────
@@ -160,14 +245,31 @@ html[data-motion="reduced"] .gnm .gnm-onda{
    que não desloca nada. */
 html[data-motion="reduced"] .gnm .gnm-lanca{
   opacity:.85;transform:rotate(var(--angulo));
-  animation:gnmSoApagar .9s linear 120ms both;
+  animation:gnmSoApagar calc(.9s * var(--ritmo,1)) linear calc(120ms * var(--ritmo,1)) both;
 }
 html[data-motion="reduced"] .gnm .gnm-contato{
   opacity:.9;transform:translate(-50%,-50%) scale(2.2);
-  animation:gnmSoApagar .9s linear 180ms both;
+  animation:gnmSoApagar calc(.9s * var(--ritmo,1)) linear calc(180ms * var(--ritmo,1)) both;
 }
 html[data-motion="reduced"] .gnm .gnm-fagulhas{display:none}
 @keyframes gnmSoApagar{from{opacity:.88}70%{opacity:.88}to{opacity:0}}
+
+/* O NÚMERO SEM MOVIMENTO: parado no lugar de descanso e com opacidade
+   CHEIA. Ele é o que resta de informação quando nada mais se mexe, e um
+   número a 88% sobre mapa claro é pior de ler do que um número inteiro.
+
+   `animation:none` sozinho seria armadilha: com `both`, o elemento
+   ficaria congelado no primeiro quadro, que é opacidade 0 — a pessoa que
+   pediu menos movimento simplesmente não veria número nenhum.
+
+   Os dois caminhos repetidos no seletor, o do acerto e o da falha, porque
+   a regra da falha tem um atributo a mais e venceria calada. */
+html[data-motion="reduced"] .gnm .gnm-numero b,
+html[data-motion="reduced"] .gnm[data-acertou="nao"] .gnm-numero b{
+  opacity:1;transform:none;
+  animation:gnmNumeroParado calc(1.05s * var(--ritmo,1)) linear calc(140ms * var(--ritmo,1)) both;
+}
+@keyframes gnmNumeroParado{from{opacity:1}74%{opacity:1}to{opacity:0}}
 
 
 /* ───────── A REAÇÃO DO ALVO ─────────

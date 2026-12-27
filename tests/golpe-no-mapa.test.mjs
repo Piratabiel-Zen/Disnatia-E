@@ -112,6 +112,139 @@ test('só transform e opacity animam, e nada tem filtro', () => {
   }
 });
 
+/* ═══════════ O NÚMERO ═══════════ */
+
+test('o número é o dado que caiu, e não uma conta nova', () => {
+  /*
+    O componente não calcula dano, PV nem nada de jogo — e o número é
+    exatamente o ponto onde essa fronteira seria atravessada sem ninguém
+    perceber. Ele mostra o valor que a mesa VIU cair.
+  */
+  const fonte = semComentarios(jsx);
+  assert.match(fonte, /className="gnm-numero"[^]*?\{valorDoDado\}/,
+    'o número desenhado tem de ser o valor do dado');
+  for (const proibido of ['dano', 'damage', 'hp', 'vigor']) {
+    assert.ok(!new RegExp(`\\b${proibido}\\b`, 'i').test(fonte),
+      `"${proibido}" apareceu: a apresentação começou a decidir coisa de jogo`);
+  }
+});
+
+test('o número aparece TAMBÉM na falha, e sai diferente', () => {
+  /*
+    A curva da falha já distinguia "passei raspando" de "nem perto", e a
+    diferença era invisível: a falha não desenhava número nenhum. Agora
+    desenha — em outro peso e sem brilho, para ninguém confundir com
+    acerto.
+  */
+  const fonte = semComentarios(jsx);
+  /*
+    O número não pode morar DENTRO do bloco que só o acerto desenha.
+
+    A primeira versão desta checagem procurava a primeira ocorrência de
+    "acertou !== false" no arquivo — e caía no aviso do contato, lá em
+    cima, muito antes do bloco. Com isso ela aprovava o número preso ao
+    acerto: o teste existia e não pegava nada. Agora ela procura o
+    CONDICIONAL exato, e cobra que ele tenha fechado antes do número.
+  */
+  const abre = fonte.indexOf('{acertou !== false && (');
+  const onde = fonte.indexOf('gnm-numero');
+  assert.ok(abre > 0 && onde > 0, 'não achei o bloco do acerto ou o número');
+  if (onde > abre) {
+    assert.ok(fonte.slice(abre, onde).includes(')}'),
+      'o número está preso ao bloco que só o acerto desenha: a falha volta a não mostrar nada');
+  }
+
+  const limpo = semComentarios(css);
+  const bloco = limpo.slice(
+    limpo.indexOf('.gnm[data-acertou="nao"] .gnm-numero b{'),
+    limpo.indexOf('}', limpo.indexOf('.gnm[data-acertou="nao"] .gnm-numero b{')),
+  );
+  assert.ok(bloco.length > 0, 'falta a regra da falha');
+  assert.match(bloco, /font-weight:\s*400/, 'a falha tem de vir em outro peso');
+  /* "Sem brilho" não é "sem sombra": um contorno de 1px é contraste. O
+     que não pode é o halo colorido do acerto. */
+  assert.ok(!/text-shadow:[^;]*color-mix/.test(bloco), 'a falha não pode brilhar na cor da habilidade');
+});
+
+test('o número para no quadro final em transform:none', () => {
+  /*
+    Com `both` o elemento guarda o último quadro para sempre, e um
+    transform diferente de `none` faz dele o bloco de referência de todo
+    `position:fixed` que cair dentro. O defeito aparece longe — rolando a
+    página, ou num modal junto da borda —, então ele é barrado aqui.
+  */
+  const limpo = semComentarios(css);
+  for (const nome of ['gnmNumero', 'gnmNumeroFalho']) {
+    const i = limpo.indexOf(`@keyframes ${nome}{`);
+    assert.ok(i > 0, `faltou ${nome}`);
+    const abre = limpo.indexOf('{', i);
+    let nivel = 0, fim = abre;
+    for (let j = abre; j < limpo.length; j++) {
+      if (limpo[j] === '{') nivel++;
+      else if (limpo[j] === '}') { nivel--; if (nivel === 0) { fim = j; break; } }
+    }
+    const quadros = limpo.slice(abre, fim);
+    const ultimo = quadros.slice(quadros.lastIndexOf('100%'));
+    assert.match(ultimo, /transform:none/, `${nome} termina com transform diferente de none`);
+    assert.ok(!/scale\(1\)/.test(ultimo), `${nome} termina em scale(1) em vez de none`);
+  }
+});
+
+test('sem movimento o número continua LEGÍVEL, não só parado', () => {
+  /*
+    `animation:none` sozinho é a armadilha: com `both` o elemento fica
+    congelado no PRIMEIRO quadro, que aqui é opacidade 0. Quem pediu
+    menos movimento ficaria sem o número — justamente o que resta de
+    informação quando nada mais se mexe.
+  */
+  const limpo = semComentarios(css);
+  const i = limpo.indexOf('html[data-motion="reduced"] .gnm .gnm-numero b');
+  assert.ok(i > 0, 'falta a regra do número com movimento reduzido');
+  const bloco = limpo.slice(limpo.indexOf('{', i), limpo.indexOf('}', i));
+  assert.match(bloco, /opacity:1/, 'o número tem de ficar com opacidade cheia, parado');
+  /* E o caminho da falha repetido, senão a regra com um atributo a mais
+     vence calada — a especificidade já mordeu quatro vezes neste projeto. */
+  assert.match(limpo, /html\[data-motion="reduced"\] \.gnm\[data-acertou="nao"\] \.gnm-numero b/);
+  /* O que sobra só pode apagar: nada de deslocar. */
+  const quadro = limpo.slice(limpo.indexOf('@keyframes gnmNumeroParado'));
+  const corpo = quadro.slice(0, quadro.indexOf('}', quadro.indexOf('{')) + 1);
+  assert.ok(!/transform/.test(corpo), 'a animação que sobra não pode mexer em transform');
+});
+
+/* ═══════════ DOIS REGISTROS DE TEMPO ═══════════ */
+
+test('a cena dura o que o modelo diz, não um número cravado na mão', () => {
+  /*
+    Antes a saída era `2400` fixo, e o vigésimo golpe custava o mesmo que
+    o primeiro. Com a duração vindo de `duracaoDoGolpe`, encurtar a
+    repetição encurta a cena de verdade — e não sobra um relógio para
+    sair de sincronia com o outro.
+  */
+  const fonte = semComentarios(jsx);
+  assert.match(fonte, /duracaoDoGolpe\(\{[^}]*curto: ritmo === 'curto'/);
+  assert.match(fonte, /ritmoDoGolpe\(acao, \{ absurdo: absurdoAgora \}\)/);
+  assert.ok(!/setTimeout\(\(\) => setCena\(VAZIO\), 2400\)/.test(fonte),
+    'a saída voltou a ser um número cravado');
+});
+
+test('um compasso só governa a folha e o componente', () => {
+  /* Duas contagens separadas sairiam de sincronia no primeiro ajuste, e
+     o defeito apareceria como a cena sumindo no meio do próprio quadro. */
+  const limpo = semComentarios(css);
+  const animacoes = [...limpo.matchAll(/animation(?:-duration|-delay)?:(?!none)[^;}]+/g)]
+    .map(m => m[0])
+    /* A reação do ALVO fica de fora, e não por esquecimento: ela mora no
+       token, que é irmão da cena e não filho dela — a variável do
+       compasso não chega lá. O recuo é curto o bastante para caber
+       mesmo na versão encurtada. */
+    .filter(a => !/gnmLevarGolpe|gnmEsquivar/.test(a));
+  assert.ok(animacoes.length >= 8, `só achei ${animacoes.length} tempos para conferir`);
+  for (const a of animacoes) {
+    assert.match(a, /var\(--ritmo/, `tempo fora do compasso: ${a.slice(0, 70)}`);
+  }
+  assert.match(semComentarios(jsx), /'--ritmo': cena\.ritmo === 'curto' \? RITMO_CURTO : 1/);
+});
+
 /* ═══════════ NÃO ATRAPALHAR ═══════════ */
 
 test('o golpe nunca engole um clique', () => {
