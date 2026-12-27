@@ -2433,15 +2433,28 @@ const writeInterval=dragIds.length>1?(liveFast?80:280):(liveFast?LIVE_TOKEN_THRO
   const closeFloatingSheet = (sid) => {
     setFloatingSheets(prev => prev.filter(p => p.sheetId !== sid));
   };
-  const saveEnemyFromMap = enemy => {
-    clearTimeout(saveTimeout.current['enemy_' + enemy.id]);
-    saveTimeout.current['enemy_' + enemy.id] = setTimeout(async () => {
-      try { await setDoc(docIn('enemies', String(enemy.id)), enemy); } catch (e) { console.error('Erro ao salvar inimigo pelo mapa:', e); }
+  /* Mesmo remedio da ficha: so o campo que mudou, com merge. O inimigo e
+     tocado por esta tela e pela tela de inimigo ao mesmo tempo, e gravar
+     o documento inteiro a partir de um retrato velho apaga o que o outro
+     lado acabou de escrever. */
+  const patchesDoInimigo = useRef({});
+  const saveEnemyFromMap = (id, patch) => {
+    const chave = 'enemy_' + id;
+    patchesDoInimigo.current[chave] = juntarPatches(patchesDoInimigo.current[chave], patch);
+    clearTimeout(saveTimeout.current[chave]);
+    saveTimeout.current[chave] = setTimeout(async () => {
+      const aMandar = patchesDoInimigo.current[chave];
+      delete patchesDoInimigo.current[chave];
+      if (!aMandar || !Object.keys(aMandar).length) return;
+      try { await setDoc(docIn('enemies', String(id)), aMandar, { merge: true }); }
+      catch (e) { console.error('Erro ao salvar inimigo pelo mapa:', e); }
     }, 520);
   };
   const updEnemyFromMap = (id, data) => {
+    const antes = enemies.find(e => String(e.id) === String(id));
+    const patch = camposQueMudaram(antes, data);
     setEnemies(prev => prev.map(e => String(e.id) === String(id) ? data : e));
-    saveEnemyFromMap(data);
+    if (Object.keys(patch).length) saveEnemyFromMap(id, patch);
   };
   const enemyMaxHpForToken = enemy => Math.max(1, Number(enemy?.hp_max ?? Math.max(10, Number(enemy?.hp || 10))) + Math.max(0, Number(enemy?.hp_bonus || 0)));
   const enemyTemplateForToken = token => {

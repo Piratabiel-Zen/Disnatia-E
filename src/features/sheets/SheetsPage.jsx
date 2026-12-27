@@ -1,4 +1,5 @@
 import CodexCard from '../../experience/CodexCard';
+import { camposQueMudaram, juntarPatches } from './camposQueMudaram.mjs';
 import { onSnapshot } from '../../adventure/sharedSnapshot';
 import { Component,useEffect,useRef,useState } from "react";
 import { collection,deleteDoc,doc,setDoc,query,where } from "firebase/firestore";
@@ -43,9 +44,32 @@ function SheetsSection({masterMode,playerSheetId,access,visitorId=''}){
 
   const revealedArtefatos = ARTEFATOS_DATA.filter(a => artefatosUnlockedState[a.id]);
 
-  const saveSheet=sheet=>{clearTimeout(saveTimeout.current[sheet.id]);saveTimeout.current[sheet.id]=setTimeout(async()=>{try{await setDoc(docIn('sheets',String(sheet.id)),sheet);}catch(e){console.error('Erro ao salvar ficha:',e);}},900);};
+  /*
+    GRAVA SO O QUE MUDOU.
+
+    Este caminho mandava o documento inteiro, montado de um retrato do
+    onSnapshot. Com 900ms de espera, da tempo de outra pessoa mudar
+    outro campo -- e a gravacao inteira o apaga. O caso concreto: o
+    Mestre mexe no HP pelo mapa enquanto o jogador corrige a pericia
+    aqui; um dos dois perde o que escreveu, em silencio.
+
+    O remedio ja existia em camposQueMudaram.mjs e tinha sido aplicado
+    so no mapa. Esta e a segunda das tres portas.
+  */
+  const patchesDaFicha = useRef({});
+  const saveSheet = (id, patch) => {
+    const chave = String(id);
+    patchesDaFicha.current[chave] = juntarPatches(patchesDaFicha.current[chave], patch);
+    clearTimeout(saveTimeout.current[chave]);
+    saveTimeout.current[chave] = setTimeout(async () => {
+      const aMandar = patchesDaFicha.current[chave];
+      delete patchesDaFicha.current[chave];
+      if (!aMandar || !Object.keys(aMandar).length) return;
+      try { await setDoc(docIn('sheets', chave), aMandar, { merge: true }); } catch (e) { console.error(e); }
+    }, 900);
+  };
   const add=()=>{if(sheets.length>=15)return;const s=newSheet(Date.now());setDoc(docIn('sheets',String(s.id)),s);setActiveId(String(s.id));setUnlockedIds(prev=>({...prev,[String(s.id)]:true}));};
-  const upd=(id,data)=>{if(data===null){if(!masterMode)return;deleteDoc(docIn('sheets',String(id)));setActiveId(null);return;}const current=sheets.find(s=>String(s.id)===String(id));const safeData=!masterMode&&current?{...data,classe:current.classe,audience:current.audience||'player',visitorId:current.visitorId||''}:data;setSheets(prev=>prev.map(s=>s.id===id?safeData:s));saveSheet(safeData);};
+  const upd=(id,data)=>{if(data===null){if(!masterMode)return;deleteDoc(docIn('sheets',String(id)));setActiveId(null);return;}const current=sheets.find(s=>String(s.id)===String(id));const safeData=!masterMode&&current?{...data,classe:current.classe,audience:current.audience||'player',visitorId:current.visitorId||''}:data;setSheets(prev=>prev.map(s=>s.id===id?safeData:s));const patch=camposQueMudaram(current,safeData);if(Object.keys(patch).length)saveSheet(id,patch);};
   const saveCustom=async(sheetId,abilities)=>{if(!masterMode)throw new Error('Apenas o Mestre pode editar habilidades.');await setDoc(docIn('config','customAbilities'),{[String(sheetId)]:abilities},{merge:true});};
 
   const handleTabClick = (s) => {

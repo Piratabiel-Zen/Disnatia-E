@@ -1,4 +1,5 @@
 import AbilityTypeBadge from './AbilityTypeBadge';
+import { camposQueMudaram, juntarPatches } from '../features/sheets/camposQueMudaram.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from '../core/firebase';
@@ -303,8 +304,22 @@ export default function EnemySheetExperience({ masterMode }) {
 
   useEffect(()=>{if(loaded&&enemies.length&&!enemies.some(e=>String(e.id)===String(activeId)))setActiveId(String(enemies[0].id));},[loaded,enemies,activeId]);
 
-  const save = enemy => {clearTimeout(saveTimeout.current[enemy.id]);saveTimeout.current[enemy.id]=setTimeout(()=>setDoc(docIn('enemies',String(enemy.id)),enemy).catch(console.error),650);};
-  const update = (id,data) => {setEnemies(prev=>prev.map(e=>String(e.id)===String(id)?data:e));save(data);};
+  /* So o campo que mudou, com merge. Terceira porta: esta tela e o mapa
+     escrevem no mesmo documento de inimigo, e gravar inteiro a partir de
+     um retrato velho apaga o que o outro acabou de mudar. */
+  const patchesDoInimigo = useRef({});
+  const save = (id, patch) => {
+    const chave = String(id);
+    patchesDoInimigo.current[chave] = juntarPatches(patchesDoInimigo.current[chave], patch);
+    clearTimeout(saveTimeout.current[chave]);
+    saveTimeout.current[chave] = setTimeout(async () => {
+      const aMandar = patchesDoInimigo.current[chave];
+      delete patchesDoInimigo.current[chave];
+      if (!aMandar || !Object.keys(aMandar).length) return;
+      try { await setDoc(docIn('enemies', chave), aMandar, { merge: true }); } catch (e) { console.error(e); }
+    }, 650);
+  };
+  const update = (id,data) => {const antes=enemies.find(e=>String(e.id)===String(id));const patch=camposQueMudaram(antes,data);setEnemies(prev=>prev.map(e=>String(e.id)===String(id)?data:e));if(Object.keys(patch).length)save(id,patch);};
   const add = async()=>{if(enemies.length>=15)return;const enemy=makeEnemy(Date.now());await setDoc(docIn('enemies',String(enemy.id)),enemy);setActiveId(String(enemy.id));};
   const remove = async id=>{await deleteDoc(docIn('enemies',String(id)));setActiveId(null);};
   const active=enemies.find(e=>String(e.id)===String(activeId));
