@@ -83,15 +83,27 @@ export function nomeDaCopia(nomeOriginal, nomesExistentes = []) {
 }
 
 /**
- * Copia uma ficha de inimigo. `nomesExistentes` serve só para numerar.
+ * Copia uma ficha de inimigo.
+ *
+ * `nomeBase` e `nomesExistentes` são os nomes COMO APARECEM na tela, que
+ * para uma ficha vinculada não são os que estão gravados nela — o nome
+ * vem do bestiário. Sem isso, duplicar três vezes a mesma criatura
+ * vinculada daria três ícones com o mesmo nome na tira, que é
+ * exatamente o problema de "três capangas do mesmo tipo".
  */
-export function copiarInimigo(original, { nome, nomesExistentes = [], id } = {}) {
+export function copiarInimigo(original, { nome, nomeBase, nomesExistentes = [], id } = {}) {
   const copia = copiaFunda(original || {});
 
   copia.id = id || idNovo('inimigo');
-  copia.nome = nome || nomeDaCopia(original?.nome, nomesExistentes);
+  copia.nome = nome || nomeDaCopia(nomeBase ?? original?.nome, nomesExistentes);
   copia.copiadoDe = original?.id ?? null;
   copia.criadoEm = Date.now();
+
+  /* Ficha vinculada: o vínculo continua (a foto segue vindo do
+     bestiário, sem ser copiada), mas o nome numerado passa a ser desta
+     ficha. É o único campo que precisa divergir para o Mestre saber
+     qual capanga é qual. */
+  if (copia.bestiarioId) copia.sobrescritos = { ...(copia.sobrescritos || {}), nome: true };
 
   /* Cada habilidade própria ganha id novo. As de classe não entram aqui:
      elas são derivadas da classe na hora de desenhar, nunca gravadas. */

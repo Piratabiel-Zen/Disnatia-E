@@ -266,10 +266,26 @@ test('campo vazio no bestiário não apaga o que a ficha tem', () => {
 
 test('a cópia leva o vínculo junto, e não a foto', () => {
   const a = vincularAoBestiario({ ...capanga(), foto: '' }, criatura());
-  const b = copiarInimigo(a, { nomesExistentes: [] });
-  assert.equal(b.bestiarioId, 'besta_1');
-  assert.equal(b.foto, '');
-  assert.equal(inimigoResolvido(b, criatura()).nome, 'Besta das Sombras');
+  const b = copiarInimigo(a, { nomeBase: 'Besta das Sombras', nomesExistentes: ['Besta das Sombras'] });
+  assert.equal(b.bestiarioId, 'besta_1', 'continua vinculada');
+  assert.equal(b.foto, '', 'a cópia não duplica a foto: ela vem do bestiário');
+  assert.equal(inimigoResolvido(b, criatura()).tipo, 'Aberração', 'tipo e nível continuam vindo de lá');
+});
+
+test('duplicar ficha vinculada dá nomes que se distinguem na tira', () => {
+  /* Sem isto, três capangas vinculados à mesma criatura apareciam com o
+     mesmo nome — o problema que o botão existe para resolver, de volta
+     por outro caminho. O nome gravado na ficha vinculada é vazio, então
+     a numeração tem de partir do nome EXIBIDO. */
+  const a = vincularAoBestiario({ ...capanga(), nome: '' }, criatura());
+  const vistos = ['Besta das Sombras'];
+  const b = copiarInimigo(a, { nomeBase: 'Besta das Sombras', nomesExistentes: vistos });
+  vistos.push(inimigoResolvido(b, criatura()).nome);
+  const c = copiarInimigo(a, { nomeBase: 'Besta das Sombras', nomesExistentes: vistos });
+  assert.equal(inimigoResolvido(b, criatura()).nome, 'Besta das Sombras (2)');
+  assert.equal(inimigoResolvido(c, criatura()).nome, 'Besta das Sombras (3)');
+  assert.equal(b.sobrescritos.nome, true, 'o nome numerado é desta ficha');
+  assert.equal(b.sobrescritos.foto, undefined, 'só o nome diverge; a foto continua seguindo');
 });
 
 /* ─────────────── 3. O TETO DE FICHAS ─────────────── */
