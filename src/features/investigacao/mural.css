@@ -21,6 +21,15 @@
   --barbante:#8E1F2B;
   --barbante-claro:#B8414F;
   --latao:#A98045;
+  /* O AZUL DE ESTADO DA MESA.
+     O mural é o único lugar do site que é um OBJETO, então couro, latão e
+     papel continuam cravados — eles são o material do quadro, não a paleta
+     da campanha. O que não é material é estado: foco, barbante sendo puxado,
+     plateia escolhida. Isso vem da mesa, e na Estrela de Absinto é azul.
+     A regra das três cores está por extenso em `features/cain/ficha-cain.css`;
+     a reserva é o latão de hoje, então mesa sem tema não muda. */
+  --estado:var(--contraste-mesa,#A98045);
+  --estado-claro:var(--contraste-claro-mesa,#D4AC6E);
   --papel:#E6DCC8;
   --papel-sombra:#C9BCA2;
   --tinta:#2A241C;
@@ -68,7 +77,7 @@
   background:rgba(0,0,0,.34);border:1px solid #332A24;
   color:var(--papel);font-family:var(--mono);font-size:12px;padding:7px 10px;
 }
-.mural-busca:focus{outline:none;border-color:var(--latao)}
+.mural-busca:focus{outline:none;border-color:var(--estado)}
 .mural-filtros{display:flex;gap:6px;flex-wrap:wrap}
 .mural-filtro{
   display:inline-flex;align-items:center;gap:6px;cursor:pointer;
@@ -76,6 +85,11 @@
   font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
   color:var(--tinta-fraca);transition:border-color .18s ease,color .18s ease;
 }
+/* A ÚNICA EXCEÇÃO À REGRA DO AZUL, e ela é nomeada de propósito.
+   O filtro ligado acende na cor DO TIPO porque esta fileira é a legenda do
+   mural: é aqui que a pessoa aprende que pista é uma cor e suspeito é outra.
+   Pintar os sete de azul quando ligados apagaria justamente a informação que
+   a fileira existe para dar. */
 .mural-filtro[data-ligado="sim"]{border-color:var(--cor);color:var(--cor)}
 .mural-filtro b{font-weight:400;opacity:.65}
 .mural-novo{
@@ -90,14 +104,18 @@
 .mural-quadro{position:relative;overflow:hidden;touch-action:none}
 
 /* O barbante fica ATRÁS dos cartões: o fio passa por baixo do papel, como
-   num mural de verdade onde o alfinete prende os dois. */
+   num mural de verdade onde o alfinete prende os dois.
+
+   O fio PRESO continua carmesim: ele é o barbante, material do quadro. O fio
+   que ainda está sendo puxado (`.mural-fio-alvo`) é estado — existe só
+   enquanto o gesto dura — e por isso é azul. */
 .mural-fios{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .mural-fio{
   stroke:var(--barbante);stroke-width:1.6;fill:none;
   stroke-linecap:round;opacity:.78;
 }
 .mural-fio.realce{stroke:var(--barbante-claro);stroke-width:2.6;opacity:1}
-.mural-fio-alvo{stroke:var(--latao);stroke-width:1.4;stroke-dasharray:5 5;opacity:.9;fill:none}
+.mural-fio-alvo{stroke:var(--estado);stroke-width:1.4;stroke-dasharray:5 5;opacity:.9;fill:none}
 
 /* ---- O cartão ---- */
 .mural-cartao{
@@ -115,7 +133,9 @@
   z-index:5;box-shadow:0 20px 42px rgba(0,0,0,.66);
 }
 .mural-cartao.apagado{opacity:.2;filter:saturate(.3)}
-.mural-cartao.ligando{outline:2px solid var(--latao);outline-offset:3px}
+/* O cartão de onde o barbante está saindo. Era latão, igual à moldura de
+   tudo, e no meio de doze cartões não se achava qual estava escolhido. */
+.mural-cartao.ligando{outline:2px solid var(--estado);outline-offset:3px}
 
 /* O alfinete de latão. É o que prende o papel e o que inicia a ligação. */
 .mural-alfinete{
@@ -127,9 +147,10 @@
   z-index:3;
 }
 .mural-alfinete:hover{filter:brightness(1.18)}
-.mural-alfinete:focus-visible{outline:2px solid var(--latao);outline-offset:3px}
+.mural-alfinete:focus-visible{outline:2px solid var(--estado);outline-offset:3px}
 .mural-cartao.ligando .mural-alfinete{
-  background:radial-gradient(circle at 34% 30%,#F0A8B0,var(--barbante) 56%,#4A1016);
+  background:radial-gradient(circle at 34% 30%,
+    var(--estado-claro),var(--estado) 56%,#13244A);
 }
 
 .mural-aba{
@@ -281,8 +302,8 @@ html[data-motion="reduced"] .mural-cartao{transition:none}
 }
 .mural-plateia-todos[data-ligado="sim"],
 .mural-plateia-lista button[data-ligado="sim"]{
-  border-color:var(--cor,#A98045);
-  background:color-mix(in srgb,var(--cor,#A98045) 24%,transparent);
+  border-color:var(--estado);
+  background:color-mix(in srgb,var(--estado) 26%,transparent);
   color:#fff;
 }
 .mural-plateia-todos:hover,
@@ -315,3 +336,14 @@ html[data-motion="reduced"] .mural-cartao{transition:none}
    confundido com "Editar", que está ao lado. */
 .mural-acao.perigo{border-color:rgba(142,31,43,.5);color:#C4414F}
 .mural-acao.perigo:hover{border-color:#C4414F;background:rgba(142,31,43,.14)}
+
+/* O foco precisa de !important para vencer o roxo global de
+   `experience.css` — o porquê está escrito por extenso em
+   `features/documentos/documentos.css`. */
+.mural-busca:focus,
+.mural-cartao input:focus,
+.mural-cartao textarea:focus{
+  border-color:var(--estado)!important;
+  outline-color:var(--estado)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--estado) 20%,transparent)!important;
+}

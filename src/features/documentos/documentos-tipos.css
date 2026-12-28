@@ -17,7 +17,14 @@
   --tinta-papel:#1C1915;
   --tinta-fraca-papel:#5E5649;
   --borda-mesa:var(--linha-mesa,#2E2721);
-  --realce:var(--contraste-claro-mesa,#D4AC6E);
+  /* `--realce` é MATÉRIA: rótulo, carretel, borda do botão de anexar. Vinha
+     do `--contraste-claro-mesa`, que agora é a cor de ESTADO da mesa — e o
+     azul pintando cromo fixo é justamente o que fazia o azul não querer
+     dizer nada. Passa a ler o `--bronze` da mesa, com a mesma reserva de
+     hoje para quem não declara nenhum.
+     A regra das três cores está em `features/cain/ficha-cain.css`. */
+  --realce:var(--bronze,var(--contraste-claro-mesa,#D4AC6E));
+  --estado:var(--contraste-mesa,#A98045);
   display:grid;gap:12px;
 }
 
@@ -37,6 +44,8 @@
   background:rgba(0,0,0,.25);border:1px solid var(--borda-mesa);border-radius:3px;
   color:var(--ink-mesa,#CEC4B4);
 }
+/* Os campos do fabricante não tinham marca de foco nenhuma. */
+.doc-campos input:focus{outline:none;border-color:var(--estado)}
 
 .doc-anexo{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .doc-anexo-botao{
@@ -270,4 +279,18 @@ html[data-motion="reduced"] .doc-gravacao-carretel{animation:none}
   .doc-relatorio-carimbo{position:static;transform:none;display:inline-block;margin-bottom:11px}
   .doc-gravacao-texto{font-size:12px}
   .doc-campos input,.doc textarea{font-size:16px}
+}
+
+/* O foco precisa de !important para vencer o roxo global de
+   `experience.css` — o porquê está escrito por extenso em
+   `features/documentos/documentos.css`. */
+.doc-campos input:focus,
+.doc .doc-jornal-colunas:focus,
+.doc .doc-carta-texto:focus,
+.doc .doc-relatorio-texto:focus,
+.doc .doc-gravacao-texto:focus,
+.doc .doc-objeto-texto:focus,
+.doc .doc-foto-verso:focus{
+  outline-color:var(--estado)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--estado) 20%,transparent)!important;
 }

@@ -8,6 +8,13 @@
    de longe no meio de uma cena.
    ═══════════════════════════════════════════════════════════════════════ */
 
+/* O osso da mesa sob outro nome, e o porquê do rodeio: ver o cabeçalho de
+   `ficha-cain.css`, onde a regra das três cores está escrita por extenso. */
+html{
+  --osso-da-mesa:var(--bronze,var(--contraste-mesa,#A98045));
+  --osso-claro-da-mesa:var(--bronze,var(--contraste-claro-mesa,#D4AC6E));
+}
+
 .registro{
   /* A ficha segue a paleta da MESA, e não uma cor fixa.
      Estas eram cores cravadas em latão, então uma mesa de clima vermelho ou
@@ -17,8 +24,11 @@
   --papel:var(--fundo-mesa,#0A0908);
   --linha:var(--linha-mesa,#2E2721);
   --linha-forte:#4A3E31;
-  --bronze:var(--contraste-mesa,#A98045);
-  --bronze-claro:var(--contraste-claro-mesa,#D4AC6E);
+  /* MATÉRIA / ESTADO — a regra das três cores está em `ficha-cain.css`. */
+  --bronze:var(--osso-da-mesa,#A98045);
+  --bronze-claro:var(--osso-claro-da-mesa,#D4AC6E);
+  --estado:var(--contraste-mesa,#A98045);
+  --estado-claro:var(--contraste-claro-mesa,#D4AC6E);
   --tinta:var(--ink-mesa,#CEC4B4);
   --tinta-fraca:#8C8171;
   --mono:'IBM Plex Mono','SF Mono',ui-monospace,'Courier New',monospace;
@@ -45,7 +55,7 @@
   color:var(--bronze-claro);font-family:var(--mono);font-size:11px;
   letter-spacing:.14em;text-transform:uppercase;transition:background .18s,border-color .18s;
 }
-.registro-novo:hover:not(:disabled){background:rgba(169,128,69,.2);border-color:var(--bronze)}
+.registro-novo:hover:not(:disabled){background:rgba(169,128,69,.2);border-color:var(--estado)}
 .registro-novo:disabled{opacity:.4;cursor:not-allowed}
 
 .registro-vazio,.registro-aviso{
@@ -72,8 +82,17 @@
   background:rgba(16,14,13,.9);color:inherit;font-family:var(--mono);
   transition:border-color .18s,background .18s;
 }
-.registro-cartao:hover{background:rgba(169,128,69,.08);border-color:var(--linha-forte)}
-.registro-cartao.aberto{background:rgba(169,128,69,.14);border-color:var(--bronze)}
+/* Qual ficha está aberta é ESTADO, e era latão — a mesma cor da moldura de
+   todas as outras. Numa fileira de doze cartões iguais isso é a única
+   informação que se procura de relance. */
+.registro-cartao:hover{
+  background:color-mix(in srgb,var(--estado) 9%,transparent);
+  border-color:var(--linha-forte);
+}
+.registro-cartao.aberto{
+  background:color-mix(in srgb,var(--estado) 16%,transparent);
+  border-color:var(--estado);
+}
 .registro-cartao.sem-dono{border-style:dashed}
 
 .registro-retrato{
@@ -118,6 +137,9 @@
   border:1px solid var(--linha-forte);background:#0C0A09;color:var(--tinta);
   font-family:var(--mono);font-size:12px;
 }
+/* Os dois campos da entrega não tinham marca de foco. Azul, como o resto. */
+.registro-entrega input:focus,
+.registro-entrega select:focus{outline:none;border-color:var(--estado)}
 .registro-entrega .registro-aviso{flex-basis:100%;margin:0}
 
 .registro-remover{
@@ -177,3 +199,14 @@
 }
 .registro-senha button:hover:not(:disabled){border-color:#6A8A6E;color:#8FB894}
 .registro-senha button:disabled{opacity:.4;cursor:default}
+
+/* O foco precisa de !important para vencer o roxo global de
+   `experience.css` — o porquê está escrito por extenso em
+   `features/documentos/documentos.css`. */
+.registro-entrega input:focus,
+.registro-entrega select:focus,
+.registro-senha input:focus{
+  border-color:var(--estado)!important;
+  outline-color:var(--estado)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--estado) 20%,transparent)!important;
+}

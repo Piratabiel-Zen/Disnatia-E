@@ -62,6 +62,12 @@ r.setAttribute('data-tema-mesa', nomeDoTema);
 const põe = (k, v) => v && r.style.setProperty(k, v);
 põe('--accent', t.accent); põe('--accent-soft', t.accentSoft);
 põe('--ink-mesa', t.ink); põe('--contraste-mesa', t.contraste);
+/* `--bronze` e `--contraste-claro-mesa` FALTAVAM, e o buraco mentia igual à
+   folha que faltava: o App.jsx publica os dois (linhas 188 e 194), a bancada
+   não publicava nenhum. Na Estrela de Absinto isso deixava `--bronze-claro`
+   cair no latão #D4AC6E de reserva em vez do #8FB2E8 da mesa — ou seja, a
+   bancada mostrava e MEDIA uma cor que o site nunca pinta. */
+põe('--bronze', t.bronze); põe('--contraste-claro-mesa', t.contrasteSoft);
 põe('--superficie-mesa', t.superficie); põe('--linha-mesa', t.linha);
 põe('--fundo-mesa', t.bg); põe('--letra-mesa', t.display);
 põe('--letra-corpo-mesa', t.body); põe('--canto-mesa', t.canto);

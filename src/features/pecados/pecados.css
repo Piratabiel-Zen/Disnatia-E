@@ -3,7 +3,17 @@
    no pé de cada item da lista é quanto da caçada já foi descoberto — só o
    Mestre a vê, porque para o jogador saber que falta descobrir já é saber
    demais. */
-.pecados{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0}
+.pecados{
+  display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0;
+  /* ESTADO. Esta tela tinha TRÊS cores de estado e nenhuma combinava com as
+     outras telas da mesa: o foco dos campos vinha de `--accent` (carmesim,
+     a cor de executar e remover), a seleção da lista vinha da cor da
+     categoria do Pecado, e revelar à mesa acendia verde — um verde que não
+     existe em nenhuma outra tela da Estrela de Absinto. Agora é uma só.
+     A regra das três cores está em `features/cain/ficha-cain.css`. */
+  --estado:var(--contraste-mesa,#A98045);
+  --estado-claro:var(--contraste-claro-mesa,#D4AC6E);
+}
 .pecados-barra{
   display:flex;align-items:center;gap:14px;
   padding:14px 18px;border-bottom:1px solid rgba(142,31,43,.26);
@@ -31,7 +41,13 @@
   border-left:2px solid var(--cor);
 }
 .pecados-item:hover{background:rgba(255,255,255,.05)}
-.pecados-item.aberto{background:color-mix(in srgb,var(--cor) 13%,transparent);border-color:var(--cor)}
+/* Qual Pecado está aberto é ESTADO, e vinha na cor da categoria — a mesma
+   cor que a régua da esquerda já usa em TODOS os itens da lista, abertos ou
+   não. A categoria continua na régua; o azul diz qual está aberto. */
+.pecados-item.aberto{
+  background:color-mix(in srgb,var(--estado) 15%,transparent);
+  border-color:var(--estado);
+}
 .pecados-item.executado{opacity:.55}
 .pecados-item.executado b{text-decoration:line-through}
 .pecados-item>i{
@@ -69,7 +85,8 @@
   margin:0;flex:1;min-width:160px;background:transparent;border:0;
   font:600 21px/1.2 'Cinzel',serif;color:#EADFC8;
 }
-.pecados-ficha-topo input:focus{outline:none}
+/* O nome do Pecado é um campo sem moldura: sem isto o foco era invisível. */
+.pecados-ficha-topo input:focus{outline:none;box-shadow:inset 0 -2px 0 var(--estado)}
 .pecados-ficha-topo select{
   background:rgba(0,0,0,.3);border:1px solid var(--cor);color:#E8DACB;
   padding:6px 9px;border-radius:5px;font-family:'Cinzel',serif;font-size:11px;
@@ -93,7 +110,7 @@
   font-family:'Crimson Text',Georgia,serif;font-size:15px;line-height:1.65;
 }
 .pecados-campo textarea{min-height:74px;resize:vertical}
-.pecados-campo textarea:focus,.pecados-campo input:focus{outline:none;border-color:var(--accent,#8E1F2B)}
+.pecados-campo textarea:focus,.pecados-campo input:focus{outline:none;border-color:var(--estado)}
 
 /* Cada tópico é um bloco, e o bloco REVELADO pesa mais que os outros.
    O que o Mestre já entregou à mesa deixa de ser rascunho: fica mais opaco,
@@ -106,8 +123,8 @@
 }
 .pecados-bloco[data-revelado="sim"]{
   background:rgba(4,3,6,.84);
-  border-color:rgba(94,127,94,.45);
-  box-shadow:inset 2px 0 0 rgba(94,127,94,.6);
+  border-color:color-mix(in srgb,var(--estado) 52%,transparent);
+  box-shadow:inset 2px 0 0 var(--estado);
 }
 .pecados-bloco-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pecados-revelar{
@@ -115,7 +132,10 @@
   background:transparent;border:1px solid rgba(255,255,255,.16);color:rgba(255,255,255,.4);
   font-family:'Cinzel',serif;font-size:9px;letter-spacing:.14em;text-transform:uppercase;
 }
-.pecados-revelar[data-ligado="sim"]{background:rgba(94,127,94,.2);border-color:#5E7F5E;color:#BDD4BD}
+.pecados-revelar[data-ligado="sim"]{
+  background:color-mix(in srgb,var(--estado) 22%,transparent);
+  border-color:var(--estado);color:var(--estado-claro);
+}
 
 .pecados-talisma{display:grid;gap:9px}
 .pecados-cortes{display:flex;gap:6px;flex-wrap:wrap}
@@ -148,13 +168,15 @@
   background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.52);
   font-family:'Crimson Text',Georgia,serif;font-size:13px;
 }
-.pecados-tira:hover{border-color:rgba(142,31,43,.6);color:#E8A8AE}
+/* Acrescentar um domínio não destrói nada: o carmesim daqui era um falso
+   aviso ao lado de "Remover", que é logo abaixo e é vermelho de verdade. */
+.pecados-tira:hover{border-color:var(--estado);color:var(--estado-claro)}
 .pecados-adicionar{display:flex;gap:5px}
 .pecados-adicionar input{
   background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.12);border-radius:5px;
   color:#D6CCBA;padding:6px 10px;font-family:'Crimson Text',Georgia,serif;font-size:13px;min-width:170px;
 }
-.pecados-adicionar input:focus{outline:none;border-color:var(--accent,#8E1F2B)}
+.pecados-adicionar input:focus{outline:none;border-color:var(--estado)}
 .pecados-adicionar button{
   width:30px;cursor:pointer;background:rgba(169,128,69,.14);
   border:1px solid rgba(169,128,69,.44);color:#C9A96E;border-radius:5px;font-size:15px;
@@ -226,4 +248,17 @@
 
 @media(max-width:640px){
   .pecados-criatura{aspect-ratio:16/9}
+}
+
+/* O foco precisa de !important para vencer o roxo global de
+   `experience.css` — o porquê está escrito por extenso em
+   `features/documentos/documentos.css`. */
+.pecados-campo textarea:focus,
+.pecados-campo input:focus,
+.pecados-adicionar input:focus,
+.pecados-talisma-tamanho input:focus,
+.pecados-ficha-topo input:focus{
+  border-color:var(--estado)!important;
+  outline-color:var(--estado)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--estado) 20%,transparent)!important;
 }

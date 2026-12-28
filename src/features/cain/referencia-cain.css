@@ -10,6 +10,13 @@
    ler monoespaçado por três páginas cansa.
    ═══════════════════════════════════════════════════════════════════════ */
 
+/* O osso da mesa sob outro nome, e o porquê do rodeio: ver o cabeçalho de
+   `ficha-cain.css`, onde a regra das três cores está escrita por extenso. */
+html{
+  --osso-da-mesa:var(--bronze,var(--contraste-mesa,#A98045));
+  --osso-claro-da-mesa:var(--bronze,var(--contraste-claro-mesa,#D4AC6E));
+}
+
 .ref{
   /* A ficha segue a paleta da MESA, e não uma cor fixa.
      Estas eram cores cravadas em latão, então uma mesa de clima vermelho ou
@@ -20,8 +27,11 @@
   --painel:var(--superficie-mesa,#100E0D);
   --linha:var(--linha-mesa,#2E2721);
   --linha-forte:#4A3E31;
-  --bronze:var(--contraste-mesa,#A98045);
-  --bronze-claro:var(--contraste-claro-mesa,#D4AC6E);
+  /* MATÉRIA / ESTADO — a regra das três cores está em `ficha-cain.css`. */
+  --bronze:var(--osso-da-mesa,#A98045);
+  --bronze-claro:var(--osso-claro-da-mesa,#D4AC6E);
+  --estado:var(--contraste-mesa,#A98045);
+  --estado-claro:var(--contraste-claro-mesa,#D4AC6E);
   --carmesim:#8E1F2B;
   --tinta:var(--ink-mesa,#CEC4B4);
   --tinta-fraca:#8C8171;
@@ -55,6 +65,9 @@
   border:1px solid var(--linha-forte);border-radius:2px;background:#0C0A09;
   color:var(--tinta);font-family:var(--mono);font-size:12px;
 }
+/* O campo não tinha marca de foco nenhuma: quem chega por teclado digitava
+   sem saber onde. Azul, como todo foco da mesa. */
+.ref-busca:focus{outline:none;border-color:var(--estado)}
 
 /* ---- Seções dobráveis do manual ---- */
 .ref-secoes{display:grid;gap:10px}
@@ -65,13 +78,20 @@
   font-family:var(--mono);transition:background .18s;
 }
 .ref-secao>summary::-webkit-details-marker{display:none}
-.ref-secao>summary:hover{background:rgba(169,128,69,.07)}
+/* Percorrer e abrir são estado: o azul acompanha o dedo e marca a seção que
+   está aberta. Era latão, a mesma cor da moldura, e por isso quase não se
+   via qual das onze seções estava aberta. */
+.ref-secao>summary:hover{background:color-mix(in srgb,var(--estado) 9%,transparent)}
 .ref-secao>summary b{
   font-weight:500;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
   color:var(--bronze-claro);
 }
 .ref-secao>summary em{font-style:normal;font-size:11.5px;color:var(--tinta-fraca);flex:1;min-width:140px}
-.ref-secao[open]>summary{border-bottom:1px solid var(--linha);background:rgba(169,128,69,.06)}
+.ref-secao[open]>summary{
+  border-bottom:1px solid var(--linha);
+  background:color-mix(in srgb,var(--estado) 11%,transparent);
+  box-shadow:inset 2px 0 0 var(--estado);
+}
 
 .ref-corpo{padding:16px 18px 20px;display:grid;gap:14px}
 .ref-corpo p{margin:0;max-width:64ch}
@@ -126,4 +146,13 @@
   .ref{padding:14px 11px 80px;font-size:14.5px}
   .ref-grade{grid-template-columns:1fr}
   .ref-corpo{padding:14px 13px 17px}
+}
+
+/* O foco precisa de !important para vencer o roxo global de
+   `experience.css` — o porquê está escrito por extenso em
+   `features/documentos/documentos.css`. */
+.ref-busca:focus{
+  border-color:var(--estado)!important;
+  outline-color:var(--estado)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--estado) 20%,transparent)!important;
 }

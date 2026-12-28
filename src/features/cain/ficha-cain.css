@@ -15,6 +15,69 @@
    vermelho deixa de avisar.
    ═══════════════════════════════════════════════════════════════════════ */
 
+/* ═══════════════════════════════════════════════════════════════════════
+   AS TRÊS CORES DA ESTRELA DE ABSINTO — a regra, escrita uma vez
+
+   Este bloco vale para as SEIS telas da mesa (ficha, registro, manual,
+   blasfêmias, arquivo, pecados e mural). As outras folhas apontam para
+   cá em vez de repetir o texto. Se a regra mudar, muda aqui.
+
+   O problema que ela resolve: `temas.mjs` declara `#3E6FC4` e o chama de
+   "a cor que quebra a paleta", mas nas telas o azul estava fazendo papel
+   de MOLDURA — `--bronze:var(--contraste-mesa)` entregava o azul vivo
+   para aba de painel, régua de nota e borda de cartão. Ou seja: a cor
+   mais forte da mesa estava pintando o que nunca muda, e o que muda
+   (foco, seleção, ligação em andamento) pedia emprestado o latão. Cor
+   que aparece em tudo não avisa nada.
+
+     AZUL      ESTADO. O que a INTERFACE está fazendo agora: foco num
+               campo, item selecionado na lista, seção aberta, chave
+               ligada, barbante sendo puxado, documento ainda não lido.
+               Sai quando o estado sai.
+
+     CARMESIM  DANO E PERDA. Descartar, remover, executar, devolver o
+               comando — e, na ficha, ferimento, pecado e morte. Nunca
+               um foco, nunca uma seleção.
+
+     LATÃO     MATÉRIA. Moldura, aba de pasta, régua, papel, e o que a
+     (--bronze) FICHA REGISTRA: ponto de perícia preenchido, caixa de
+               talismã marcada, categoria do exorcista, dado de sucesso.
+               Isso é o conteúdo do formulário, não um estado da tela.
+
+   A FRONTEIRA entre azul e latão, quando dá dúvida: o azul some se a
+   pessoa clicar em outro lugar; o latão fica gravado no banco.
+
+   COMO O AZUL PODE SER USADO, e isto não é gosto, é a conta do contraste:
+
+     --estado        #3E6FC4 rende 3,8:1 sobre o painel e 3,1:1 sobre o
+                     fundo. Dá para BORDA, RÉGUA, CONTORNO e fundo
+                     translúcido (o mínimo de 3:1 da WCAG para elemento
+                     de interface), e NÃO dá para letra — nem como fundo
+                     sólido levando letra em cima: contra preto puro ele
+                     chega a 4,28:1, abaixo dos 4,5:1 exigidos. Qualquer
+                     letra sobre ele reprova, sempre.
+     --estado-claro  #8FB2E8 rende 8,6:1 sobre o painel e 7,0:1 sobre o
+                     fundo. É a forma de letra do azul, e é o que vai em
+                     preenchimento sólido (com tinta escura por cima).
+
+   E a reserva de cada var() é O VALOR DE HOJE, não um valor novo: numa
+   mesa sem tema (a Dinastia E) `--estado` cai em #A98045 e a tela fica
+   exatamente como está. Quem muda de cara é só quem declara `contraste`.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* O OSSO DA MESA, SOB OUTRO NOME.
+   `--bronze` já chega na raiz, publicado por App.jsx (#8CA0C4 na Estrela
+   de Absinto). Lê-lo aqui dentro e chamar o resultado de `--bronze` de
+   novo seria um ciclo — propriedade personalizada não pode se referir a
+   si mesma, e a declaração inteira viraria inválida em silêncio. Então
+   ele ganha um nome de leitura na PRÓPRIA raiz, onde não há ciclo.
+   Repetido nas três folhas que precisam dele porque folha de aba é
+   carregada sob demanda: não há uma folha comum a todas em que caiba. */
+html{
+  --osso-da-mesa:var(--bronze,var(--contraste-mesa,#A98045));
+  --osso-claro-da-mesa:var(--bronze,var(--contraste-claro-mesa,#D4AC6E));
+}
+
 .cain{
   /* A ficha segue a paleta da MESA, e não uma cor fixa.
      Estas eram cores cravadas em latão, então uma mesa de clima vermelho ou
@@ -25,8 +88,12 @@
   --painel:var(--superficie-mesa,#100E0D);
   --linha:var(--linha-mesa,#2E2721);
   --linha-forte:#4A3E31;
-  --bronze:var(--contraste-mesa,#A98045);
-  --bronze-claro:var(--contraste-claro-mesa,#D4AC6E);
+  /* MATÉRIA (ver a regra das três cores no topo). */
+  --bronze:var(--osso-da-mesa,#A98045);
+  --bronze-claro:var(--osso-claro-da-mesa,#D4AC6E);
+  /* ESTADO: foco, seleção, chave ligada. */
+  --estado:var(--contraste-mesa,#A98045);
+  --estado-claro:var(--contraste-claro-mesa,#D4AC6E);
   --carmesim:#8E1F2B;
   --carmesim-claro:#C4414F;
   --tinta:var(--ink-mesa,#CEC4B4);
@@ -74,8 +141,10 @@
   transition:border-color .18s ease;
 }
 .cain-campo textarea{border:1px solid var(--linha);padding:9px;resize:vertical;min-height:72px;line-height:1.6}
+/* Foco é estado: azul. Era a mesma cor da borda em repouso em toda mesa com
+   tema, então o campo focado e o campo vazio ficavam idênticos. */
 .cain-campo input:focus,.cain-campo textarea:focus,.cain-campo select:focus{
-  outline:none;border-color:var(--bronze);
+  outline:none;border-color:var(--estado);
 }
 .cain-campo input:disabled,.cain-campo textarea:disabled{color:var(--tinta-fraca);cursor:not-allowed}
 .cain-campo.narrativa textarea{font-family:var(--serif);font-size:15px;line-height:1.7}
@@ -96,9 +165,10 @@
    o tracejado é a convenção de "encaixe vazio" em formulário de papel. */
 .cain-retrato.editavel{cursor:pointer;border-style:dashed;transition:border-color .18s,background .18s}
 .cain-retrato.editavel:hover,.cain-retrato.editavel:focus-visible{
-  border-color:var(--bronze);background:rgba(169,128,69,.07);outline:none;
+  border-color:var(--estado);
+  background:color-mix(in srgb,var(--estado) 9%,transparent);outline:none;
 }
-.cain-retrato.editavel:hover span{color:var(--bronze-claro)}
+.cain-retrato.editavel:hover span{color:var(--estado-claro)}
 .cain-retrato-tirar{
   position:absolute;top:4px;right:4px;width:19px;height:19px;padding:0;
   display:grid;place-items:center;border-radius:2px;cursor:pointer;
@@ -142,7 +212,11 @@
 .cain-bagagem-novo button:hover:not(:disabled){background:rgba(169,128,69,.2)}
 .cain-bagagem-novo button:disabled{opacity:.4;cursor:not-allowed}
 
-/* A categoria em triângulos, como no registro oficial. */
+/* A categoria em triângulos, como no registro oficial.
+   O triângulo cheio fica em LATÃO e não no azul de estado: ele é o que a
+   ficha REGISTRA, não o que a tela está fazendo agora — e o azul vivo não
+   pode levar letra em cima de preenchimento sólido (4,28:1 contra preto, ver
+   a regra no topo). O contorno de foco, esse sim, é estado. */
 .cain-categoria{display:flex;gap:7px;align-items:flex-end;margin-top:4px}
 .cain-categoria button{
   position:relative;width:34px;height:30px;padding:0;
@@ -159,7 +233,7 @@
 .cain-categoria button>i{position:relative;font-style:normal;padding-top:7px}
 .cain-categoria button[aria-pressed="true"]{color:#0A0908;font-weight:700}
 .cain-categoria button[aria-pressed="true"]::before{background:var(--bronze);border-color:var(--bronze)}
-.cain-categoria button:focus-visible{outline:1px solid var(--bronze);outline-offset:2px}
+.cain-categoria button:focus-visible{outline:1px solid var(--estado);outline-offset:2px}
 
 /* ---- Perícias: nome, régua, três círculos ---- */
 .cain-pericias{display:grid;gap:2px}
@@ -180,9 +254,9 @@
   transition:background .18s ease,border-color .18s ease,transform .18s ease;
 }
 .cain-ponto[data-cheio="sim"]{background:var(--bronze);border-color:var(--bronze)}
-.cain-ponto:hover:not(:disabled){transform:scale(1.14);border-color:var(--bronze)}
+.cain-ponto:hover:not(:disabled){transform:scale(1.14);border-color:var(--estado)}
 .cain-ponto:disabled{cursor:not-allowed;opacity:.45}
-.cain-ponto:focus-visible{outline:1px solid var(--bronze);outline-offset:2px}
+.cain-ponto:focus-visible{outline:1px solid var(--estado);outline-offset:2px}
 .cain-nota-pericia{
   margin-top:10px;font-size:10px;letter-spacing:.04em;color:var(--tinta-fraca);
   border-left:2px solid var(--linha-forte);padding-left:9px;line-height:1.6;
@@ -217,8 +291,8 @@
   transition:background .16s ease,border-color .16s ease;
 }
 .cain-caixa[data-cheio="sim"]{background:var(--cor,var(--bronze));border-color:var(--cor,var(--bronze))}
-.cain-caixa:hover:not(:disabled){border-color:var(--cor,var(--bronze))}
-.cain-caixa:focus-visible{outline:1px solid var(--cor,var(--bronze));outline-offset:2px}
+.cain-caixa:hover:not(:disabled){border-color:var(--cor,var(--estado))}
+.cain-caixa:focus-visible{outline:1px solid var(--cor,var(--estado));outline-offset:2px}
 /* A última caixa de ferimento é a morte, e precisa ser reconhecível antes de
    ser lida. Losango por rotação, não por clip-path: o clip corta a borda e
    sobram fragmentos de traço no lugar da caixa. */
@@ -239,7 +313,7 @@
   flex:1;background:transparent;border:0;border-bottom:1px solid var(--linha);
   color:var(--tinta);font-family:var(--mono);font-size:12px;padding:4px 2px;
 }
-.cain-gancho-topo input:focus{outline:none;border-color:var(--bronze)}
+.cain-gancho-topo input:focus{outline:none;border-color:var(--estado)}
 .cain-gancho.cheio .cain-gancho-topo input{color:var(--carmesim-claro)}
 .cain-resolver{
   background:none;border:1px solid var(--carmesim);color:var(--carmesim-claro);
@@ -284,7 +358,8 @@
   font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--tinta-fraca);
   transition:border-color .18s ease,color .18s ease;
 }
-.cain-interruptor[data-ligado="sim"]{border-color:var(--bronze);color:var(--bronze-claro)}
+/* Chave ligada é estado: azul, como todo [data-ligado="sim"] da mesa. */
+.cain-interruptor[data-ligado="sim"]{border-color:var(--estado);color:var(--estado-claro)}
 .cain-interruptor input{position:absolute;opacity:0;pointer-events:none}
 .cain-rolar{
   padding:11px 20px;cursor:pointer;justify-self:start;
@@ -365,4 +440,18 @@ html[data-motion="reduced"] .cain-rolar:hover:not(:disabled){transform:none}
      zoom automático desalinha a página inteira, que é pior que o campo
      grande. */
   .cain-campo input,.cain-campo textarea,.cain-campo select{font-size:16px;padding:7px 8px}
+}
+
+/* O foco precisa de !important para vencer o roxo global de
+   `experience.css` — o porquê está escrito por extenso em
+   `features/documentos/documentos.css`. */
+.cain-campo input:focus,
+.cain-campo textarea:focus,
+.cain-campo select:focus,
+.cain-gancho-topo input:focus,
+.cain-psique input:focus,
+.cain-bagagem-novo input:focus{
+  border-color:var(--estado)!important;
+  outline-color:var(--estado)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--estado) 20%,transparent)!important;
 }

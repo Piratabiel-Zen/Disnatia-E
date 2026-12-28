@@ -7,6 +7,8 @@
 
    Herda as variáveis de .ref — ou seja, a paleta da MESA. Nada de cor
    cravada aqui, senão a Estrela de Absinto volta a ter painel dourado.
+   Inclusive `--estado` e `--estado-claro`: a regra das três cores da mesa
+   está escrita por extenso no cabeçalho de `ficha-cain.css`.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* ---------- O sigilo ---------- */
@@ -26,12 +28,14 @@
   color:var(--tinta);font-family:var(--serif);text-align:left;cursor:pointer;
   transition:border-color .16s ease,background .16s ease;
 }
+/* Percorrer os doze é estado: o azul acompanha o dedo. A régua da esquerda
+   em repouso continua latão, que é moldura. */
 .blasf-cartao:hover,.blasf-cartao:focus-visible{
-  border-color:var(--linha-forte);border-left-color:var(--bronze-claro);
-  background:color-mix(in srgb,var(--painel) 84%,var(--bronze) 16%);
+  border-color:var(--linha-forte);border-left-color:var(--estado);
+  background:color-mix(in srgb,var(--painel) 86%,var(--estado) 14%);
 }
 .blasf-cartao .blasf-sigilo{grid-row:1 / span 2;color:var(--bronze)}
-.blasf-cartao:hover .blasf-sigilo{color:var(--bronze-claro)}
+.blasf-cartao:hover .blasf-sigilo{color:var(--estado-claro)}
 .blasf-cartao-texto{display:grid;gap:5px}
 .blasf-cartao-texto strong{
   font-family:var(--titulo);font-size:14px;font-weight:600;letter-spacing:.1em;
@@ -56,8 +60,12 @@
   transition:color .14s ease,border-color .14s ease,background .14s ease;
 }
 .blasf-tira:hover{color:var(--tinta);border-color:var(--linha-forte)}
+/* A tira da blasfêmia aberta: estado, e por isso azul.
+   Em `--estado-claro` e não em `--estado`: o vivo #3E6FC4 como fundo sólido
+   não carrega letra legível nem contra preto (4,28:1, abaixo de 4,5:1).
+   O claro #8FB2E8 com a tinta do papel escuro em cima dá 7,0:1. */
 .blasf-tira[data-ativa="sim"]{
-  color:var(--papel);background:var(--bronze);border-color:var(--bronze);
+  color:var(--papel);background:var(--estado-claro);border-color:var(--estado-claro);
 }
 
 .blasf-painel{
@@ -82,7 +90,7 @@
   background:transparent;color:var(--tinta-fraca);cursor:pointer;
   font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
 }
-.blasf-fechar:hover{color:var(--tinta);border-color:var(--bronze)}
+.blasf-fechar:hover{color:var(--tinta);border-color:var(--estado)}
 
 /* O "Fato" do livro é voz da instituição, não regra. Fica em caixa à parte
    para que ninguém o confunda com mecânica na hora da mesa. */

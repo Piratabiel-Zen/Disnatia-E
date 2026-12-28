@@ -2,7 +2,19 @@
    Duas colunas: a gaveta e a folha aberta. A gaveta é lista, não grade —
    documentos se leem de cima para baixo, e uma grade de cartõezinhos
    esconderia o título, que é a única coisa que importa na hora de achar. */
-.arquivo{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0}
+.arquivo{
+  display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;min-height:0;
+  /* ESTADO E MATÉRIA. Esta tela era a mais trocada das seis: o foco dos
+     campos vinha de `--accent`, que na Estrela de Absinto é o CARMESIM —
+     ou seja, clicar numa caixa de texto acendia a cor da ação destrutiva,
+     a mesma de "Remover", logo abaixo. Agora foco e seleção são azuis e o
+     carmesim só aparece onde alguma coisa se perde.
+     A regra das três cores está em `features/cain/ficha-cain.css`. */
+  --estado:var(--contraste-mesa,#A98045);
+  --estado-claro:var(--contraste-claro-mesa,#D4AC6E);
+  --moldura:var(--bronze,var(--contraste-mesa,#A98045));
+  --moldura-clara:var(--bronze,var(--contraste-claro-mesa,#D4AC6E));
+}
 .arquivo-barra{
   display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
   padding:14px 18px;border-bottom:1px solid rgba(169,128,69,.2);
@@ -17,7 +29,7 @@
   color:#D9D0C0;padding:7px 11px;border-radius:5px;
   font-family:'Crimson Text',Georgia,serif;font-size:14px;
 }
-.arquivo-busca:focus{outline:none;border-color:var(--accent,#A98045)}
+.arquivo-busca:focus{outline:none;border-color:var(--estado)}
 .arquivo-novos{display:flex;gap:5px;margin-left:auto}
 /* 32px, como sempre foi. Eu tinha subido para 44 junto com o piso global,
    e o piso global estava errado: ele inflou toda a interface densa do
@@ -47,7 +59,12 @@
   transition:background .16s ease,border-color .16s ease;
 }
 .arquivo-item:hover{background:rgba(255,255,255,.05)}
-.arquivo-item.aberto{background:rgba(169,128,69,.11);border-color:rgba(169,128,69,.46)}
+/* Qual documento está aberto. Era latão, a mesma cor da barra e dos seis
+   botões de criar — e a linha aberta sumia no meio da gaveta. */
+.arquivo-item.aberto{
+  background:color-mix(in srgb,var(--estado) 13%,transparent);
+  border-color:color-mix(in srgb,var(--estado) 62%,transparent);
+}
 .arquivo-item.guardado{opacity:.72}
 .arquivo-item i{font-style:normal;color:var(--cor);font-size:14px;line-height:1.4}
 .arquivo-item span{display:grid;gap:2px;min-width:0}
@@ -70,7 +87,7 @@
   border:0;border-bottom:1px solid rgba(255,255,255,.1);padding:0 0 8px;
   font:600 20px/1.25 'Cinzel',serif;color:#EADFC8;
 }
-.arquivo-titulo:focus{outline:none;border-bottom-color:var(--accent,#A98045)}
+.arquivo-titulo:focus{outline:none;border-bottom-color:var(--estado)}
 .arquivo-imagem{width:100%;border-radius:7px;display:block;border:1px solid rgba(255,255,255,.1)}
 .arquivo-corpo-texto{
   width:100%;box-sizing:border-box;min-height:160px;resize:vertical;
@@ -78,7 +95,7 @@
   color:#D6CCBA;padding:13px;
   font-family:'Crimson Text',Georgia,serif;font-size:15.5px;line-height:1.72;
 }
-.arquivo-corpo-texto:focus{outline:none;border-color:var(--accent,#A98045)}
+.arquivo-corpo-texto:focus{outline:none;border-color:var(--estado)}
 .arquivo-corpo-texto.leitura{white-space:pre-wrap;margin:0;max-width:66ch}
 
 .arquivo-rotulo{
@@ -92,8 +109,10 @@
   background:transparent;border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.44);
   font-family:'Cinzel',serif;font-size:10px;letter-spacing:.1em;
 }
+/* Quem pode ver: chave ligada, logo azul, como todo [data-ligado="sim"]. */
 .arquivo-pessoas button[data-ligado="sim"]{
-  background:rgba(169,128,69,.2);border-color:#A98045;color:#EADFC8;
+  background:color-mix(in srgb,var(--estado) 22%,transparent);
+  border-color:var(--estado);color:#EADFC8;
 }
 .arquivo-nota-mestre{
   margin:0;font:400 11px/1.55 'Crimson Text',Georgia,serif;color:rgba(255,255,255,.3);
@@ -113,7 +132,7 @@
   color:#CFC5B2;padding:10px;
   font-family:'Crimson Text',Georgia,serif;font-size:14px;line-height:1.6;
 }
-.arquivo-anotacao textarea:focus{outline:none;border-color:var(--accent,#A98045)}
+.arquivo-anotacao textarea:focus{outline:none;border-color:var(--estado)}
 
 .arquivo-remover{
   justify-self:start;background:none;border:1px solid rgba(255,255,255,.14);
@@ -127,11 +146,12 @@
 .arquivo-acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .arquivo-pendurar{
   padding:7px 14px;border-radius:4px;cursor:pointer;background:transparent;
-  border:1px solid var(--contraste-mesa,#A98045);color:var(--contraste-claro-mesa,#D4AC6E);
+  /* Botão de ação, não estado: sai do azul e fica na matéria da mesa. */
+  border:1px solid var(--moldura);color:var(--moldura-clara);
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10.5px;
   letter-spacing:.1em;text-transform:uppercase;
 }
-.arquivo-pendurar:hover{background:color-mix(in srgb,var(--contraste-mesa,#A98045) 14%,transparent)}
+.arquivo-pendurar:hover{background:color-mix(in srgb,var(--moldura) 14%,transparent)}
 .arquivo-ja-no-mural{
   font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;
   letter-spacing:.1em;text-transform:uppercase;color:#6E6658;
@@ -156,8 +176,8 @@
 .arquivo-ponto{
   flex:0 0 auto;align-self:center;margin-left:auto;
   width:6px;height:6px;border-radius:50%;
-  background:var(--contraste-claro-mesa,#D4AC6E);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--contraste-mesa,#A98045) 22%,transparent);
+  background:var(--estado-claro);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--estado) 22%,transparent);
   text-decoration:none; /* é um <u>: o sublinhado padrão vira um risco solto */
   animation:arquivo-ponto-pulso 2.6s ease-in-out infinite;
 }
@@ -168,11 +188,45 @@
 
 /* Linha com novidade: só a borda esquerda muda de peso. Nada de fundo
    diferente, que brigaria com .aberto e com .guardado — as duas já usam
-   fundo, e três estados de fundo na mesma linha não se distinguem. */
-.arquivo-item[data-novo="sim"]{border-left-color:var(--contraste-claro-mesa,#D4AC6E)}
+   fundo, e três estados de fundo na mesma linha não se distinguem.
+
+   Não lido é estado, então o ponto e a régua já estavam na cor certa: aqui
+   só trocaram de nome, para que o código diga isso. */
+.arquivo-item[data-novo="sim"]{border-left-color:var(--estado-claro)}
 
 /* A PARADA REPETE O CAMINHO INTEIRO DA REGRA QUE LIGA.
    .arquivo-ponto é (0,1,0) e html[data-motion="reduced"] .arquivo-ponto é
    (0,2,1): ganha. O ponto continua lá, parado — quem pediu menos movimento
    pediu menos movimento, não menos aviso. */
 html[data-motion="reduced"] .arquivo-ponto{animation:none;opacity:1}
+
+/* ─────────────────────────────────────────────────────────────────────
+   O FOCO PRECISA DE !important, E ISSO NÃO É PREGUIÇA.
+
+   `experience.css` declara, para o site inteiro:
+
+     input:focus,textarea:focus,select:focus{
+       border-color:rgba(168,85,247,.52)!important;
+       background-color:rgba(255,255,255,.045)!important;
+       box-shadow:…rgba(168,85,247,.08)!important}
+
+   e `site-polish.css` põe por cima um contorno ciano, também !important.
+   Os dois são o roxo e o ciano da Dinastia E, e valem em TODA mesa: era
+   por isso que clicar num campo da Estrela de Absinto acendia lilás.
+   Medido no navegador com getComputedStyle, não lido no arquivo.
+
+   Contra !important só ganha outro !important, e entre dois !important
+   da mesma origem quem decide é a especificidade. Os seletores daqui
+   são (0,2,0) e (0,2,1); os de lá são (0,1,1). Ganham.
+
+   E o box-shadow vai junto: trocar só a borda deixaria o halo roxo em
+   volta de um campo com borda azul.
+   ───────────────────────────────────────────────────────────────────── */
+.arquivo-busca:focus,
+.arquivo-titulo:focus,
+.arquivo-corpo-texto:focus,
+.arquivo-anotacao textarea:focus{
+  border-color:var(--estado)!important;
+  outline-color:var(--estado)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--estado) 20%,transparent)!important;
+}
